@@ -1,5 +1,6 @@
 // One way to read a speaker id from the game's real catalog (P-/D-/T- ids). Exports and analytics use this.
-import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID, colorEn, realSpeakerText, tierOf } from '../game/products'
+import { REAL_SPEAKER_BY_ID, colorEn, realSpeakerText, tierOf } from '../game/products'
+import { SHOP_SPEAKERS } from '../game/catalog'
 
 export interface SpeakerInfo {
   id: string
@@ -28,5 +29,6 @@ export function speakerInfo(id: string): SpeakerInfo | undefined {
   }
 }
 
-export const ALL_SPEAKER_IDS = REAL_SPEAKERS.map(s => s.id)
-export const ALL_BRANDS = [...new Set(REAL_SPEAKERS.map(s => s.brand))].sort()
+/** The speakers the shop sells now (only models with a real photo); coverage and brand charts count these. */
+export const ALL_SPEAKER_IDS = SHOP_SPEAKERS.map(s => s.id)
+export const ALL_BRANDS = [...new Set(SHOP_SPEAKERS.map(s => s.brand))].sort()

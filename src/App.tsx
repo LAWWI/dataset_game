@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
 import { Game } from './components/Game'
 import { Result } from './components/Result'
+import { SpeakerUses } from './components/SpeakerUses'
+import type { TypeUses } from './game/uses'
 import { GAME_CATALOG, buildShops, productIndex } from './game/catalog'
 import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
 import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
@@ -12,7 +14,7 @@ import { DEMO, demoSave } from './lib/demo'
 // the admin page (exports, charts) loads only when #admin is opened, so players download less
 const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
 
-type Stage = 'consent' | 'game' | 'result'
+type Stage = 'consent' | 'uses' | 'game' | 'result'
 
 export default function App() {
   const [isAdmin, setIsAdmin] = useState(location.hash === '#admin')
@@ -24,6 +26,7 @@ export default function App() {
   const startedAt = useRef(0)
   const [rid] = useState(respondentId)
   const [shops, setShops] = useState(buildShops)
+  const typeUses = useRef<TypeUses>({})
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
@@ -47,6 +50,8 @@ export default function App() {
       product_picks: fitPicks(toPicks(state.visits, index)),
       placed: state.placed,
       speaker_labels: labels,
+      // what the person would use speaker kinds A, B and C for, asked before the game
+      type_uses: typeUses.current,
       speaker_type: fav?.type ?? null,
       speaker_style: fav?.style ?? null,
       speaker_sound: fav?.sound ?? null,
@@ -83,9 +88,10 @@ export default function App() {
   if (stage === 'consent') return <Consent onStart={() => {
     consentAt.current = new Date().toISOString()
     startedAt.current = performance.now()
-    setStage('game')
+    setStage('uses')
   }} />
+  if (stage === 'uses') return <SpeakerUses onDone={a => { typeUses.current = a; setStage('game') }} />
   if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
   return <Result state={game} index={index} respondent={rid}
-    onRestart={() => { setShops(buildShops()); setGame(null); setStage('consent') }} />
+    onRestart={() => { setShops(buildShops()); typeUses.current = {}; setGame(null); setStage('consent') }} />
 }

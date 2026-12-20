@@ -1,12 +1,23 @@
 import { screen, fireEvent, within } from '@testing-library/react'
 import { SPOTS } from '../src/game/catalog'
 
-/** Consent → straight into the game (no personality items since 3.2.0). */
+/** The 3 questions before the game (app 3.5.0): kind A music+party/have, B work/want, C movie/no. */
+export const USE_PLAN = [[['music', 'party'], 'have'], [['work'], 'want'], [['movie'], 'no']] as const
+export function answerUses() {
+  for (const [uses, own] of USE_PLAN) {
+    for (const u of uses) fireEvent.click(document.querySelector(`[data-use="${u}"]`)!)
+    fireEvent.click(document.querySelector(`[data-own="${own}"]`)!)
+    fireEvent.click(screen.getByRole('button', { name: /ข้อถัดไป|ไปแต่งบ้านกัน/ }))
+  }
+}
+
+/** Consent → the 3 speaker-kind questions → the game (no personality items since 3.2.0). */
 export function start() {
   const btn = screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement
   const boxes = screen.getAllByRole('checkbox')
   fireEvent.click(boxes[0]); fireEvent.click(boxes[1])
   fireEvent.click(btn)
+  answerUses()
   fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
 }
 

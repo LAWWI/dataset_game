@@ -1,6 +1,7 @@
 // One row per person for the wide CSV. Kept out of Admin.tsx so the page file only exports components.
 import { SPOTS } from '../game/catalog'
 import { labelOf, type Label } from './labels'
+import { USE_KINDS } from '../game/uses'
 
 type Row = Record<string, any>
 export const SPEAKER_COLS = ['speaker_type', 'speaker_style', 'speaker_sound', 'speaker_price', 'speaker_feature', 'speaker_use']
@@ -9,6 +10,12 @@ export function flatten(r: Row): Row {
   const out: Row = { id: r.id, created_at: r.created_at, respondent_id: r.respondent_id, app_version: r.app_version, catalog_version: r.catalog_version }
   for (const c of SPEAKER_COLS) out[c] = r[c]
   Object.assign(out, { spent_thb: r.spent_thb ?? '', shop_visits: r.shop_visits ?? '', speakers_viewed: r.speakers_viewed ?? '', speakers_bought: r.speakers_bought ?? '' })
+  // speaker kinds A/B/C: uses (codes joined by |) and whether they have one, from app 3.5.0
+  for (const k of USE_KINDS) {
+    const u = r.type_uses?.[k.kind]
+    out[`uses_${k.kind}`] = u ? (u.uses ?? []).join('|') : ''
+    out[`own_${k.kind}`] = u?.own ?? ''
+  }
   for (const s of SPOTS) out[`placed_${s.id}`] = r.placed?.[s.id] ?? ''
   const lab = (r.speaker_labels ?? []) as Label[]
   const of = (v: string) => lab.filter(l => labelOf(l) === v).map(l => l.item).join('|')

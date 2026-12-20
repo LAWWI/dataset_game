@@ -35,7 +35,7 @@ it('admin page loads game rows with the key and builds every export with like / 
   const wide = await csv(0), visits = await csv(1), jl = await jsonl(2), lab = await csv(3), clean = await jsonl(4)
 
   expect(wide).toHaveLength(3)
-  expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb')
+  expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb'); expect(wide[0]).toContain('uses_portable'); expect(wide[0]).toContain('own_theater')
   expect(wide[0]).not.toMatch(/mbti|budget|attention|pct_E|item_h1/)
   expect(visits[0].split(',')).toEqual(['response_id', 'created_at', 'spot', 'room', 'bought', 'bought_is_speaker', 'bought_brand', 'bought_position', 'shown', 'ms', 'tabs', 'views', 'checkouts', 'removed', 't_sec', 'quality_flags', 'quality_ok'])
   expect(visits).toHaveLength(2 + 1 + 1)

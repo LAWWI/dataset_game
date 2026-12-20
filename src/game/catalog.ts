@@ -6,7 +6,7 @@ import { DECOR_COLORS, MORE_DECOR_ROWS } from './catalog-more'
 import { photoOf } from './photos'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v2'
+export const GAME_CATALOG = 'real-v3'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -208,7 +208,13 @@ const shuffle = <T,>(a: T[]): T[] => {
 }
 
 /**
- * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker (all 3 kinds); the person can
+ * Speakers the shop sells (catalog real-v3, app 3.5.0): only models with a real photo. Models still without one stay in
+ * REAL_SPEAKERS so older rows keep their names and specs, but they are not listed in the shop.
+ */
+export const SHOP_SPEAKERS: RealSpeaker[] = REAL_SPEAKERS.filter(s => photoOf(s.id))
+
+/**
+ * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker with a photo (all 3 kinds); the person can
  * filter by kind, brand and price like in a real store. The order is shuffled per person and per spot, never from an answer.
  */
 export function buildShops(): Shops {
@@ -216,7 +222,7 @@ export function buildShops(): Shops {
   for (const spot of SPOTS) {
     const tabs: Partial<Record<Category, Product[]>> = {}
     for (const cat of spot.cats) {
-      tabs[cat] = cat === 'speaker' ? shuffle(REAL_SPEAKERS.map(speakerProduct)) : shuffle(DECOR.filter(d => d.cat === cat))
+      tabs[cat] = cat === 'speaker' ? shuffle(SHOP_SPEAKERS.map(speakerProduct)) : shuffle(DECOR.filter(d => d.cat === cat))
     }
     shops[spot.id] = tabs
   }
