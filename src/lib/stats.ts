@@ -1,6 +1,6 @@
 // Dataset quality statistics, computed live from the exported rows. No invented numbers:
 // every figure below is a count or ratio over the rows passed in.
-import { BRANDS, SPEAKERS } from '../data/products'
+import { ALL_BRANDS, ALL_SPEAKER_IDS, REAL_IDS, speakerInfo } from './speakers'
 import { TYPE_INFO } from '../data/types'
 import { cleanRows, type Label } from './labels'
 
@@ -22,6 +22,7 @@ const BASIS_TH: Record<string, string> = {
   none_of_these: 'No: กดไม่ถูกใจสักอัน',
   other_item: 'No: เลือกของอื่นแทนลำโพง',
   bought: 'Yes: ซื้อในร้านของเกม',
+  checkout: 'No: ไปถึงหน้าชำระเงินแล้วถอย',
   viewed: 'No: เปิดดูหน้าสินค้าแต่ไม่ซื้อ',
   listed: 'No: เห็นในรายการแต่ไม่ได้เปิดดู',
 }
@@ -59,21 +60,24 @@ export function computeStats(rows: Row[]) {
   }
   const basis = counts(Object.keys(BASIS_TH), labels.map(l => l.basis ?? ''), k => BASIS_TH[k])
 
-  const speakers = SPEAKERS.map(s => {
-    const mine = labels.filter(l => l.item === s.id)
+  // the catalog in use: real products once any game row (3.1+) is in, else the generic quiz speakers
+  const real = labels.some(l => REAL_IDS.has(l.item))
+  const catalog = ALL_SPEAKER_IDS.filter(id => REAL_IDS.has(id) === real)
+  const speakers = catalog.map(id => {
+    const mine = labels.filter(l => l.item === id)
     const liked = mine.filter(l => l.label === 'Yes').length
-    return { id: s.id, name: s.name, shown: mine.length, liked, rate: pct(liked, mine.length) }
+    return { id, name: speakerInfo(id)!.name, shown: mine.length, liked, rate: pct(liked, mine.length) }
   }).sort((a, b) => b.rate - a.rate || b.shown - a.shown)
   // brand shown on the card (2.4.0 on); older labels have none and are left out
   const branded = labels.filter(l => l.brand)
-  const brands = BRANDS.map(b => {
+  const brands = ALL_BRANDS.map(b => {
     const mine = branded.filter(l => l.brand === b)
     const liked = mine.filter(l => l.label === 'Yes').length
     return { brand: b, shown: mine.length, liked, rate: pct(liked, mine.length) }
   }).filter(b => b.shown).sort((a, b) => b.rate - a.rate || b.shown - a.shown)
   const shownCounts = speakers.map(s => s.shown)
   const coverage = {
-    catalog: SPEAKERS.length,
+    catalog: catalog.length,
     seen: shownCounts.filter(x => x > 0).length,
     min: shownCounts.length ? Math.min(...shownCounts) : 0,
     max: shownCounts.length ? Math.max(...shownCounts) : 0,

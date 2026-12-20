@@ -37,7 +37,8 @@ export function visit(plan: SpotPlan): string[] {
     fireEvent.click(within(shop).getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
   } else {
     fireEvent.click(shop.querySelector(`button[data-item="${listed[plan.buy]}"]`)!)
-    fireEvent.click(within(shop).getByRole('button', { name: new RegExp(`^ซื้อและวางที่`) }))
+    fireEvent.click(within(shop).getByRole('button', { name: 'ซื้อเลย' }))
+    fireEvent.click(within(shop).getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
   }
   return listed
 }

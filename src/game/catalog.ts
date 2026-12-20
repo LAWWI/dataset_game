@@ -1,14 +1,12 @@
 // The room-decorating game (app 3.x): three areas of a home, spots to decorate in each, and an in-game shop.
-// Clicking a spot opens the shop for that spot. Speakers in the shop come from the same 60-model catalog as
-// before (src/data/products.ts), each with a real brand drawn per person, so every speaker a person sees can
-// become a Like (bought) / Not Like (looked at, not bought) example.
-import { drawBrand, SPEAKERS, SPEAKER_SCENES, TH, TH_COLOR, TH_SIZE, type Scene, type Speaker } from '../data/products'
+// Clicking a spot opens the shop (Verdict Mall) for that spot. Since 3.1.0 every product is a real product with its
+// real brand and name (src/game/products.ts for speakers): speakers come in 3 kinds, portable, desktop and home theater.
+// Every speaker a person sees can become a Like (bought) / Not Like (looked at, not bought) example.
+import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'room-v1'
+export const GAME_CATALOG = 'real-v1'
 /** Play money for the whole home. Enough for a mid-range item at every spot, not for premium everywhere. */
 export const BUDGET_THB = 40000
-/** Speakers listed in the shop of a spot that takes speakers. */
-export const SPEAKERS_PER_SPOT = 6
 
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -27,22 +25,20 @@ export interface Spot {
   name: string
   /** What the shop sells for this spot. The first one is the tab the shop opens on. */
   cats: Category[]
-  /** Spots that take a speaker: which speakers fit there (same scene tags as before). */
-  scenes?: Scene[]
 }
 
 export const SPOTS: Spot[] = [
-  { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'], scenes: ['tv'] },
-  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'], scenes: ['decor'] },
+  { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'] },
+  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'] },
   { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['art', 'clock'] },
   { id: 'l_sofa', room: 'living', name: 'โต๊ะข้างโซฟา', cats: ['lamp', 'plant'] },
   { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['rug', 'vase', 'scent'] },
-  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'], scenes: ['decor', 'kitchen'] },
-  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'], scenes: ['desk', 'game'] },
+  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'] },
+  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'] },
   { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['art', 'clock'] },
   { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', cats: ['plant', 'scent', 'vase'] },
-  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'], scenes: ['trip', 'beach'] },
-  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'], scenes: ['party'] },
+  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'] },
+  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'] },
   { id: 'o_garden', room: 'outdoor', name: 'สนามหญ้า', cats: ['chair', 'plant', 'lights'] },
 ]
 export const SPOT_BY_ID = Object.fromEntries(SPOTS.map(s => [s.id, s])) as Record<string, Spot>
@@ -53,75 +49,89 @@ export const CAT_TH: Record<Category, string> = {
   clock: 'นาฬิกา', rug: 'พรม', lights: 'ไฟประดับ', chair: 'เก้าอี้สนาม',
 }
 
-/** One thing for sale. Speakers keep their catalog id (S01–S60); other things have ids like d_lamp_floor. */
+/** One thing for sale. Speakers have ids like P-JBL-FLIP6; other things have ids like d_lamp_hektar. */
 export interface Product {
   id: string
   cat: Category
-  name: string
   brand: string
+  /** Product name as the maker sells it (for decor: a short Thai description after the maker's name). */
+  name: string
   thb: number
   icon: string
   tone: string
-  /** Short facts shown as chips on the product page. */
+  /** Short facts shown as chips on the cards and the product page. */
   specs: string[]
+  /** Rows of the spec table on the product page. */
+  table: [string, string][]
+  blurb: string
   isSpeaker: boolean
+  /** Speakers: portable, desktop or home theater. */
+  kind?: SpeakerKind
+  /** Speakers: which drawing to use. */
+  shape?: RealSpeaker['shape']
+  /** A licensed photo in public/products/, when the team adds one. */
+  img?: string
 }
 
-const TYPE_ICON: Record<Speaker['type'], string> = { portable: 'spk_portable', smart: 'spk_smart', bookshelf: 'spk_bookshelf', party: 'spk_party', soundbar: 'spk_soundbar', desktop: 'spk_desktop' }
-const COLOR_TONE: Record<Speaker['color'], string> = { black: '#3a3a44', white: '#b9bfc6', grey: '#7d8794', wood: '#8a5a2b', colorful: '#e0337a', pastel: '#e8a0b4' }
+const KIND_ICON: Record<SpeakerKind, string> = { portable: 'spk_portable', desktop: 'spk_desktop', theater: 'spk_soundbar' }
 
-export const speakerProduct = (s: Speaker, brand: string): Product => ({
-  id: s.id, cat: 'speaker', name: s.name, brand, thb: s.thb, icon: TYPE_ICON[s.type], tone: COLOR_TONE[s.color], isSpeaker: true,
-  specs: [`ลำโพง${TH.type[s.type]}`, TH.sound[s.sound], TH.feature[s.feature], TH.style[s.style], TH_SIZE[s.size], TH_COLOR[s.color], `เหมาะกับ${TH.use[s.use]}`],
+export const speakerProduct = (s: RealSpeaker): Product => ({
+  id: s.id, cat: 'speaker', brand: s.brand, name: `${s.brand} ${s.model}`, thb: s.thb, icon: KIND_ICON[s.kind], tone: s.color, isSpeaker: true,
+  kind: s.kind, shape: s.shape, img: s.img, blurb: s.blurb,
+  specs: [KIND_TH[s.kind], SOUND_TH[s.sound], s.specs[0][1]],
+  table: [['ประเภท', KIND_TH[s.kind]], ['แบรนด์', s.brand], ['รุ่น', s.model], ['สี', s.colorName], ['เสียง', SOUND_TH[s.sound]], ['สไตล์', STYLE_TH[s.style]], ...s.specs],
 })
 
-const D = (id: string, cat: Category, name: string, brand: string, thb: number, icon: string, tone: string, ...specs: string[]): Product =>
-  ({ id: `d_${id}`, cat, name, brand, thb, icon, tone, specs, isSpeaker: false })
+const D = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product =>
+  ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false,
+    table: [['หมวด', CAT_TH[cat]], ['แบรนด์', brand], ['สินค้า', model], ...specs.map((x, i): [string, string] => [i === 0 ? 'จุดเด่น' : 'รายละเอียด', x])] })
 
-/** Everything that isn't a speaker. Brands are ones that sell that kind of home item in Thailand, at about that price. */
+/** Everything that isn't a speaker: real brands and real product lines sold in Thailand. */
 export const DECOR: Product[] = [
-  D('lamp_floor', 'lamp', 'โคมไฟตั้งพื้นทรงสูง', 'IKEA', 1290, 'lamp', '#ffc845', 'แสงอุ่น', 'สูง 150 ซม.'),
-  D('lamp_table', 'lamp', 'โคมไฟตั้งโต๊ะเซรามิก', 'Index Living Mall', 890, 'lamp', '#d8b98f', 'แสงนวล', 'ฐานเซรามิก'),
-  D('lamp_smart', 'lamp', 'โคมไฟอัจฉริยะ สั่งผ่านมือถือ', 'Xiaomi', 1490, 'bulb', '#3f7cac', 'ปรับสีได้', 'ตั้งเวลาได้'),
-  D('lamp_salt', 'lamp', 'โคมไฟหินเกลือ', 'SB Design Square', 690, 'lamp', '#f08a24', 'แสงส้มนวล', 'งานทำมือ'),
-  D('lamp_arc', 'lamp', 'โคมไฟก้านโค้ง', 'HomePro', 2490, 'lamp', '#2c3e70', 'ส่องลงที่นั่ง', 'ก้านโลหะ'),
-  D('lamp_reading', 'lamp', 'โคมไฟอ่านหนังสือ หนีบโต๊ะ', 'Muji', 1190, 'lamp', '#e8eef5', 'แสงขาว', 'ปรับคอได้'),
-  D('plant_monstera', 'plant', 'มอนสเตอร่าใบใหญ่', 'Index Living Mall', 790, 'plant', '#4f7a3a', 'กระถาง 10 นิ้ว', 'ชอบแสงรำไร'),
-  D('plant_fig', 'plant', 'ไทรใบสักกระถางดินเผา', 'HomePro', 1290, 'plant', '#2f6b3a', 'สูง 1.2 ม.', 'กระถางดินเผา'),
-  D('plant_cactus', 'plant', 'แคคตัสชุด 3 กระถาง', 'IKEA', 390, 'plant', '#9cb39a', 'ดูแลง่าย', 'กระถางเล็ก'),
-  D('plant_hanging', 'plant', 'พลูด่างแขวน', 'Muji', 450, 'plant', '#4f8a7a', 'กระถางแขวน', 'ใบห้อยยาว'),
-  D('plant_herb', 'plant', 'กระถางสมุนไพรชุดครัว', 'SB Design Square', 350, 'pot', '#6b8e23', 'โหระพา สะระแหน่', 'กินได้'),
-  D('plant_palm', 'plant', 'ต้นปาล์มกระถางใหญ่', 'HomePro', 1890, 'plant', '#3f7a52', 'ทนแดด', 'วางนอกบ้านได้'),
-  D('vase_ceramic', 'vase', 'แจกันเซรามิกเคลือบด้าน', 'Muji', 590, 'vase', '#d8b98f', 'สูง 25 ซม.'),
-  D('vase_glass', 'vase', 'แจกันแก้วใสทรงกลม', 'IKEA', 290, 'vase', '#a9cfe8', 'แก้วใส'),
-  D('vase_dried', 'vase', 'แจกันพร้อมดอกไม้แห้ง', 'Index Living Mall', 690, 'vase', '#c4683f', 'ไม่ต้องดูแล'),
-  D('vase_rattan', 'vase', 'แจกันหวายสาน', 'SB Design Square', 490, 'vase', '#8a5a2b', 'งานจักสาน'),
-  D('art_poster', 'art', 'โปสเตอร์หนังใส่กรอบ', 'IKEA', 590, 'frame', '#d9443c', 'กรอบ A2'),
-  D('art_canvas', 'art', 'ภาพวาดสีน้ำมันบนแคนวาส', 'Index Living Mall', 1990, 'frame', '#6a4c93', 'งานพิมพ์ลายมือ'),
-  D('art_mirror', 'art', 'กระจกบานโค้ง', 'HomePro', 1590, 'window', '#a9cfe8', 'ห้องดูกว้าง'),
-  D('art_photos', 'art', 'ชุดกรอบรูป 6 ใบ', 'Muji', 790, 'frame', '#f2a516', 'จัดเป็นแกลเลอรี'),
-  D('art_shelf', 'art', 'ชั้นลอยโชว์ของสะสม', 'SB Design Square', 990, 'shelf', '#8a5a2b', 'ติดผนัง'),
-  D('art_guitar', 'art', 'กีตาร์โปร่งพร้อมขาแขวนผนัง', 'Yamaha', 3990, 'guitar', '#c46b8a', 'เล่นได้จริง'),
-  D('scent_candle', 'scent', 'เทียนหอมในโถแก้ว', 'Karmakamet', 690, 'candle', '#f08a24', 'กลิ่นไม้หอม'),
-  D('scent_diffuser', 'scent', 'เครื่องพ่นอโรมา', 'Muji', 1590, 'diffuser', '#9cb39a', 'ตั้งเวลาได้'),
-  D('scent_reed', 'scent', 'ก้านไม้หอม', 'Karmakamet', 890, 'vase', '#d8b98f', 'หอมเบา ๆ'),
-  D('scent_incense', 'scent', 'กำยานพร้อมแท่นวาง', 'Index Living Mall', 290, 'candle', '#8a5a2b', 'กลิ่นดั้งเดิม'),
-  D('clock_wall', 'clock', 'นาฬิกาแขวนผนังไม้', 'Muji', 990, 'clock', '#8a5a2b', 'เดินเงียบ'),
-  D('clock_digital', 'clock', 'นาฬิกาปลุกดิจิทัล', 'Xiaomi', 590, 'clock', '#3f7cac', 'ไฟหรี่ได้'),
-  D('clock_retro', 'clock', 'นาฬิกาปลุกเรโทรกระดิ่งคู่', 'Index Living Mall', 450, 'clock', '#d9443c', 'เสียงกระดิ่ง'),
-  D('clock_minimal', 'clock', 'นาฬิกาแขวนมินิมอล', 'IKEA', 350, 'clock', '#7d8794', 'หน้าปัดใหญ่'),
-  D('rug_round', 'rug', 'พรมกลมขนนุ่ม', 'IKEA', 1490, 'rug', '#e8a0b4', 'กว้าง 1.5 ม.'),
-  D('rug_jute', 'rug', 'พรมปอกระเจา', 'SB Design Square', 1890, 'rug', '#c9a57c', 'ธรรมชาติ'),
-  D('rug_pattern', 'rug', 'พรมลายกราฟิก', 'Index Living Mall', 1290, 'rug', '#2c3e70', 'ซักได้'),
-  D('rug_shaggy', 'rug', 'พรมขนยาวสีเทา', 'HomePro', 2290, 'rug', '#7d8794', 'นุ่มมาก'),
-  D('lights_string', 'lights', 'ไฟกระพริบเส้น 10 เมตร', 'Philips', 490, 'bulb', '#ffc845', 'กันน้ำ'),
-  D('lights_lantern', 'lights', 'ตะเกียงโซลาร์เซลล์', 'HomePro', 690, 'lantern', '#f08a24', 'ชาร์จด้วยแดด'),
-  D('lights_bulb', 'lights', 'ไฟหลอดวินเทจห้อยราว', 'Index Living Mall', 890, 'bulb', '#d8b98f', 'แสงอุ่น'),
-  D('lights_rgb', 'lights', 'ไฟ RGB สั่งผ่านมือถือ', 'Philips Hue', 2490, 'bulb', '#e0337a', 'เปลี่ยนสีตามเพลง'),
-  D('chair_hammock', 'chair', 'เปลญวนพร้อมขาตั้ง', 'HomePro', 2290, 'chair', '#4f8a7a', 'รับน้ำหนัก 120 กก.'),
-  D('chair_folding', 'chair', 'เก้าอี้พับแคมป์ปิ้ง', 'Decathlon', 690, 'chair', '#3f7a52', 'พกง่าย'),
-  D('chair_beanbag', 'chair', 'บีนแบ็กกันน้ำ', 'Index Living Mall', 1590, 'chair', '#f2a516', 'กันน้ำ'),
-  D('chair_rattan', 'chair', 'เก้าอี้หวายสาน', 'SB Design Square', 2990, 'chair', '#8a5a2b', 'งานทำมือ'),
+  D('lamp_hektar', 'lamp', 'IKEA', 'HEKTAR โคมไฟตั้งพื้น', 1990, 'lamp', '#3a3a44', 'โคมไฟตั้งพื้นโลหะสไตล์อินดัสเทรียล', 'สูง 181 ซม.', 'หัวโคมปรับทิศได้'),
+  D('lamp_tertial', 'lamp', 'IKEA', 'TERTIAL โคมไฟทำงาน', 449, 'lamp', '#b9bfc6', 'โคมไฟแขนพับได้ ส่องตรงจุด', 'ปรับแขนได้', 'หนีบหรือตั้งโต๊ะ'),
+  D('lamp_xiaomi', 'lamp', 'Xiaomi', 'Mi Smart LED Bedside Lamp 2', 1190, 'bulb', '#e8eef5', 'โคมหัวเตียงอัจฉริยะ เปลี่ยนสีได้', 'สั่งผ่านแอป', 'ปรับสีได้'),
+  D('lamp_huego', 'lamp', 'Philips Hue', 'Go โคมไฟพกพา', 3190, 'bulb', '#ffc845', 'โคมไฟอัจฉริยะไร้สาย ยกไปวางได้ทุกที่', 'แบตในตัว', 'สั่งผ่านแอป'),
+  D('lamp_muji', 'lamp', 'Muji', 'โคมไฟตั้งโต๊ะ LED', 2490, 'lamp', '#d8b98f', 'โคมไฟเรียบง่ายแบบญี่ปุ่น', 'แสงนวล', 'ปรับความสว่างได้'),
+  D('lamp_salt', 'lamp', 'Index Living Mall', 'โคมไฟหินเกลือ', 690, 'lamp', '#f08a24', 'แสงส้มนวล ๆ ให้ห้องอบอุ่น', 'งานทำมือ'),
+  D('plant_fejka', 'plant', 'IKEA', 'FEJKA ต้นไม้ประดิษฐ์', 599, 'plant', '#4f7a3a', 'ต้นไม้ปลอมเหมือนจริง ไม่ต้องรดน้ำ', 'ไม่ต้องดูแล'),
+  D('plant_succulent', 'plant', 'IKEA', 'SUCCULENT ไม้อวบน้ำ', 199, 'plant', '#9cb39a', 'ไม้อวบน้ำกระถางเล็ก ดูแลง่าย', 'กระถาง 9 ซม.'),
+  D('plant_monstera', 'plant', 'HomePro', 'ต้นมอนสเตอร่า กระถาง 10 นิ้ว', 790, 'plant', '#2f6b3a', 'ไม้ใบใหญ่ ห้องดูมีชีวิต', 'ชอบแสงรำไร'),
+  D('plant_fig', 'plant', 'Index Living Mall', 'ต้นไทรใบสัก', 1290, 'plant', '#3f7a52', 'ไม้ประดับต้นสูง โปร่งตา', 'สูงราว 1.2 ม.'),
+  D('plant_palm', 'plant', 'HomePro', 'ต้นปาล์มไผ่', 1890, 'plant', '#4f8a5a', 'ทนแดด วางนอกบ้านได้', 'กระถางใหญ่'),
+  D('vase_viljestark', 'vase', 'IKEA', 'VILJESTARK แจกันแก้วใส', 129, 'vase', '#a9cfe8', 'แจกันแก้วทรงสูงเรียบ ๆ', 'แก้วใส'),
+  D('vase_berakna', 'vase', 'IKEA', 'BERÄKNA แจกันแก้ว', 299, 'vase', '#9cb39a', 'แจกันแก้วทรงกลมสีอ่อน', 'แก้วสี'),
+  D('vase_kahler', 'vase', 'Kähler', 'Hammershøi แจกันเซรามิก', 2590, 'vase', '#e8eef5', 'แจกันเซรามิกดีไซน์เดนมาร์ก ลายร่องคลื่น', 'งานดีไซน์'),
+  D('vase_muji', 'vase', 'Muji', 'แจกันเซรามิก', 590, 'vase', '#d8b98f', 'แจกันเซรามิกเคลือบด้าน', 'เรียบง่าย'),
+  D('vase_dried', 'vase', 'Index Living Mall', 'แจกันพร้อมดอกไม้แห้ง', 690, 'vase', '#c4683f', 'มาพร้อมดอกไม้แห้ง จัดเสร็จแล้ว', 'ไม่ต้องดูแล'),
+  D('art_bild', 'art', 'IKEA', 'BILD โปสเตอร์ใส่กรอบ', 599, 'frame', '#d9443c', 'โปสเตอร์ลายกราฟิกพร้อมกรอบ', 'ขนาด 50×70 ซม.'),
+  D('art_ribba', 'art', 'IKEA', 'RIBBA ชุดกรอบรูป', 399, 'frame', '#f2a516', 'กรอบรูปเรียงเป็นแกลเลอรี', 'ใส่รูปเองได้'),
+  D('art_lindbyn', 'art', 'IKEA', 'LINDBYN กระจกทรงโค้ง', 1990, 'window', '#a9cfe8', 'กระจกบานใหญ่ ห้องดูกว้างขึ้น', 'กรอบดำ'),
+  D('art_mosslanda', 'art', 'IKEA', 'MOSSLANDA ชั้นวางรูป', 349, 'shelf', '#8a5a2b', 'ชั้นลอยไว้วางรูปและของสะสม', 'ติดผนัง'),
+  D('art_canvas', 'art', 'Index Living Mall', 'ภาพพิมพ์บนแคนวาส', 1990, 'frame', '#6a4c93', 'ภาพศิลปะบนผ้าใบ', 'พร้อมแขวน'),
+  D('art_guitar', 'art', 'Yamaha', 'F310 กีตาร์โปร่ง พร้อมขาแขวน', 4690, 'guitar', '#c46b8a', 'แขวนผนังได้ หยิบมาเล่นได้จริง', 'กีตาร์โปร่งรุ่นยอดนิยม'),
+  D('scent_karma_candle', 'scent', 'Karmakamet', 'เทียนหอมในโถแก้ว', 890, 'candle', '#f08a24', 'เทียนหอมกลิ่นไม้หอมแบบไทย', 'จุดได้นาน'),
+  D('scent_karma_reed', 'scent', 'Karmakamet', 'ก้านไม้หอมปรับอากาศ', 1190, 'vase', '#d8b98f', 'หอมเบา ๆ ทั้งวัน ไม่ต้องจุด', 'ไม่ใช้ไฟ'),
+  D('scent_muji', 'scent', 'Muji', 'เครื่องพ่นอโรมา', 1990, 'diffuser', '#9cb39a', 'เครื่องพ่นไอน้ำหอม', 'ตั้งเวลาได้'),
+  D('scent_yankee', 'scent', 'Yankee Candle', 'เทียนหอม Large Jar', 1290, 'candle', '#e0337a', 'เทียนหอมโถใหญ่ หลายกลิ่น', 'จุดได้นานมาก'),
+  D('scent_bbw', 'scent', 'Bath & Body Works', 'เทียนหอม 3 ไส้', 1350, 'candle', '#f2a516', 'เทียนหอม 3 ไส้ กลิ่นแรง', 'หอมทั้งห้อง'),
+  D('clock_kupong', 'clock', 'IKEA', 'KUPONG นาฬิกาแขวนผนัง', 349, 'clock', '#7d8794', 'นาฬิกาแขวนหน้าปัดใหญ่ อ่านง่าย', 'เรียบง่าย'),
+  D('clock_dekad', 'clock', 'IKEA', 'DEKAD นาฬิกาปลุก', 299, 'clock', '#d9443c', 'นาฬิกาปลุกกระดิ่งเรโทร', 'เสียงกระดิ่ง'),
+  D('clock_muji', 'clock', 'Muji', 'นาฬิกาแขวนผนังไม้', 1290, 'clock', '#8a5a2b', 'นาฬิกาไม้เดินเงียบ', 'ไม่มีเสียงติ๊ก'),
+  D('clock_casio', 'clock', 'Casio', 'นาฬิกาปลุกดิจิทัล', 690, 'clock', '#3f7cac', 'นาฬิกาดิจิทัล มีไฟหน้าจอ', 'บอกอุณหภูมิ'),
+  D('rug_stockholm', 'rug', 'IKEA', 'STOCKHOLM พรมทอเรียบ', 4990, 'rug', '#2c3e70', 'พรมทอมือลายเรขาคณิต', 'ขนาด 170×240 ซม.'),
+  D('rug_lohals', 'rug', 'IKEA', 'LOHALS พรมปอกระเจา', 1990, 'rug', '#c9a57c', 'พรมเส้นใยธรรมชาติ', 'ทนทาน'),
+  D('rug_vindum', 'rug', 'IKEA', 'VINDUM พรมขนยาว', 2990, 'rug', '#7d8794', 'พรมขนยาวนุ่มมาก', 'นั่งพื้นสบาย'),
+  D('rug_tiphede', 'rug', 'IKEA', 'TIPHEDE พรมทอเรียบ', 299, 'rug', '#e8a0b4', 'พรมผืนเล็ก ซักได้', 'ราคาประหยัด'),
+  D('rug_round', 'rug', 'Index Living Mall', 'พรมขนนุ่มทรงกลม', 1490, 'rug', '#e0337a', 'พรมกลมสีสด', 'กว้าง 1.5 ม.'),
+  D('lights_solvinden', 'lights', 'IKEA', 'SOLVINDEN ไฟประดับโซลาร์', 399, 'lantern', '#ffc845', 'ไฟประดับชาร์จด้วยแสงแดด', 'ไม่ต้องเดินสาย'),
+  D('lights_hue_strip', 'lights', 'Philips Hue', 'Outdoor Lightstrip', 4290, 'bulb', '#e0337a', 'ไฟเส้นกลางแจ้ง เปลี่ยนสีตามเพลงได้', 'สั่งผ่านแอป'),
+  D('lights_string', 'lights', 'Philips', 'ไฟกระพริบ LED 10 เมตร', 490, 'bulb', '#ffc845', 'ไฟเส้นกระพริบกันน้ำ', 'กันน้ำ'),
+  D('lights_lantern', 'lights', 'HomePro', 'ตะเกียงโซลาร์เซลล์', 690, 'lantern', '#f08a24', 'ตะเกียงไฟแสงอุ่น', 'ชาร์จด้วยแดด'),
+  D('chair_applaro', 'chair', 'IKEA', 'ÄPPLARÖ เก้าอี้สนาม', 2490, 'chair', '#8a5a2b', 'เก้าอี้ไม้ใช้กลางแจ้ง', 'ไม้เนื้อแข็ง'),
+  D('chair_quechua', 'chair', 'Decathlon', 'Quechua เก้าอี้พับแคมป์ปิ้ง', 690, 'chair', '#3f7a52', 'เก้าอี้พับพกพา', 'น้ำหนักเบา'),
+  D('chair_beanbag', 'chair', 'Index Living Mall', 'บีนแบ็กกันน้ำ', 1590, 'chair', '#f2a516', 'เบาะนั่งกันน้ำ วางนอกบ้านได้', 'กันน้ำ'),
+  D('chair_hammock', 'chair', 'HomePro', 'เปลญวนพร้อมขาตั้ง', 2290, 'chair', '#4f8a7a', 'เปลนอนเล่นพร้อมโครงตั้ง', 'รับน้ำหนัก 120 กก.'),
 ]
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map(d => [d.id, d])) as Record<string, Product>
 
@@ -134,40 +144,16 @@ const shuffle = <T,>(a: T[]): T[] => {
   return r
 }
 
-const fits = (spot: Spot, s: Speaker) => (spot.scenes ?? []).some(sc => (SPEAKER_SCENES[s.id] ?? []).includes(sc))
-// most constrained spots first (fewest speakers that fit)
-const DRAW_ORDER = [...SPEAKER_SPOTS].sort((a, b) => SPEAKERS.filter(s => fits(a, s)).length - SPEAKERS.filter(s => fits(b, s)).length)
-
 /**
- * Speakers for each speaker spot: SPEAKERS_PER_SPOT models that suit the spot, no model at two spots, and as many
- * different types as the spot allows, so a purchase says which type the person goes for. Random per person.
+ * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker (all 3 kinds); the person can
+ * filter by kind, brand and price like in a real store. The order is shuffled per person and per spot, never from an answer.
  */
-function drawSpeakers(): Record<string, Speaker[]> | null {
-  const used = new Set<string>()
-  const out: Record<string, Speaker[]> = {}
-  for (const spot of DRAW_ORDER) {
-    const pool = shuffle(SPEAKERS.filter(s => fits(spot, s) && !used.has(s.id)))
-    const pick: Speaker[] = []
-    for (const s of pool) if (pick.length < SPEAKERS_PER_SPOT && !pick.some(p => p.type === s.type)) pick.push(s)
-    for (const s of pool) if (pick.length < SPEAKERS_PER_SPOT && !pick.includes(s)) pick.push(s)
-    if (pick.length < SPEAKERS_PER_SPOT || new Set(pick.map(s => s.type)).size < 2) return null
-    pick.forEach(s => used.add(s.id))
-    out[spot.id] = pick
-  }
-  return out
-}
-
 export function buildShops(): Shops {
-  let sp = drawSpeakers()
-  for (let t = 0; !sp && t < 500; t++) sp = drawSpeakers()
-  if (!sp) throw new Error('could not draw speakers')
   const shops: Shops = {}
   for (const spot of SPOTS) {
     const tabs: Partial<Record<Category, Product[]>> = {}
     for (const cat of spot.cats) {
-      tabs[cat] = cat === 'speaker'
-        ? sp[spot.id].map(s => speakerProduct(s, drawBrand(s)))
-        : shuffle(DECOR.filter(d => d.cat === cat))
+      tabs[cat] = cat === 'speaker' ? shuffle(REAL_SPEAKERS.map(speakerProduct)) : shuffle(DECOR.filter(d => d.cat === cat))
     }
     shops[spot.id] = tabs
   }

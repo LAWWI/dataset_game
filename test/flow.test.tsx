@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import App from '../src/App'
-import { BUDGET_THB, DECOR_BY_ID, SPEAKERS_PER_SPOT, SPEAKER_SPOTS } from '../src/game/catalog'
-import { SPEAKER_BRANDS, SPEAKER_BY_ID } from '../src/data/products'
+import { BUDGET_THB, DECOR_BY_ID, SPEAKER_SPOTS } from '../src/game/catalog'
+import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { startAndProfile, visit, finish } from './play'
 
 const calls: { url: string; method: string; body: any }[] = []
@@ -22,7 +22,10 @@ const inserts = () => calls.filter(c => c.method === 'POST' && c.url.includes('/
 
 describe('room game: full play', () => {
   it('consent → 8 items → decorate 3 areas through the shop → age → saved → result', async () => {
+    // the same random draw everywhere, so every speaker spot lists the 24 speakers in one order (L)
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.37)
     render(<App />)
+    rnd.mockRestore()
     expect((screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement).disabled).toBe(true)
     startAndProfile('INTJ')
     expect(inserts()).toHaveLength(0)
@@ -31,21 +34,18 @@ describe('room game: full play', () => {
     expect((screen.getByRole('button', { name: 'แต่งเสร็จแล้ว' }) as HTMLButtonElement).disabled).toBe(true)
 
     // living: TV stand — look at 3 speakers, buy the 2nd; shelf — look at 1 speaker, buy a vase instead
-    const tv = visit({ spot: 'l_tv', view: [0, 1, 2], buy: 1 })
-    expect(tv).toHaveLength(SPEAKERS_PER_SPOT)
-    expect(tv.every(id => SPEAKER_BY_ID[id])).toBe(true)
-    // the shop shows a real brand for each speaker, one from that model's list
-    const card = document.querySelector(`[data-shop]`)
-    expect(card).toBeNull()
-    const shelf = visit({ spot: 'l_shelf', view: [0] })
+    const L = visit({ spot: 'l_tv', view: [0, 1, 2], buy: 1 })
+    expect(L).toHaveLength(REAL_SPEAKERS.length)
+    expect(L.every(id => REAL_SPEAKER_BY_ID[id])).toBe(true)
+    expect(visit({ spot: 'l_shelf', view: [0] })).toEqual(L)
     visit({ spot: 'l_shelf', tab: 'vase', buy: 0 })
     // bedroom: bedside speaker bought straight away; desk lamp
-    const bed = visit({ spot: 'b_bedside', view: [], buy: 3 })
+    visit({ spot: 'b_bedside', view: [], buy: 3 })
     visit({ spot: 'b_desk', tab: 'lamp', buy: 0 })
     // outdoor: party speaker, then swapped for another one; patio — leave without buying; garden chair
-    const party = visit({ spot: 'o_party', view: [0], buy: 0 })
+    visit({ spot: 'o_party', view: [0], buy: 0 })
     visit({ spot: 'o_party', view: [2], buy: 2 })
-    const patio = visit({ spot: 'o_patio', view: [0, 1] })
+    visit({ spot: 'o_patio', view: [4, 1] })
     visit({ spot: 'o_garden', buy: 0 })
 
     expect((screen.getByRole('button', { name: 'แต่งเสร็จแล้ว' }) as HTMLButtonElement).disabled).toBe(false)
@@ -55,7 +55,7 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.0.0')
+    expect(row.app_version).toBe('3.1.0')
     expect(row.mbti_type).toBe('INTJ')
     expect(row.quiz_answers).toHaveLength(8)
     expect(row.age_range).toBe('23–29')
@@ -64,51 +64,51 @@ describe('room game: full play', () => {
     expect(row.product_picks).toHaveLength(9)
     expect(row.product_picks.every((p: any) => p.kind === 'shop')).toBe(true)
     // what is left in the home: 2 per area at least, the TV speaker, the second party speaker
-    expect(row.placed.l_tv).toBe(tv[1])
-    expect(row.placed.o_party).toBe(party[2])
+    expect(row.placed.l_tv).toBe(L[1])
+    expect(row.placed.b_bedside).toBe(L[3])
+    expect(row.placed.o_party).toBe(L[2])
     expect(DECOR_BY_ID[row.placed.l_shelf].cat).toBe('vase')
     expect(Object.keys(row.placed)).toHaveLength(6)
 
-    // labels: every speaker listed in a shop the person opened. The desk shop opens on its speaker tab, so its
-    // speakers count as seen (listed) even though the person switched to lamps.
+    // labels: one per speaker the person saw, in the spot where its decision happened (bought, else opened, else listed)
     const labels = row.speaker_labels
-    const listed = new Set([...tv, ...shelf, ...bed, ...party, ...patio])
-    expect(labels).toHaveLength(listed.size + SPEAKERS_PER_SPOT)
-    for (const id of listed) expect(labels.some((l: any) => l.item === id)).toBe(true)
-    const desk = labels.filter((l: any) => l.round === 'b_desk')
-    expect(desk).toHaveLength(SPEAKERS_PER_SPOT)
-    expect(desk.every((l: any) => l.basis === 'listed')).toBe(true)
+    expect(labels).toHaveLength(REAL_SPEAKERS.length)
     expect(new Set(labels.map((l: any) => l.item)).size).toBe(labels.length)
     const by = (id: string) => labels.find((l: any) => l.item === id)
+    expect([by(L[1]).round, by(L[3]).round, by(L[0]).round, by(L[2]).round, by(L[4]).round, by(L[5]).round])
+      .toEqual(['l_tv', 'b_bedside', 'o_party', 'o_party', 'o_patio', 'l_tv'])
+    expect(by(L[4]).room).toBe('outdoor')
     // bought = Yes (the first party speaker too, though it was swapped out later)
-    expect(labels.filter((l: any) => l.label === 'Yes').map((l: any) => l.item).sort()).toEqual([tv[1], bed[3], party[0], party[2]].sort())
-    expect(by(party[0]).kept).toBe(false)
-    expect(by(party[2]).kept).toBe(true)
+    expect(labels.filter((l: any) => l.label === 'Yes').map((l: any) => l.item).sort()).toEqual([L[1], L[3], L[0], L[2]].sort())
+    expect(by(L[0]).kept).toBe(false)
+    expect(by(L[2]).kept).toBe(true)
     // looked at and not bought = viewed; only in the list = listed
-    expect(by(tv[0]).basis).toBe('viewed'); expect(by(tv[2]).basis).toBe('viewed'); expect(by(tv[3]).basis).toBe('listed')
-    expect(by(patio[0]).basis).toBe('viewed'); expect(by(patio[5]).basis).toBe('listed')
-    expect(by(tv[1]).viewed).toBe(true); expect(by(tv[1]).views).toBe(2)
-    expect(by(tv[0]).ms).toBeGreaterThan(0)
-    expect(by(tv[1]).position).toBe(2)
-    // every label has the brand that was on its card, from that model's real brands
-    for (const l of labels) expect(SPEAKER_BRANDS[l.item]).toContain(l.brand)
+    expect(by(L[4]).basis).toBe('viewed'); expect(by(L[5]).basis).toBe('listed')
+    expect(by(L[1]).viewed).toBe(true); expect(by(L[1]).views).toBe(3)
+    expect(by(L[4]).ms).toBeGreaterThan(0)
+    expect(by(L[1]).position).toBe(2)
+    // every label carries the speaker's real brand and its kind
+    for (const l of labels) { expect(l.brand).toBe(REAL_SPEAKER_BY_ID[l.item].brand); expect(l.speaker_kind).toBe(REAL_SPEAKER_BY_ID[l.item].kind) }
+    // the purchase went through the checkout page
+    expect(by(L[1]).checkout).toBe(true)
     expect(row.speakers_bought).toBe(4)
     expect(row.speakers_viewed).toBe(labels.filter((l: any) => l.viewed).length)
     // the speaker_* columns describe the speaker on the TV stand
-    expect(row.speaker_type).toBe(SPEAKER_BY_ID[tv[1]].type)
+    expect(row.speaker_type).toBe(REAL_SPEAKER_BY_ID[L[1]].kind)
     // money: what is placed, never more than the budget
     expect(row.spent_thb).toBeLessThanOrEqual(BUDGET_THB)
     expect(row.attention_passed).toBeNull()
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
-    expect(row.catalog_version).toBe('spk-v4+room-v1')
+    expect(row.catalog_version).toBe('spk-v4+real-v1')
     expect(row).not.toHaveProperty('name'); expect(row).not.toHaveProperty('email')
-    // picks: the visit that bought the TV speaker, with the pages opened and the brand
+    // picks: the visit that bought the TV speaker, with the pages opened, the checkout and the brand
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
-    expect(tvPick.picked).toBe(tv[1]); expect(tvPick.picked_is_speaker).toBe(true); expect(tvPick.brand).toBe(by(tv[1]).brand)
-    expect(tvPick.views.map((v: any) => v.item)).toEqual([tv[0], tv[1], tv[2], tv[1]])
+    expect(tvPick.picked).toBe(L[1]); expect(tvPick.picked_is_speaker).toBe(true); expect(tvPick.brand).toBe(by(L[1]).brand)
+    expect(tvPick.views.map((v: any) => v.item)).toEqual([L[0], L[1], L[2], L[1]])
+    expect(tvPick.checkouts).toEqual([L[1]])
     expect(row.product_picks.find((p: any) => p.round === 'o_patio').picked).toBe('none')
-    expect(row.product_picks.filter((p: any) => p.round === 'o_party')[1].removed).toBe(party[0])
+    expect(row.product_picks.filter((p: any) => p.round === 'o_party')[1].removed).toBe(L[0])
     expect(SPEAKER_SPOTS.length).toBe(6)
     cleanup()
   })
@@ -141,11 +141,60 @@ describe('room game: full play', () => {
     expect(shop.querySelector('[data-wallet]')!.textContent).toContain(BUDGET_THB.toLocaleString('th-TH'))
     const first = shop.querySelector('button[data-item]') as HTMLElement
     fireEvent.click(first)
-    fireEvent.click(screen.getByRole('button', { name: /^ซื้อและวางที่/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'ซื้อเลย' }))
+    screen.getByText('ชำระเงิน')
+    fireEvent.click(screen.getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
     expect(document.querySelector('[data-budget]')!.textContent).not.toContain(BUDGET_THB.toLocaleString('th-TH'))
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
     fireEvent.click(screen.getByRole('button', { name: 'เอาออก' }))
     expect(document.querySelector('[data-budget]')!.textContent).toContain(BUDGET_THB.toLocaleString('th-TH'))
+    cleanup()
+  })
+
+  it('the store searches, filters by speaker kind and brand, sorts by price, and logs it; backing out of checkout is kept', async () => {
+    render(<App />)
+    startAndProfile('ISTP')
+    fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
+    const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
+    const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)
+    expect(ids()).toHaveLength(24)
+    // kind chips: home theater only
+    fireEvent.click(shop.querySelector('[data-kind="theater"]')!)
+    expect(ids()).toHaveLength(8)
+    expect(ids().every(id => REAL_SPEAKER_BY_ID[id].kind === 'theater')).toBe(true)
+    fireEvent.click(shop.querySelector('[data-kind="all"]')!)
+    // brand filter and price sort
+    fireEvent.change(shop.querySelector('[data-brand]')!, { target: { value: 'JBL' } })
+    expect(ids().every(id => REAL_SPEAKER_BY_ID[id].brand === 'JBL')).toBe(true)
+    fireEvent.change(shop.querySelector('[data-brand]')!, { target: { value: 'all' } })
+    fireEvent.change(shop.querySelector('[data-sort]')!, { target: { value: 'asc' } })
+    const prices = ids().map(id => REAL_SPEAKER_BY_ID[id].thb)
+    expect(prices).toEqual([...prices].sort((a, b) => a - b))
+    // search by words
+    fireEvent.change(shop.querySelector('[data-search]')!, { target: { value: 'Sonos' } })
+    fireEvent.submit(shop.querySelector('form[role="search"]')!)
+    expect(ids()).toEqual(['T-SONOS-BEAM2'])
+    // open it, go to checkout, back out, leave
+    fireEvent.click(shop.querySelector('button[data-item="T-SONOS-BEAM2"]')!)
+    expect(shop.querySelector('table')!.textContent).toContain('Beam')
+    fireEvent.click(screen.getByRole('button', { name: 'ซื้อเลย' }))
+    fireEvent.click(screen.getByRole('button', { name: 'กลับไปหน้าสินค้า' }))
+    fireEvent.click(screen.getByRole('button', { name: 'กลับไปดูสินค้าอื่น' }))
+    fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
+    expect(document.querySelector('[data-shop]')).toBeNull()
+    // decorate the rest and send, then read what the store logged
+    for (const [spot, tab] of [['l_sofa'], ['l_wall'], ['b_wall'], ['b_window'], ['o_garden'], ['o_patio', 'lights']]) visit({ spot, tab, buy: 0 })
+    const before = inserts().length
+    finish('23–29')
+    await waitFor(() => expect(inserts().length).toBe(before + 1))
+    const row = inserts()[inserts().length - 1].body
+    const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
+    expect(tvPick.search).toEqual(['Sonos'])
+    expect(tvPick.filters).toEqual(['kind:theater', 'kind:all', 'brand:JBL', 'brand:all', 'sort:asc'])
+    expect(tvPick.checkouts).toEqual(['T-SONOS-BEAM2'])
+    expect(tvPick.shown).toHaveLength(24)
+    const sonos = row.speaker_labels.find((l: any) => l.item === 'T-SONOS-BEAM2')
+    expect(sonos).toMatchObject({ label: 'No', basis: 'checkout', checkout: true, viewed: true, brand: 'Sonos', speaker_kind: 'theater' })
     cleanup()
   })
 })
