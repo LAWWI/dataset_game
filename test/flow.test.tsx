@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import App from '../src/App'
 import { BUDGET_THB, DECOR_BY_ID, SPEAKER_SPOTS } from '../src/game/catalog'
-import { REAL_SPEAKER_BY_ID } from '../src/game/products'
+import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { PAGE_SIZE } from '../src/components/Shop'
 import { startAndProfile, visit, finish } from './play'
 
@@ -162,12 +162,12 @@ describe('room game: full play', () => {
     const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
     const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)
     expect(ids()).toHaveLength(PAGE_SIZE)
-    screen.getByText(/ลำโพง 48 รายการ/)
+    screen.getByText(new RegExp(`ลำโพง ${REAL_SPEAKERS.length} รายการ`))
     // kind chips: home theater only, 12 on the first page and the rest after "แสดงเพิ่ม"
     fireEvent.click(shop.querySelector('[data-kind="theater"]')!)
     expect(ids()).toHaveLength(PAGE_SIZE)
     fireEvent.click(screen.getByRole('button', { name: /^แสดงเพิ่ม/ }))
-    expect(ids()).toHaveLength(16)
+    expect(ids()).toHaveLength(2 * PAGE_SIZE)
     expect(ids().every(id => REAL_SPEAKER_BY_ID[id].kind === 'theater')).toBe(true)
     fireEvent.click(shop.querySelector('[data-kind="all"]')!)
     // brand filter and price sort
@@ -180,7 +180,8 @@ describe('room game: full play', () => {
     // search by words
     fireEvent.change(shop.querySelector('[data-search]')!, { target: { value: 'Sonos' } })
     fireEvent.submit(shop.querySelector('form[role="search"]')!)
-    expect(ids().sort()).toEqual(['T-SONOS-ARCULTRA', 'T-SONOS-BEAM2'])
+    expect(ids()).toContain('T-SONOS-BEAM2')
+    expect(ids().every(id => REAL_SPEAKER_BY_ID[id].brand === 'Sonos')).toBe(true)
     // open it, go to checkout, back out, leave
     fireEvent.click(shop.querySelector('button[data-item="T-SONOS-BEAM2"]')!)
     expect(shop.querySelector('table')!.textContent).toContain('Beam')

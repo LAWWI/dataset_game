@@ -8,12 +8,14 @@ import { computeStats } from '../src/lib/stats'
 
 describe('shops', () => {
   it('every speaker spot lists all real speakers, 3 kinds, with real brand and model names, in a per-person order', () => {
-    expect(REAL_SPEAKERS).toHaveLength(48)
-    for (const k of ['portable', 'desktop', 'theater']) expect(REAL_SPEAKERS.filter(s => s.kind === k)).toHaveLength(16)
-    expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(48)
+    expect(REAL_SPEAKERS.length).toBeGreaterThanOrEqual(150)
+    for (const k of ['portable', 'desktop', 'theater']) expect(REAL_SPEAKERS.filter(s => s.kind === k).length).toBeGreaterThanOrEqual(50)
+    expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(REAL_SPEAKERS.length)
+    expect(REAL_SPEAKERS.every(s => s.color && s.brand && s.model && s.thb > 0)).toBe(true)
     // every decor category has at least 10 real products
-    for (const c of Object.keys(CAT_TH)) if (c !== 'speaker') expect(DECOR.filter(d => d.cat === c).length, c).toBeGreaterThanOrEqual(10)
+    for (const c of Object.keys(CAT_TH)) if (c !== 'speaker') expect(DECOR.filter(d => d.cat === c).length, c).toBeGreaterThanOrEqual(25)
     expect(new Set(DECOR.map(d => d.id)).size).toBe(DECOR.length)
+    expect(DECOR.every(d => d.tone && d.brand && d.thb > 0)).toBe(true)
     const orders = new Set<string>()
     for (let n = 0; n < 50; n++) {
       const shops = buildShops()
@@ -60,11 +62,11 @@ describe('records', () => {
   it('labels, CSV, JSONL and the wide CSV read the game rows', () => {
     const labels = buildGameLabels(state, index)
     // one label per speaker per person, in the round (spot) where its decision happened
-    expect(labels).toHaveLength(48)
+    expect(labels).toHaveLength(REAL_SPEAKERS.length)
     expect(labels.filter(l => l.round === 'o_party').map(l => l.item)).toEqual([party[1]])
     const row = { id: 'r1', created_at: 'now', mbti_type: 'INTJ', quality_ok: true, quality_flags: [], speaker_labels: labels, product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: 1 }
     const csv = labelRows([row])
-    expect(csv).toHaveLength(48)
+    expect(csv).toHaveLength(REAL_SPEAKERS.length)
     expect(LABEL_COLUMNS).toEqual(expect.arrayContaining(['room', 'position', 'viewed', 'views', 'kept', 'brand', 'checkout']))
     expect(csv.find(c => c.item_id === tv[0])).toMatchObject({ label: 'Yes', like: 1, basis: 'bought', viewed: 1, kept: 1, room: 'living' })
     expect(csv.find(c => c.item_id === tv[2])).toMatchObject({ label: 'No', basis: 'viewed', viewed: 1 })
@@ -86,8 +88,8 @@ describe('records', () => {
     expect(Object.keys(flat).some(k => k === 'pick_l_tv')).toBe(false)
     const s = computeStats([row])
     expect(s.basis.find(b => b.key === 'bought')!.n).toBe(2)
-    expect(s.basis.find(b => b.key === 'listed')!.n).toBe(45)
-    expect(s.coverage.catalog).toBe(48)
+    expect(s.basis.find(b => b.key === 'listed')!.n).toBe(REAL_SPEAKERS.length - 3)
+    expect(s.coverage.catalog).toBe(REAL_SPEAKERS.length)
     expect(s.brands.length).toBeGreaterThan(0)
   })
   it('going to checkout and backing out is its own signal, and search and filters are kept', () => {
@@ -101,6 +103,15 @@ describe('records', () => {
     expect(cleanRows([row])[0].speaker_labels.map((l: any) => l.item)).toContain(tv[4])
     expect(labelRows([row]).find(c => c.item_id === tv[4])!.checkout).toBe(1)
     expect(computeStats([row]).basis.find(b => b.key === 'checkout')!.n).toBe(1)
+  })
+  it('labels stay under the database size limit and never drop a purchase, checkout or opened product', async () => {
+    const { fitLabels, LABELS_LIMIT } = await import('../src/game/record')
+    const st: GameState = { placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv, views: [{ item: tv[3], ms: 5000, t: 1 }], checkouts: [tv[5]], bought: tv[9] })] }
+    const all = buildGameLabels(st, index)
+    const fit = fitLabels(all)
+    expect(new TextEncoder().encode(JSON.stringify(fit)).length).toBeLessThanOrEqual(LABELS_LIMIT)
+    for (const id of [tv[3], tv[5], tv[9]]) expect(fit.some(l => l.item === id)).toBe(true)
+    expect(fit.length).toBeLessThan(all.length)
   })
   it('picks stay under the database size limit and keep purchases', () => {
     const many = Array.from({ length: 80 }, (_, i) => visitOf({ spot: 'l_tv', shown: tv, views: tv.map(id => ({ item: id, ms: 1234, t: i })), bought: i % 7 ? null : tv[0] }))

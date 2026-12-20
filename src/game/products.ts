@@ -1,3 +1,4 @@
+import { MORE_SPEAKER_COLORS, MORE_SPEAKER_ROWS } from './products-more'
 // Real products for the in-game shop (catalog real-v1, app 3.1.0): real brands and real product names.
 // Prices are play prices close to Thai retail prices at the end of 2026, rounded; they are not checked against a live store.
 // Pictures are drawn in the game (src/components/ProductArt.tsx). Product photos are not used: maker photos are
@@ -33,6 +34,21 @@ export const tierOf = (thb: number): Tier => (thb <= 1000 ? 'budget' : thb <= 30
 const S = (id: string, brand: string, model: string, kind: SpeakerKind, thb: number, style: Style, sound: Sound, feature: RealSpeaker['feature'],
   size: RealSpeaker['size'], color: string, colorName: string, shape: RealSpeaker['shape'], specs: [string, string][], blurb: string): RealSpeaker =>
   ({ id, brand, model, kind, thb, style, sound, feature, size, color, colorName, shape, specs, blurb })
+
+const FEATURE_TH: Record<RealSpeaker['feature'], string> = { waterproof: 'กันน้ำ', battery: 'แบตเตอรี่อึด', assistant: 'สั่งงานด้วยเสียง/ต่อ Wi-Fi', multiroom: 'ต่อหลายห้อง', surround: 'เสียงรอบทิศ', wired: 'ต่อสาย/บลูทูธ' }
+const SIZE_TH: Record<RealSpeaker['size'], string> = { compact: 'เล็ก', medium: 'กลาง', large: 'ใหญ่' }
+const slug = (x: string) => x.toUpperCase().replace(/&/g, 'AND').replace(/\+/g, 'PLUS').replace(/\(.*?\)/g, '').replace(/[^A-Z0-9]/g, '')
+
+/** The compact rows in products-more.ts as speakers. Their spec rows are generic: kind, main feature and size. */
+function MORE_SPEAKERS(): RealSpeaker[] {
+  return MORE_SPEAKER_ROWS.trim().split('\n').map(line => {
+    const [brand, model, kind, thb, style, sound, feature, size, color, colorName, shape, blurb] = line.split('|')
+    const k = kind as SpeakerKind
+    return S(`${k === 'portable' ? 'P' : k === 'desktop' ? 'D' : 'T'}-${slug(brand)}-${slug(model)}`, brand, model, k, Number(thb), style as Style, sound as Sound,
+      feature as RealSpeaker['feature'], size as RealSpeaker['size'], MORE_SPEAKER_COLORS[color as keyof typeof MORE_SPEAKER_COLORS], colorName, shape as RealSpeaker['shape'],
+      [['จุดเด่น', FEATURE_TH[feature as RealSpeaker['feature']]], ['ขนาด', SIZE_TH[size as RealSpeaker['size']]], ['ข้อมูล', 'สเปกย่อ ดูรายละเอียดเต็มจากผู้ผลิต']], blurb)
+  })
+}
 
 export const REAL_SPEAKERS: RealSpeaker[] = [
   // ── portable
@@ -134,6 +150,7 @@ export const REAL_SPEAKERS: RealSpeaker[] = [
     [['รูปแบบ', 'ซาวด์บาร์ตัวเดียว'], ['พิเศษ', 'เน้นเสียงพูด'], ['เชื่อมต่อ', 'HDMI ARC, Optical, Bluetooth']], 'ซาวด์บาร์เล็ก เสียงพูดในทีวีชัดขึ้นทันที'),
   S('T-KLIPSCH-R610F', 'Klipsch', 'R-610F (คู่)', 'theater', 21900, 'retro', 'bass', 'wired', 'large', '#3a3a44', 'ดำ', 'tower',
     [['รูปแบบ', 'ลำโพงตั้งพื้นคู่'], ['ดอกลำโพง', 'ฮอร์นทวีตเตอร์ + วูฟเฟอร์ 6.5 นิ้ว'], ['ใช้กับ', 'แอมป์หรือรีซีฟเวอร์']], 'ลำโพงตั้งพื้นทรงสูงคู่ สำหรับชุดโฮมเธียเตอร์เต็มรูปแบบ'),
+  ...MORE_SPEAKERS(),
 ]
 export const REAL_SPEAKER_BY_ID = Object.fromEntries(REAL_SPEAKERS.map(s => [s.id, s])) as Record<string, RealSpeaker>
 export const KIND_TH: Record<SpeakerKind, string> = { portable: 'ลำโพงพกพา', desktop: 'ลำโพงตั้งโต๊ะ', theater: 'ลำโพงโฮมเธียเตอร์' }

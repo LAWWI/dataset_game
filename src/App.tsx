@@ -6,7 +6,7 @@ import { Result } from './components/Result'
 import { scoreQuiz, type QuizAnswer } from './lib/mbti'
 import { CATALOG_VERSION } from './data/products'
 import { BUDGET_THB, GAME_CATALOG, buildShops, productIndex } from './game/catalog'
-import { assessGame, buildGameLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
+import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
 import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
 import { respondentId, deviceKind } from './lib/anon'
 import { APP_VERSION, CONSENT_VERSION } from './config'
@@ -42,7 +42,7 @@ export default function App() {
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
     const { type, scores } = scoreQuiz(quiz)
-    const labels = buildGameLabels(state, index)
+    const labels = fitLabels(buildGameLabels(state, index))
     const fav = mainSpeaker(state, labels)
     const duration_sec = Math.round((performance.now() - startedAt.current) / 1000)
     const row = {

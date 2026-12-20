@@ -2,6 +2,7 @@
 // Clicking a spot opens the shop (Verdict Mall) for that spot. Since 3.1.0 every product is a real product with its
 // real brand and name (src/game/products.ts for speakers): speakers come in 3 kinds, portable, desktop and home theater.
 // Every speaker a person sees can become a Like (bought) / Not Like (looked at, not bought) example.
+import { DECOR_COLORS, MORE_DECOR_ROWS } from './catalog-more'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
 export const GAME_CATALOG = 'real-v1'
@@ -85,6 +86,22 @@ export const speakerProduct = (s: RealSpeaker): Product => ({
 const D = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product =>
   ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false,
     table: [['หมวด', CAT_TH[cat]], ['แบรนด์', brand], ['สินค้า', model], ...specs.map((x, i): [string, string] => [i === 0 ? 'จุดเด่น' : 'รายละเอียด', x])] })
+
+const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
+const decorSlug = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+/** The compact rows in catalog-more.ts as products (ids d_<cat>_<brand>_<product>, with a number if two collide). */
+function moreDecor(): Product[] {
+  const seen = new Set<string>()
+  return MORE_DECOR_ROWS.trim().split('\n').map(line => {
+    const [cat, brand, model, thb, icon, tone, blurb, fact] = line.split('|')
+    // names in Thai only get a short stable hash of the name instead of letters
+    const name = decorSlug(model).length >= 3 ? decorSlug(model) : `h${hash(model)}`
+    let id = `${cat}_${decorSlug(brand)}_${name}`
+    for (let n = 2; seen.has(id); n++) id = `${cat}_${decorSlug(brand)}_${name}_${n}`
+    seen.add(id)
+    return D(id, cat as Category, brand, model, Number(thb), icon, DECOR_COLORS[tone] ?? '#7d8794', blurb, fact)
+  })
+}
 
 /** Everything that isn't a speaker: real brands and real product lines sold in Thailand. */
 export const DECOR: Product[] = [
@@ -178,6 +195,7 @@ export const DECOR: Product[] = [
   D('chair_adirondack', 'chair', 'HomePro', 'เก้าอี้ Adirondack ไม้', 3490, 'chair', '#e8eef5', 'เก้าอี้สนามทรงคลาสสิกพนักพิงสูง', 'ไม้ทาสีขาว'),
   D('chair_lounger', 'chair', 'Decathlon', 'Quechua เก้าอี้ปรับนอน', 1790, 'chair', '#2c5aa0', 'เก้าอี้พับปรับนอนได้หลายระดับ', 'ปรับได้ 3 ระดับ'),
   D('chair_poang', 'chair', 'IKEA', 'SJÄLLAND เก้าอี้สนามพร้อมเบาะ', 2490, 'chair', '#7d8794', 'เก้าอี้อะลูมิเนียมกับเบาะกันน้ำ', 'น้ำหนักเบา'),
+  ...moreDecor(),
 ]
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map(d => [d.id, d])) as Record<string, Product>
 

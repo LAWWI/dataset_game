@@ -8,7 +8,7 @@ import { isMuted, setMuted, sfx } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
 import { IsoRoom } from './IsoRoom'
-import { ProductIcon } from './ProductIcon'
+import { ProductArt } from './ProductArt'
 import { Shop } from './Shop'
 import { Button } from './ui'
 
@@ -211,8 +211,9 @@ export function Game({ shops, onDone, saving, error }: {
                 aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                 className="group absolute z-10 -translate-x-1/2 -translate-y-full" style={{ ...pct(iso(a.u, a.v, a.z)), zIndex: 10 + Math.round((a.u + a.v) * 10) }}>
                 {item ? (
-                  <span key={placed[s.id]} className={`block size-11 drop-shadow-[0_4px_2px_rgba(0,0,0,0.35)] sm:size-16 ${justPlaced === s.id ? 'anim-pop' : ''}`}>
-                    <ProductIcon icon={item.icon} tone={item.tone} />
+                  <span key={placed[s.id]} className={`relative block size-11 drop-shadow-[0_4px_2px_rgba(0,0,0,0.35)] sm:size-16 ${justPlaced === s.id ? 'anim-pop' : ''}`}>
+                    {justPlaced === s.id ? <span className="anim-sparkle pointer-events-none absolute inset-[-40%] rounded-full" aria-hidden="true" /> : null}
+                    <ProductArt p={item} />
                   </span>
                 ) : (
                   <span className="anim-glow flex size-10 items-center justify-center rounded-full border-2 border-white bg-sun/90 text-xl font-bold text-ink sm:size-11">+</span>

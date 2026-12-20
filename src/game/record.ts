@@ -162,6 +162,22 @@ export function buildGameLabels(state: GameState, index: Record<string, Product>
   return [...out.values()]
 }
 
+/**
+ * The database keeps speaker_labels under 24,000 bytes. A person who pages through most of the store can see more
+ * speakers than fit, so the weakest labels go first: "listed" ones (seen in a list, never opened), latest first.
+ * Purchases, checkouts and opened products are always kept.
+ */
+export const LABELS_LIMIT = 22000
+export function fitLabels(labels: GameLabel[]): GameLabel[] {
+  const size = (xs: GameLabel[]) => new TextEncoder().encode(JSON.stringify(xs)).length
+  if (size(labels) <= LABELS_LIMIT) return labels
+  const keep = labels.filter(l => l.basis !== 'listed')
+  const listed = labels.filter(l => l.basis === 'listed')
+  while (listed.length && size([...keep, ...listed]) > LABELS_LIMIT) listed.pop()
+  const ok = new Set([...keep, ...listed])
+  return labels.filter(l => ok.has(l))
+}
+
 // ── quality ──
 export const FAST_VIEW_MS = 1000
 export const MIN_GAME_SEC = 120
