@@ -1,0 +1,26 @@
+# Weekly update pull requests for npm packages and GitHub Actions versions.
+# Each one runs the same CI, so an update is merged only when the tests pass.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Small, safe updates come together in one PR.
+      # Major versions (which can break things) come one package per PR,
+      # so one breaking update cannot hold back the others.
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint 8 only supports TypeScript below 6.1, so a
+      # TypeScript major update fails npm ci. Remove this once
+      # typescript-eslint supports the new major.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

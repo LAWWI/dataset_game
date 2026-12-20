@@ -1,0 +1,39 @@
+# Auto-merge for Dependabot's small updates (GitHub's documented pattern).
+#
+# - Only runs on pull requests opened by Dependabot.
+# - Only minor and patch updates are queued for auto-merge. Major updates, and every PR
+#   that a person opens, stay for a person to review and merge.
+# - `gh pr merge --auto` does not merge straight away: GitHub merges only after the
+#   required checks pass. That needs two repository settings (see README → CI/CD setup):
+#   "Allow auto-merge", and a ruleset on main that requires the CI checks.
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'LAWWI/Data_set_web'
+    steps:
+      - name: Read the Dependabot update type
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Queue auto-merge (minor and patch only)
+        if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Leave major updates for a person
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        run: echo "::notice title=Major update::$NAMES is a major update, so it is left for a person to review and merge."
+        env:
+          NAMES: ${{ steps.metadata.outputs.dependency-names }}

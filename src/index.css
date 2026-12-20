@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-display: "Prompt", "IBM Plex Sans Thai", sans-serif;
+  --color-ink: #1b1530;
+  --color-paper: #fff8ee;
+  --color-plum: #4b2a8a;
+  --color-plum-dark: #2c1757;
+  --color-coral: #ff6b4a;
+  --color-mint: #2fbf9b;
+  --color-sun: #ffc845;
+}
+
+html, body, #root { min-height: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-coral); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

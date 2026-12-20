@@ -1,0 +1,171 @@
+# CI/CD for the dataset web.
+#   CI: lint + type check and tests run side by side, then the build. Any failure stops the pipeline.
+#   CD: only after every CI job passes, the same pipeline deploys to Vercel with the Vercel CLI:
+#       pull request → Preview environment, push to main → Production environment.
+# Vercel's own Git auto-deploy is turned off in vercel.json, so nothing is deployed unless the tests pass.
+# Needs three repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (see README).
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run. Runs on main are never cancelled,
+# so a production deploy is never stopped halfway.
+concurrency:
+  group: ci-cd-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 22
+  VERCEL_CLI_VERSION: 69.1.0
+
+jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies (npm ci)
+        run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint -- --max-warnings=0
+      - name: Type check (tsc)
+        run: npm run typecheck
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies (npm ci)
+        run: npm ci
+      # .env.example holds only the public Supabase URL and publishable key (no secrets)
+      - name: Use public Supabase settings
+        run: cp .env.example .env.local
+      - name: Run tests (every test listed)
+        run: npm run test:ci
+      - name: Run demo-mode test
+        run: npm run test:demo:ci
+      - name: Write test summary
+        if: always()
+        run: node scripts/test-summary.mjs test-results/junit.xml test-results/junit-demo.xml >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    name: Build
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies (npm ci)
+        run: npm ci
+      - name: Use public Supabase settings
+        run: cp .env.example .env.local
+      - name: Build site
+        run: npm run build
+      - name: Build demo
+        run: npm run build:demo
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-build
+          path: |
+            dist/
+            dist-demo/
+          retention-days: 14
+
+  deploy-preview:
+    name: Deploy preview (Vercel)
+    needs: [build]
+    # pull requests from this repository only; forks and Dependabot don't get the deploy secrets
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install Vercel CLI
+        run: npm install --global vercel@${{ env.VERCEL_CLI_VERSION }}
+      # checks the secrets (prints yes/no only), then vercel pull → build → deploy --prebuilt
+      - name: Deploy to Vercel (preview)
+        id: deploy
+        run: bash scripts/vercel-deploy.sh preview
+
+  deploy-production:
+    name: Deploy production (Vercel)
+    needs: [build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # one production deploy at a time, in order
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install Vercel CLI
+        run: npm install --global vercel@${{ env.VERCEL_CLI_VERSION }}
+      # checks the secrets (prints yes/no only), then vercel pull → build → deploy --prebuilt
+      - name: Deploy to Vercel (production)
+        id: deploy
+        run: bash scripts/vercel-deploy.sh production

@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-demo
+.env*
+!.env.example
+!.env.demo
+test/captured_row.json
+test/*.sql
+*.log
+.DS_Store
+test-results
+*.tsbuildinfo
+.vercel
