@@ -2,7 +2,7 @@ import { MORE_SPEAKER_COLORS, MORE_SPEAKER_ROWS } from './products-more'
 // Real products for the in-game shop (catalog real-v1, app 3.1.0): real brands and real product names.
 // Prices are play prices close to Thai retail prices at the end of 2026, rounded; they are not checked against a live store.
 // Pictures are drawn in the game (src/components/ProductArt.tsx). Product photos are not used: maker photos are
-// copyrighted. A licensed photo can be added per product with `img` (a file in public/products/).
+// copyrighted. A real photo the team may use is picked up from src/assets/products/<product id>.jpg (see its README).
 
 export type SpeakerKind = 'portable' | 'desktop' | 'theater'
 export type Style = 'minimal' | 'retro' | 'rugged' | 'rgb'

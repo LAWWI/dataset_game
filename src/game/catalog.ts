@@ -3,6 +3,7 @@
 // real brand and name (src/game/products.ts for speakers): speakers come in 3 kinds, portable, desktop and home theater.
 // Every speaker a person sees can become a Like (bought) / Not Like (looked at, not bought) example.
 import { DECOR_COLORS, MORE_DECOR_ROWS } from './catalog-more'
+import { photoOf } from './photos'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
 export const GAME_CATALOG = 'real-v1'
@@ -70,7 +71,7 @@ export interface Product {
   kind?: SpeakerKind
   /** Speakers: which drawing to use. */
   shape?: RealSpeaker['shape']
-  /** A licensed photo in public/products/, when the team adds one. */
+  /** A real photo from src/assets/products/ (named by product id), when the team adds one; else the drawing. */
   img?: string
 }
 
@@ -78,13 +79,13 @@ const KIND_ICON: Record<SpeakerKind, string> = { portable: 'spk_portable', deskt
 
 export const speakerProduct = (s: RealSpeaker): Product => ({
   id: s.id, cat: 'speaker', brand: s.brand, name: `${s.brand} ${s.model}`, thb: s.thb, icon: KIND_ICON[s.kind], tone: s.color, isSpeaker: true,
-  kind: s.kind, shape: s.shape, img: s.img, blurb: s.blurb,
+  kind: s.kind, shape: s.shape, img: photoOf(s.id) ?? s.img, blurb: s.blurb,
   specs: [KIND_TH[s.kind], SOUND_TH[s.sound], s.specs[0][1]],
   table: [['ประเภท', KIND_TH[s.kind]], ['แบรนด์', s.brand], ['รุ่น', s.model], ['สี', s.colorName], ['เสียง', SOUND_TH[s.sound]], ['สไตล์', STYLE_TH[s.style]], ...s.specs],
 })
 
 const D = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product =>
-  ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false,
+  ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false, img: photoOf(`d_${id}`),
     table: [['หมวด', CAT_TH[cat]], ['แบรนด์', brand], ['สินค้า', model], ...specs.map((x, i): [string, string] => [i === 0 ? 'จุดเด่น' : 'รายละเอียด', x])] })
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }

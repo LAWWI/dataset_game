@@ -1,5 +1,6 @@
-// Product pictures for the in-game store. A licensed photo (public/products/…) is used when a product has one;
-// otherwise a drawing in the product's real colour. Maker photos are copyrighted, so none is bundled.
+// Product pictures for the in-game store. A real photo the team added (src/assets/products/) is used when a product
+// has one, and the drawing if it is missing or fails to load. Maker photos are copyrighted, so none is bundled.
+import { useState } from 'react'
 import type { Product } from '../game/catalog'
 import { ProductIcon } from './ProductIcon'
 
@@ -35,7 +36,8 @@ function SpeakerDrawing({ shape, c }: { shape: NonNullable<Product['shape']>; c:
 }
 
 export function ProductArt({ p, big = false }: { p: Product; big?: boolean }) {
-  if (p.img) return <img src={p.img} alt={p.name} className="size-full object-contain" loading="lazy" />
+  const [broken, setBroken] = useState(false)
+  if (p.img && !broken) return <img src={p.img} alt={p.name} className="size-full rounded-xl object-contain" loading="lazy" decoding="async" onError={() => setBroken(true)} />
   if (p.shape) return (
     <svg viewBox="0 0 80 80" className="size-full" role="img" aria-label={p.name}>
       <SpeakerDrawing shape={p.shape} c={p.tone} />

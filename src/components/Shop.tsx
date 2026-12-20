@@ -3,6 +3,7 @@ import { CAT_TH, ROOM_BY_ID, type Category, type Product, type Shops, type Spot 
 import { KIND_TH, type SpeakerKind } from '../game/products'
 import type { ViewEv, Visit } from '../game/record'
 import { ProductArt } from './ProductArt'
+import { creditOf } from '../game/photos'
 
 /** Milliseconds on the page clock; read only in event handlers. */
 const clock = () => performance.now()
@@ -169,6 +170,9 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
               <div className="flex aspect-square items-center justify-center rounded-2xl p-6" style={{ background: `${open.tone}1a` }}>
                 <div className="size-full max-w-72"><ProductArt p={open} big /></div>
               </div>
+              {open.img && creditOf(open.id) ? (
+                <p className="-mt-3 text-xs text-ink/60 sm:col-span-2" data-credit>ภาพ: {creditOf(open.id)!.author} · {creditOf(open.id)!.license}</p>
+              ) : null}
               <div>
                 <p className="text-sm font-bold uppercase tracking-wide text-[#24315e]">{open.brand}</p>
                 <h3 className="mt-1 font-display text-2xl leading-snug">{open.name}</h3>
