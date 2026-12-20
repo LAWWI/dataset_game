@@ -3,6 +3,8 @@ import { Consent } from './components/Consent'
 import { Game } from './components/Game'
 import { Result } from './components/Result'
 import { SpeakerUses } from './components/SpeakerUses'
+import { Profile } from './components/Profile'
+import { scoreQuiz, type QuizAnswer } from './game/mbti'
 import type { TypeUses } from './game/uses'
 import { GAME_CATALOG, buildShops, productIndex } from './game/catalog'
 import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
@@ -14,7 +16,7 @@ import { DEMO, demoSave } from './lib/demo'
 // the admin page (exports, charts) loads only when #admin is opened, so players download less
 const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
 
-type Stage = 'consent' | 'uses' | 'game' | 'result'
+type Stage = 'consent' | 'profile' | 'uses' | 'game' | 'result'
 
 export default function App() {
   const [isAdmin, setIsAdmin] = useState(location.hash === '#admin')
@@ -27,6 +29,7 @@ export default function App() {
   const [rid] = useState(respondentId)
   const [shops, setShops] = useState(buildShops)
   const typeUses = useRef<TypeUses>({})
+  const quiz = useRef<QuizAnswer[]>([])
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
@@ -41,17 +44,24 @@ export default function App() {
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
     const labels = fitLabels(buildGameLabels(state, index))
+    const { type, scores } = scoreQuiz(quiz.current)
     const fav = mainSpeaker(state, labels)
     const duration_sec = Math.round((performance.now() - startedAt.current) / 1000)
     const row = {
       respondent_id: rid,
       consent_version: CONSENT_VERSION,
       consent_at: consentAt.current,
+      // short personality profile (12 items, back in 3.6.0)
+      mbti_type: type,
+      axis_scores: scores,
+      quiz_answers: quiz.current,
       product_picks: fitPicks(toPicks(state.visits, index)),
       placed: state.placed,
       speaker_labels: labels,
       // what the person would use speaker kinds A, B and C for, asked before the game
       type_uses: typeUses.current,
+      // answers to the recommendation cards during the game
+      rec_feedback: state.recs ?? [],
       speaker_type: fav?.type ?? null,
       speaker_style: fav?.style ?? null,
       speaker_sound: fav?.sound ?? null,
@@ -88,10 +98,11 @@ export default function App() {
   if (stage === 'consent') return <Consent onStart={() => {
     consentAt.current = new Date().toISOString()
     startedAt.current = performance.now()
-    setStage('uses')
+    setStage('profile')
   }} />
+  if (stage === 'profile') return <Profile onDone={a => { quiz.current = a; setStage('uses') }} />
   if (stage === 'uses') return <SpeakerUses onDone={a => { typeUses.current = a; setStage('game') }} />
   if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
   return <Result state={game} index={index} respondent={rid}
-    onRestart={() => { setShops(buildShops()); typeUses.current = {}; setGame(null); setStage('consent') }} />
+    onRestart={() => { setShops(buildShops()); typeUses.current = {}; quiz.current = []; setGame(null); setStage('consent') }} />
 }

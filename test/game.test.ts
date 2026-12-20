@@ -96,7 +96,8 @@ describe('records', () => {
     const flat = flatten(row)
     expect(flat.placed_l_tv).toBe(tv[0])
     expect(flat.speakers_history).toBe(tv[2])
-    expect(Object.keys(flat).some(k => /mbti|budget|attention|pct_|item_/.test(k))).toBe(false)
+    expect(Object.keys(flat).some(k => /budget|attention|pct_|item_/.test(k))).toBe(false)
+    expect(flat).toHaveProperty('mbti_type'); expect(flat).toHaveProperty('rec_similar_yes')
     const s = computeStats([row])
     expect(s.basis.find(b => b.key === 'bought')!.n).toBe(2)
     expect(s.basis.find(b => b.key === 'listed')!.n).toBe(SHOP_SPEAKERS.length - 3)
@@ -167,5 +168,38 @@ describe('game layout and feel', () => {
     expect(q.filter(x => x.need)).toHaveLength(3)
     // no quest names a kind of product
     for (const x of q) expect(x.text).not.toMatch(/ลำโพง|เพลง|เสียง/)
+  })
+})
+
+describe('personality profile and recommendations', () => {
+  it('12 items, 3 per dichotomy, half with the first pole on side A; scoring', async () => {
+    const { MBTI_ITEMS, scoreQuiz, leanOf } = await import('../src/game/mbti')
+    expect(MBTI_ITEMS).toHaveLength(12)
+    for (const ax of ['EI', 'SN', 'TF', 'JP']) expect(MBTI_ITEMS.filter(i => i.axis === ax)).toHaveLength(3)
+    const firstLeft = MBTI_ITEMS.filter(i => 'ESTJ'.includes(i.left.pole)).length
+    expect(firstLeft).toBeGreaterThanOrEqual(5); expect(firstLeft).toBeLessThanOrEqual(7)
+    const all = (v: number) => MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: v, left: i.left.pole, lean: leanOf(i.left.pole, i.right.pole, v), ms: 1000 }))
+    // always side A follows each item's own side-A pole, so the type comes from the items, not from the side
+    const towardFirst = MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: 'ESTJ'.includes(i.left.pole) ? 1 : 5, left: i.left.pole, lean: '-' as const, ms: 1 }))
+    expect(scoreQuiz(towardFirst).type).toBe('ESTJ')
+    expect(scoreQuiz(towardFirst).scores.E).toBe(100)
+    expect(scoreQuiz(all(3)).type).toBe('INFP')
+  })
+  it('a card needs speaker history, never shows a speaker already seen, and "similar" picks the closest kind', async () => {
+    const { nextRec, similarity } = await import('../src/game/recommend')
+    const shops = buildShops()
+    const speakers = shops.l_tv.speaker!
+    expect(nextRec(speakers, [], [])).toBeNull()
+    const portable = SHOP_SPEAKERS.filter(s => s.kind === 'portable').map(s => s.id)
+    const v: Visit = { spot: 'l_tv', room: 'living', t: 1, ms: 1000, tabs: ['speaker'], shown: portable.slice(0, 3), views: [{ item: portable[0], ms: 5000, t: 1 }], bought: portable[1], removed: null }
+    const sim = nextRec(speakers, [v], [], () => 0.1)!
+    expect(sim.basis).toBe('similar')
+    expect(REAL_SPEAKER_BY_ID[sim.item].kind).toBe('portable')
+    expect(v.shown).not.toContain(sim.item)
+    expect(sim.from).toContain(portable[1])
+    const rnd = nextRec(speakers, [v], [sim.item], () => 0.9)!
+    expect(rnd.basis).toBe('random'); expect(rnd.from).toEqual([])
+    expect([...v.shown, sim.item]).not.toContain(rnd.item)
+    expect(similarity(portable[0], portable[0])).toBeGreaterThan(similarity(portable[0], SHOP_SPEAKERS.find(s => s.kind === 'theater')!.id))
   })
 })

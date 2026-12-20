@@ -36,7 +36,7 @@ it('admin page loads game rows with the key and builds every export with like / 
 
   expect(wide).toHaveLength(3)
   expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb'); expect(wide[0]).toContain('uses_portable'); expect(wide[0]).toContain('own_theater')
-  expect(wide[0]).not.toMatch(/mbti|budget|attention|pct_E|item_h1/)
+  expect(wide[0]).not.toMatch(/budget|attention|pct_E|item_h1/); expect(wide[0]).toContain('mbti_type'); expect(wide[0]).toContain('rec_random_no')
   expect(visits[0].split(',')).toEqual(['response_id', 'created_at', 'spot', 'room', 'bought', 'bought_is_speaker', 'bought_brand', 'bought_position', 'shown', 'ms', 'tabs', 'views', 'checkouts', 'removed', 't_sec', 'quality_flags', 'quality_ok'])
   expect(visits).toHaveLength(2 + 1 + 1)
   // CSV: one line per speaker seen; History for the 2 opened and not bought (one of them by the careless player)

@@ -1,6 +1,23 @@
 import { screen, fireEvent, within } from '@testing-library/react'
 import { SPOTS } from '../src/game/catalog'
 
+/** The 12 personality items, 4 per page: value 1 (side A) for the first two on each page, 4 for the rest. */
+export function answerProfile() {
+  for (let page = 0; page < 3; page++) {
+    const items = [...document.querySelectorAll('fieldset[data-item]')]
+    items.forEach((f, i) => fireEvent.click(f.querySelector(`[data-value="${i < 2 ? 1 : 4}"]`)!))
+    fireEvent.click(screen.getByRole('button', { name: /^(ต่อไป|ไปต่อ)$/ }))
+  }
+}
+
+/** Answers a recommendation card if one is showing: "interested" for the first, "not interested" after. */
+export let recAnswers = 0
+export function answerRec() {
+  const card = document.querySelector('[data-rec]') as HTMLElement | null
+  if (!card) return
+  fireEvent.click(within(card).getByRole('button', { name: recAnswers++ === 0 ? 'สนใจ' : 'ไม่สนใจ' }))
+}
+
 /** The 3 questions before the game (app 3.5.0): kind A music+party/have, B work/want, C movie/no. */
 export const USE_PLAN = [[['music', 'party'], 'have'], [['work'], 'want'], [['movie'], 'no']] as const
 export function answerUses() {
@@ -17,6 +34,7 @@ export function start() {
   const boxes = screen.getAllByRole('checkbox')
   fireEvent.click(boxes[0]); fireEvent.click(boxes[1])
   fireEvent.click(btn)
+  answerProfile()
   answerUses()
   fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
 }
@@ -43,6 +61,7 @@ export function visit(plan: SpotPlan): string[] {
     fireEvent.click(shop.querySelector(`button[data-item="${listed[plan.buy]}"]`)!)
     fireEvent.click(within(shop).getByRole('button', { name: 'ซื้อเลย' }))
     fireEvent.click(within(shop).getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
+    answerRec()
   }
   return listed
 }
