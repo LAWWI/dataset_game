@@ -2,7 +2,8 @@ import { TYPE_INFO } from '../data/types'
 import { ROOMS, SPOTS, BUDGET_THB, type Product } from '../game/catalog'
 import { spent, type GameState } from '../game/record'
 import { ProductIcon } from './ProductIcon'
-import { RoomScene } from './RoomScene'
+import { IsoRoom } from './IsoRoom'
+import { LAYOUT, iso, pct } from '../game/layout'
 import { Button, Shell } from './ui'
 import { DEMO } from '../lib/demo'
 
@@ -33,10 +34,11 @@ export function Result({ type, scores, state, index, respondent, onRestart }: {
         {ROOMS.map(r => (
           <figure key={r.id} className="rounded-3xl bg-white p-3 shadow-sm ring-1 ring-ink/10">
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <RoomScene room={r.id} />
+              <IsoRoom room={r.id} />
               {SPOTS.filter(s => s.room === r.id && state.placed[s.id]).map(s => {
                 const p = index[state.placed[s.id]]
-                return <span key={s.id} className="absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white/85 p-0.5" style={{ left: `${s.x}%`, top: `${s.y}%` }}><ProductIcon icon={p.icon} tone={p.tone} /></span>
+                const a = LAYOUT[r.id].anchors[s.id]
+                return <span key={s.id} className="absolute size-8 -translate-x-1/2 -translate-y-full drop-shadow" style={pct(iso(a.u, a.v, a.z))}><ProductIcon icon={p.icon} tone={p.tone} /></span>
               })}
             </div>
             <figcaption className="mt-2 text-center font-semibold">{r.name}</figcaption>

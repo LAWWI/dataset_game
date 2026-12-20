@@ -113,6 +113,26 @@ describe('room game: full play', () => {
     cleanup()
   })
 
+  it('the player walks to a spot before its shop opens, and doors lead to the next area', () => {
+    render(<App />)
+    startAndProfile('ISFP')
+    const player = document.querySelector('[data-player]') as HTMLElement
+    const before = player.style.left
+    fireEvent.click(document.querySelector('[data-spot="l_shelf"]')!)
+    expect(player.style.left).not.toBe(before)
+    fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
+    fireEvent.click(screen.getByRole('button', { name: 'เดินไปห้องนอน' }))
+    expect(document.querySelector('[data-scene="bedroom"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'เดินไปนอกบ้าน' }))
+    expect(document.querySelector('[data-scene="outdoor"]')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^เดินไป.*→/ })).toBeNull()
+    // quests and stars
+    fireEvent.click(screen.getByRole('button', { name: 'ภารกิจ' }))
+    screen.getByText('ภารกิจขึ้นบ้านใหม่')
+    screen.getByRole('img', { name: '0 ดาวจาก 5' })
+    cleanup()
+  })
+
   it('the shop shows the budget, stops a purchase the budget cannot cover, and "remove" refunds', () => {
     render(<App />)
     startAndProfile('ENFP')

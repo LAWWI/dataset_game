@@ -15,6 +15,7 @@ export function startAndProfile(aim: string) {
     }
     fireEvent.click(screen.getByRole('button', { name: page === 0 ? 'ต่อไป' : 'ไปแต่งบ้านกัน' }))
   }
+  fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
 }
 
 export interface SpotPlan { spot: string; tab?: string; view?: number[]; buy?: number | null }

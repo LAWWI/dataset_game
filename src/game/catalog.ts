@@ -25,9 +25,6 @@ export interface Spot {
   id: string
   room: RoomId
   name: string
-  /** Position of the spot on the room picture, in percent of its width and height. */
-  x: number
-  y: number
   /** What the shop sells for this spot. The first one is the tab the shop opens on. */
   cats: Category[]
   /** Spots that take a speaker: which speakers fit there (same scene tags as before). */
@@ -35,18 +32,18 @@ export interface Spot {
 }
 
 export const SPOTS: Spot[] = [
-  { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', x: 50, y: 72, cats: ['speaker'], scenes: ['tv'] },
-  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', x: 85.5, y: 51, cats: ['speaker', 'vase', 'clock'], scenes: ['decor'] },
-  { id: 'l_wall', room: 'living', name: 'ผนังเหนือทีวี', x: 50, y: 24, cats: ['art', 'clock'] },
-  { id: 'l_sofa', room: 'living', name: 'ข้างโซฟา', x: 30.5, y: 72, cats: ['lamp', 'plant'] },
-  { id: 'l_floor', room: 'living', name: 'พื้นหน้าโซฟา', x: 18, y: 92, cats: ['rug', 'vase', 'scent'] },
-  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', x: 17, y: 72, cats: ['speaker', 'lamp', 'clock'], scenes: ['decor', 'kitchen'] },
-  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', x: 82, y: 69, cats: ['speaker', 'lamp'], scenes: ['desk', 'game'] },
-  { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', x: 41, y: 27, cats: ['art', 'clock'] },
-  { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', x: 64, y: 41, cats: ['plant', 'scent', 'vase'] },
-  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', x: 23, y: 74, cats: ['speaker', 'lights', 'plant'], scenes: ['trip', 'beach'] },
-  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', x: 72, y: 74, cats: ['speaker', 'lights'], scenes: ['party'] },
-  { id: 'o_garden', room: 'outdoor', name: 'สนามหญ้า', x: 42, y: 91, cats: ['chair', 'plant', 'lights'] },
+  { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'], scenes: ['tv'] },
+  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'], scenes: ['decor'] },
+  { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['art', 'clock'] },
+  { id: 'l_sofa', room: 'living', name: 'โต๊ะข้างโซฟา', cats: ['lamp', 'plant'] },
+  { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['rug', 'vase', 'scent'] },
+  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'], scenes: ['decor', 'kitchen'] },
+  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'], scenes: ['desk', 'game'] },
+  { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['art', 'clock'] },
+  { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', cats: ['plant', 'scent', 'vase'] },
+  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'], scenes: ['trip', 'beach'] },
+  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'], scenes: ['party'] },
+  { id: 'o_garden', room: 'outdoor', name: 'สนามหญ้า', cats: ['chair', 'plant', 'lights'] },
 ]
 export const SPOT_BY_ID = Object.fromEntries(SPOTS.map(s => [s.id, s])) as Record<string, Spot>
 export const SPEAKER_SPOTS = SPOTS.filter(s => s.cats.includes('speaker'))

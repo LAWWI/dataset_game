@@ -71,7 +71,7 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`ร้านค้าสำหรับ${spot.name}`}>
-      <div ref={dialog} className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-y-auto rounded-t-3xl bg-paper sm:rounded-3xl" data-shop={spot.id}>
+      <div ref={dialog} className="anim-rise flex max-h-[92vh] w-full max-w-3xl flex-col overflow-y-auto rounded-t-3xl bg-paper sm:rounded-3xl" data-shop={spot.id}>
         <header className="sticky top-0 z-10 bg-plum-dark px-4 py-3 text-white sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <div>

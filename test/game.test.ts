@@ -91,3 +91,32 @@ describe('records', () => {
     expect(assessGame(state, 300, []).attention_passed).toBeNull()
   })
 })
+
+describe('game layout and feel', () => {
+  it('every spot has a place in its room drawing, a place to stand, and sits inside the picture', async () => {
+    const { LAYOUT, iso } = await import('../src/game/layout')
+    for (const s of SPOTS) {
+      const a = LAYOUT[s.room].anchors[s.id]
+      expect(a, s.id).toBeTruthy()
+      expect(LAYOUT[s.room].stands[s.id], s.id).toBeTruthy()
+      const p = iso(a.u, a.v, a.z)
+      expect(p.x).toBeGreaterThan(2); expect(p.x).toBeLessThan(98)
+      expect(p.y).toBeGreaterThan(2); expect(p.y).toBeLessThan(75)
+    }
+  })
+  it('the home score grows with things placed and variety, and never touches the budget or the shop', async () => {
+    const { homeScore, quests } = await import('../src/game/score')
+    const shops = buildShops(), index = productIndex(shops)
+    expect(homeScore({}, index).stars).toBe(0)
+    const placed: Record<string, string> = {}
+    for (const s of SPOTS) placed[s.id] = shops[s.id][s.cats[0]]![0].id
+    const full = homeScore(placed, index)
+    expect(full.stars).toBe(5)
+    expect(full.level).toBe('บ้านในฝัน')
+    const q = quests(placed, index)
+    expect(q.every(x => x.done)).toBe(true)
+    expect(q.filter(x => x.need)).toHaveLength(3)
+    // no quest names a kind of product
+    for (const x of q) expect(x.text).not.toMatch(/ลำโพง|เพลง|เสียง/)
+  })
+})
