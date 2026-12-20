@@ -3,6 +3,7 @@
 // Like = bought. Not Like = looked at (opened its product page) but not bought, or only seen in the shop list.
 import { REAL_SPEAKER_BY_ID, tierOf } from './products'
 import { SPOT_BY_ID, type Category, type Product, type RoomId } from './catalog'
+import type { RecAnswer } from './recommend'
 
 /** One product page the person opened, and how long they stayed on it. */
 export interface ViewEv { item: string; ms: number; t: number }
@@ -34,6 +35,8 @@ export interface Visit {
 export interface GameState {
   placed: Record<string, string>
   visits: Visit[]
+  /** Answers to the recommendation cards (app 3.6.0). */
+  recs?: RecAnswer[]
 }
 
 export const spent = (placed: Record<string, string>, index: Record<string, Product>) =>

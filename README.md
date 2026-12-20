@@ -6,8 +6,8 @@ Every product page opened and every purchase is logged; a speaker bought for the
 Built for the Verdict senior project (CE69-30). React 19 + TypeScript + Tailwind CSS v4 + Vite, data in Supabase.
 This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.7.0), which stays as it is with its own database.
 
-## เกมแต่งบ้าน (app 3.5.0)
-1. **ยินยอม** หน้าแรกมีคำชี้แจงวัตถุประสงค์ และขอบเขตข้อมูลและความเป็นส่วนตัว (ข้อความจากทีม 20 ธ.ค. 2026) ยังไม่มีคำถาม MBTI (เอาออกใน 3.2.0)
+## เกมแต่งบ้าน (app 3.6.0)
+1. **ยินยอม** หน้าแรกมีคำชี้แจงวัตถุประสงค์ และขอบเขตข้อมูลและความเป็นส่วนตัว (ข้อความจากทีม 20 ธ.ค. 2026) แล้วตอบ **แบบสอบถามบุคลิกภาพ 12 ข้อ** (กลับมาใน 3.6.0, `src/game/mbti.ts`, `src/components/Profile.tsx`) ข้อละ 5 ระดับระหว่าง 2 ฝั่ง แกนละ 3 ข้อ (E–I, S–N, T–F, J–P) ไม่ใช่แบบทดสอบ MBTI® ทางการ
    แล้วตอบ **3 ข้อก่อนแต่งบ้าน** (`src/components/SpeakerUses.tsx`, `src/game/uses.ts`): ลำโพงแบบ A พกพา · B ตั้งโต๊ะ · C โฮมเธียเตอร์
    แต่ละแบบมีรูปจริงตัวอย่าง 2 รุ่น ถามว่า "จะเอาไปใช้ทำอะไร" (เลือกได้หลายข้อ หรือ "ไม่ใช้ลำโพงแบบนี้") และ "มีลำโพงแบบนี้ไหม" (มีอยู่แล้ว / ยังไม่มีแต่สนใจ / ไม่มีและไม่สนใจ)
 2. **เข้าเกม** เลือกตัวละคร แล้วเดินในบ้านแบบไอโซเมตริก (`src/components/IsoRoom.tsx`, `src/game/layout.ts`) ทีละห้อง เดินผ่านประตูข้าง ๆ ไปห้องถัดไป
@@ -62,6 +62,11 @@ This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.
   - **History** `viewed` = เปิดหน้าสินค้าแต่ไม่ซื้อ · `checkout` = ไปถึงหน้าชำระเงินแล้วถอย: เป็นประวัติที่ผู้เล่นดู ไม่ใช่ No (ตั้งแต่ 3.3.0)
   - **No** `listed` = เห็นแค่ในรายการ ไม่ได้เปิดดู
   ป้ายอ่านจาก `basis` เสมอ แถวที่บันทึกจาก 3.0–3.2 (ซึ่งเก็บ viewed เป็น "No") จึงออกมาเป็น History เหมือนกัน
+- `mbti_type`, `axis_scores` (% ไปทางแต่ละขั้ว), `quiz_answers` (3.6.0) · CSV 1 แถวต่อคนมี `mbti_type`, `mbti_E` … `mbti_P`
+- `rec_feedback` (3.6.0) **สินค้าแนะนำระหว่างเกม**: พอบ้านมีของครบ 3, 6 และ 9 ชิ้น และเคยเปิดดูหรือซื้อลำโพงแล้ว เกมขึ้นการ์ด "สินค้าที่คุณอาจสนใจ" 1 ชิ้น ให้กด **สนใจ / ไม่สนใจ** (`src/game/recommend.ts`)
+  แต่ละการ์ดสุ่ม 50/50 ว่าเลือกจากประวัติ (`similar`: ใกล้กับลำโพงที่ซื้อหรือเปิดดูที่สุด ตามแบบ แบรนด์ เสียง สไตล์ ระดับราคา จุดเด่น ของที่ซื้อนับ 2 เท่า) หรือสุ่ม (`random` กลุ่มเปรียบเทียบ) ข้อความบนการ์ดเหมือนกันทั้งสองแบบ
+  เลือกเฉพาะลำโพงที่ยังไม่เคยขึ้นจอของคนนั้น `{item, basis, from, answer: yes|no, placed, ms, t}` · CSV มี `rec_yes`, `rec_no`, `rec_similar_yes` ฯลฯ หน้าผู้ดูแลสรุปอัตราตอบสนใจแยกตามแบบ
+  ต้องรัน `supabase/game/004_mbti_recs.sql` **ก่อน** 3.6.0 ขึ้นเว็บ
 - `type_uses` (3.5.0) คำตอบ 3 ข้อก่อนแต่งบ้าน `{portable: {uses: [music|movie|game|work|party|outdoor|exercise|relax|karaoke|voice|none], own: have|want|no, ms}, desktop: …, theater: …}`
   CSV 1 แถวต่อคนแตกเป็น `uses_portable`, `own_portable` ฯลฯ ต้องรัน `supabase/game/003_type_uses.sql` **ก่อน** 3.5.0 ขึ้นเว็บ ไม่งั้นบันทึกไม่ได้
 - `placed` ของที่อยู่ในบ้านตอนจบ, `spent_thb` (ยอดรวมของที่อยู่ในบ้าน ไม่จำกัดงบ), `shop_visits`, `speakers_viewed`, `speakers_bought`

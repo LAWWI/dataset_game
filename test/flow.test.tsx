@@ -59,14 +59,26 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.5.0')
+    expect(row.app_version).toBe('3.6.0')
     // the 3 questions before the game: one answer per speaker kind A, B, C
     expect(row.type_uses.portable).toMatchObject({ uses: ['music', 'party'], own: 'have' })
     expect(row.type_uses.desktop).toMatchObject({ uses: ['work'], own: 'want' })
     expect(row.type_uses.theater).toMatchObject({ uses: ['movie'], own: 'no' })
     expect(row.catalog_version).toBe('real-v3')
-    // no personality items and no spending limit: those fields are not recorded at all
-    for (const f of ['mbti_type', 'quiz_answers', 'axis_scores', 'budget_thb', 'attention_passed']) expect(row).not.toHaveProperty(f)
+    // personality profile: 12 answers, 3 per dichotomy, and a 4-letter type
+    expect(row.quiz_answers).toHaveLength(12)
+    expect(row.mbti_type).toMatch(/^[EI][SN][TF][JP]$/)
+    expect(row.axis_scores.E + row.axis_scores.I).toBe(100)
+    // recommendation cards: shown after the home reached 3 and 6 things, each answered, never a speaker already seen
+    expect(row.rec_feedback.length).toBeGreaterThanOrEqual(1)
+    for (const r of row.rec_feedback) {
+      expect(['similar', 'random']).toContain(r.basis)
+      expect(['yes', 'no']).toContain(r.answer)
+      expect(r.placed).toBeGreaterThanOrEqual(3)
+      expect(row.product_picks.some((p: any) => p.shown.includes(r.item))).toBe(false)
+    }
+    // no spending limit: those fields are not recorded (the personality profile is back in 3.6.0)
+    for (const f of ['budget_thb', 'attention_passed']) expect(row).not.toHaveProperty(f)
     expect(row.age_range).toBe('23–29')
     expect(row.shop_visits).toBe(9)
     expect(row.product_picks).toHaveLength(9)

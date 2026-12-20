@@ -87,12 +87,19 @@ export function computeStats(rows: Row[]) {
   const durations = rows.map(r => Number(r.duration_sec)).filter(x => Number.isFinite(x)).sort((a, b) => a - b)
   const devices = counts(['mobile', 'tablet', 'desktop'], rows.map(r => r.device))
   const ages = counts([...AGE_RANGES, ''], rows.map(r => r.age_range ?? ''), k => k || 'ไม่ระบุ')
+  // recommendation cards (3.6.0): how often each basis got "interested"
+  const recAll = rows.flatMap(r => (r.rec_feedback ?? []) as { basis: string; answer: string }[])
+  const recs = (['similar', 'random'] as const).map(b => {
+    const m = recAll.filter(x => x.basis === b), yes = m.filter(x => x.answer === 'yes').length
+    return { basis: b, n: m.length, yes, pct: pct(yes, m.length) }
+  })
+  const types = Object.entries(rows.reduce<Record<string, number>>((a, r) => (r.mbti_type ? { ...a, [r.mbti_type]: (a[r.mbti_type] ?? 0) + 1 } : a), {})).sort((a, b) => b[1] - a[1])
 
   return {
     n, okN, okPct: pct(okN, n), filteredN: n - okN,
     flags, labels: tally(labels), clean: tally(clean), basis, speakers, brands, coverage,
     timeBins, time, spentMedian: quantile(spent, 0.5),
-    durationMedianSec: quantile(durations, 0.5), devices, ages,
+    durationMedianSec: quantile(durations, 0.5), devices, ages, recs, types,
   }
 }
 export type Stats = ReturnType<typeof computeStats>
@@ -108,6 +115,8 @@ export function statsText(s: Stats): string {
   L.push(`ลำโพงที่ถูกแสดงอย่างน้อย 1 ครั้ง ${s.coverage.seen}/${s.coverage.catalog} รุ่น · แสดงต่อรุ่น ต่ำสุด ${s.coverage.min} สูงสุด ${s.coverage.max} เฉลี่ย ${s.coverage.mean}`)
   if (s.brands.length) L.push(`อัตราการซื้อตามแบรนด์: ${s.brands.map(b => `${b.brand} ${b.rate}% (${b.liked}/${b.shown})`).join(', ')}`)
   L.push(`เวลาดูหน้าสินค้า: มัธยฐาน ${(s.time.median / 1000).toFixed(1)} วิ (ควอไทล์ 1 ${(s.time.p25 / 1000).toFixed(1)} วิ, ควอไทล์ 3 ${(s.time.p75 / 1000).toFixed(1)} วิ) จาก ${s.time.views} ครั้ง`)
+  for (const r of s.recs) if (r.n) L.push(`สินค้าแนะนำแบบ${r.basis === 'similar' ? 'จากประวัติ' : 'สุ่ม'}: ตอบสนใจ ${r.yes}/${r.n} ครั้ง (${r.pct}%)`)
+  if (s.types.length) L.push(`บุคลิกภาพ (แบบย่อ): ${s.types.map(([t, c]) => `${t} ${c}`).join(', ')}`)
   L.push(`ยอดซื้อรวมต่อคน มัธยฐาน ฿${s.spentMedian.toLocaleString('th-TH')}`)
   return L.join('\n')
 }
