@@ -24,7 +24,7 @@ export function gameRow(id: string, careless = false): Record<string, any> {
   const dur = careless ? 20 : 400
   const fav = mainSpeaker(state, labels)
   return {
-    id, created_at: '2026-12-20T10:00:00Z', respondent_id: `p-${id}`, app_version: '3.4.0', catalog_version: 'real-v2', device: 'mobile', age_range: null,
+    id, created_at: '2026-12-20T10:00:00Z', respondent_id: `p-${id}`, app_version: '3.6.0', catalog_version: 'real-v3', device: 'mobile', age_range: null,
     duration_sec: dur, product_picks: toPicks(state.visits, index), placed: state.placed, speaker_labels: labels, spent_thb: spent(state.placed, index),
     shop_visits: state.visits.length, speakers_bought: labels.filter(l => l.label === 'Yes').length, speaker_type: fav?.type ?? null,
     ...assessGame(state, dur),

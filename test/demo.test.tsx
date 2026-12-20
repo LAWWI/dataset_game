@@ -29,8 +29,8 @@ describe.runIf(import.meta.env.VITE_DEMO === '1')('demo mode: full play', () => 
     const { demoRows } = await import('../src/lib/demo')
     expect(demoRows()).toHaveLength(1)
     const row: any = demoRows()[0]
-    expect(row.app_version).toBe('3.4.0')
-    expect(row).not.toHaveProperty('mbti_type')
+    expect(row.app_version).toBe('3.6.0')
+    expect(row.mbti_type).toMatch(/^[EI][SN][TF][JP]$/)
     expect(row).not.toHaveProperty('budget_thb')
     expect(Object.keys(row.placed)).toHaveLength(6)
     expect(row.speakers_bought).toBe(3)

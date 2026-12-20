@@ -1,6 +1,6 @@
 // Real product photos from Wikimedia Commons, shown straight from Wikimedia (not copied into this repo).
 // Only exact-model photos with an open licence; each keeps its author, licence and file page for the credit line.
-// Checked 2026-12-20; 57 models (real-v2). Models not listed here have no exact-model photo on Commons and keep their drawing.
+// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). Models not listed here have no exact-model photo on Commons and keep their drawing.
 import type { PhotoCredit } from './credits'
 
 export interface RemotePhoto extends PhotoCredit { src: string }

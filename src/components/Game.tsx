@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
+import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
 import { LAYOUT, WALK, iso, pct } from '../game/layout'
 import { spent, type GameState, type Visit } from '../game/record'
+import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
 import { isMuted, setMuted, sfx } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
@@ -55,6 +56,10 @@ export function Game({ shops, onDone, saving, error }: {
   const [toast, setToast] = useState('')
   const [muted, setMute] = useState(isMuted)
   const [showQuests, setShowQuests] = useState(false)
+  const [recs, setRecs] = useState<RecAnswer[]>([])
+  const [rec, setRec] = useState<{ item: string; basis: RecAnswer['basis']; from: string[]; placed: number; at: number; t: number } | null>(null)
+  const recTried = useRef<number[]>([])
+  const shopSpeakers = useMemo(() => [...new Map(Object.values(shops).flatMap(t => t.speaker ?? []).map(p => [p.id, p])).values()], [shops])
   const since = useRef(0)
   useEffect(() => { since.current = performance.now() }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [phase])
@@ -87,10 +92,26 @@ export function Game({ shops, onDone, saving, error }: {
     walkTo(L.stands[id])
     setOpenSpot(id)
   }
+  /** After a purchase brings the home to 3, 6 or 9 things, show one recommendation card (if there is speaker history). */
+  const maybeRecommend = (allVisits: Visit[], count: number) => {
+    const step = REC_AT.find(n => count >= n && !recTried.current.includes(n))
+    if (step === undefined || recs.length >= MAX_RECS) return
+    recTried.current = [...recTried.current, step]
+    const r = nextRec(shopSpeakers, allVisits, recs.map(x => x.item))
+    if (r) setRec({ ...r, placed: count, at: performance.now(), t: Math.round((performance.now() - since.current) / 1000) })
+  }
+  const answerRec = (answer: RecAnswer['answer']) => {
+    if (!rec) return
+    sfx.tap()
+    setRecs(x => [...x, { item: rec.item, basis: rec.basis, from: rec.from, answer, placed: rec.placed, ms: Math.round(performance.now() - rec.at), t: rec.t }])
+    setRec(null)
+  }
   const closeShop = (visit: Visit, result: { bought: string | null; removed: boolean }) => {
-    setVisits(v => [...v, visit])
+    const allVisits = [...visits, visit]
+    setVisits(allVisits)
     if (result.bought) {
       const next = { ...placed, [visit.spot]: result.bought }
+      maybeRecommend(allVisits, Object.keys(next).length)
       const up = homeScore(next, index).stars > score.stars
       setPlaced(next)
       setJustPlaced(visit.spot)
@@ -146,7 +167,7 @@ export function Game({ shops, onDone, saving, error }: {
             ))}
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button onClick={() => onDone({ placed, visits }, age)} disabled={saving}>{saving ? 'กำลังบันทึก…' : 'ส่งผลและดูบ้านของฉัน'}</Button>
+            <Button onClick={() => onDone({ placed, visits, recs }, age)} disabled={saving}>{saving ? 'กำลังบันทึก…' : 'ส่งผลและดูบ้านของฉัน'}</Button>
             <button className="min-h-11 px-2 text-ink/70 underline" onClick={() => setPhase('play')} disabled={saving}>กลับไปแต่งต่อ</button>
           </div>
           {error ? <p className="mt-3 text-coral" role="alert">{error}</p> : null}
@@ -248,7 +269,34 @@ export function Game({ shops, onDone, saving, error }: {
       </footer>
 
       {toast ? <p className="anim-rise fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90%] rounded-full bg-sun px-5 py-3 text-center font-semibold text-ink shadow-lg" role="status">{toast}</p> : null}
+      {rec && index[rec.item] ? <RecCard p={index[rec.item]} onAnswer={answerRec} /> : null}
       {spot ? <Shop spot={spot} tabs={shops[spot.id]} placed={placed[spot.id] ?? null} index={index} total={total} since={since} onClose={closeShop} /> : null}
+    </div>
+  )
+}
+
+/** One recommendation card: the product and two answers. The words are the same for history-based and random picks. */
+function RecCard({ p, onAnswer }: { p: Product; onAnswer: (a: 'yes' | 'no') => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rec-title" data-rec={p.id}>
+      <div className="anim-rise w-full max-w-sm rounded-3xl bg-white p-5 text-ink shadow-2xl">
+        <p className="text-sm font-semibold text-coral">สินค้าที่คุณอาจสนใจ</p>
+        <h2 id="rec-title" className="mt-1 font-display text-xl">คุณสนใจสินค้านี้ไหม</h2>
+        <div className="mt-3 flex gap-3">
+          <div className="size-28 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-ink/10"><ProductArt p={p} /></div>
+          <div className="min-w-0">
+            <p className="font-semibold leading-snug">{p.name}</p>
+            <p className="text-sm text-ink/70">{p.brand}</p>
+            <p className="mt-1 font-display text-lg text-coral">{baht(p.thb)}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-ink/70">{p.specs.join(' · ')}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-ink/80">{p.blurb}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Button variant="ghost" onClick={() => onAnswer('no')}>ไม่สนใจ</Button>
+          <Button onClick={() => onAnswer('yes')}>สนใจ</Button>
+        </div>
+      </div>
     </div>
   )
 }
