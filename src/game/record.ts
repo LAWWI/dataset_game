@@ -2,7 +2,6 @@
 // Every shop visit is one entry in product_picks; every speaker a person saw in a shop is one label in speaker_labels.
 // Like = bought. Not Like = looked at (opened its product page) but not bought, or only seen in the shop list.
 import { REAL_SPEAKER_BY_ID, tierOf } from './products'
-import type { QuizAnswer } from '../lib/mbti'
 import { SPOT_BY_ID, type Category, type Product, type RoomId } from './catalog'
 
 /** One product page the person opened, and how long they stayed on it. */
@@ -192,9 +191,9 @@ const median = (xs: number[]) => {
 /**
  * Same columns as the quiz version. The game has no attention-check question, so attention_passed is null.
  * too_fast: the whole visit under 2 minutes, or product pages left in under 1.5 s on the median.
- * all_none: opened shops but bought nothing. straight_line: the 8 personality items all on one point.
+ * all_none: opened shops but bought nothing. (straight_line was for the personality items, which 3.2.0 removed.)
  */
-export function assessGame(state: GameState, durationSec: number, answers: QuizAnswer[]) {
+export function assessGame(state: GameState, durationSec: number) {
   const views = state.visits.flatMap(v => v.views.map(x => x.ms))
   const median_pick_ms = median(views)
   const fast_rounds = views.filter(x => x < FAST_VIEW_MS).length
@@ -202,7 +201,6 @@ export function assessGame(state: GameState, durationSec: number, answers: QuizA
   const flags: string[] = []
   if (durationSec < MIN_GAME_SEC || (views.length >= 3 && median_pick_ms < FAST_MEDIAN_VIEW_MS)) flags.push('too_fast')
   if (state.visits.length && !state.visits.some(v => v.bought)) flags.push('all_none')
-  if (answers.length >= 8 && answers.every(a => a.value === answers[0].value)) flags.push('straight_line')
   return { attention_passed: null, median_pick_ms, fast_rounds: Math.min(fast_rounds, 50), none_rounds: Math.min(none_rounds, 50), quality_flags: flags, quality_ok: flags.length === 0 }
 }
 

@@ -102,7 +102,7 @@ export function toJsonl(rows: Row[]): string {
       const notLiked = uniq(others.filter(o => o.label === 'No' && !others.some(y => y.item === o.item && y.label === 'Yes')))
       lines.push(JSON.stringify({
         instruction: INSTRUCTION,
-        input: `User personality (MBTI): ${r.mbti_type}\nUser Preference: ${liked.join(', ') || 'none'}\nUser Unpreference: ${notLiked.join(', ') || 'none'}\nWhether the user will like the target speaker "${s.text(t.brand)}"?`,
+        input: `${r.mbti_type ? `User personality (MBTI): ${r.mbti_type}\n` : ''}User Preference: ${liked.join(', ') || 'none'}\nUser Unpreference: ${notLiked.join(', ') || 'none'}\nWhether the user will like the target speaker "${s.text(t.brand)}"?`,
         output: t.label === 'Yes' ? 'Yes.' : 'No.',
         meta: { response_id: r.id, round: t.round, round_kind: t.kind, item_id: s.id, brand: t.brand ?? s.brand ?? null, basis: t.basis, round_ms: t.ms, music_variant: t.music ?? null,
           attention_passed: r.attention_passed, median_pick_ms: r.median_pick_ms, quality_flags: r.quality_flags ?? [], quality_ok: r.quality_ok },

@@ -1,5 +1,4 @@
-import { TYPE_INFO } from '../data/types'
-import { ROOMS, SPOTS, BUDGET_THB, type Product } from '../game/catalog'
+import { ROOMS, SPOTS, type Product } from '../game/catalog'
 import { spent, type GameState } from '../game/record'
 import { IsoRoom } from './IsoRoom'
 import { ProductArt } from './ProductArt'
@@ -8,26 +7,19 @@ import { LAYOUT, iso, pct } from '../game/layout'
 import { Button, Shell } from './ui'
 import { DEMO } from '../lib/demo'
 
-const AXES: [string, string, string, string][] = [
-  ['E', 'I', 'เปิดตัว', 'เก็บตัว'], ['S', 'N', 'ใช้ประสาทสัมผัส', 'ใช้สัญชาตญาณ'],
-  ['T', 'F', 'ใช้เหตุผล', 'ใช้ความรู้สึก'], ['J', 'P', 'วางแผน', 'ยืดหยุ่น'],
-]
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
 
-export function Result({ type, scores, state, index, respondent, onRestart }: {
-  type: string; scores: Record<string, number>; state: GameState; index: Record<string, Product>; respondent: string; onRestart: () => void
+export function Result({ state, index, respondent, onRestart }: {
+  state: GameState; index: Record<string, Product>; respondent: string; onRestart: () => void
 }) {
-  const info = TYPE_INFO[type]
   const speakers = Object.values(state.placed).map(id => index[id]).filter(p => p?.isSpeaker)
   return (
     <Shell>
-      <section className="overflow-hidden rounded-3xl text-white" style={{ background: info.color }}>
+      <section className="overflow-hidden rounded-3xl bg-plum text-white">
         <div className="p-6 sm:p-10">
-          <p className="text-white/80">บ้านของลูกบ้านสาย</p>
-          <h1 className="font-display text-6xl tracking-wide sm:text-7xl">{type}</h1>
-          <p className="mt-1 font-display text-2xl">{info.name}</p>
-          <p className="mt-3 max-w-xl text-lg text-white/90">{info.blurb}</p>
-          <p className="mt-3 text-white/85">ใช้งบไป {baht(spent(state.placed, index))} จาก {baht(BUDGET_THB)}</p>
+          <p className="text-white/80">ฉลองขึ้นบ้านใหม่แล้ว</p>
+          <h1 className="font-display text-5xl tracking-wide sm:text-6xl">บ้านของคุณ</h1>
+          <p className="mt-3 text-lg text-white/90" data-total>ยอดซื้อรวม {baht(spent(state.placed, index))} · ของในบ้าน {Object.keys(state.placed).length} ชิ้น</p>
         </div>
       </section>
 
@@ -62,18 +54,8 @@ export function Result({ type, scores, state, index, respondent, onRestart }: {
         </section>
       ) : null}
 
-      <section className="mt-6 space-y-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/10 sm:p-7">
-        <h2 className="font-display text-xl">บุคลิกลูกบ้านจาก 8 ข้อก่อนย้ายเข้า</h2>
-        {AXES.map(([a, b, la, lb]) => (
-          <div key={a}>
-            <div className="flex justify-between text-sm"><span>{la} ({a}) {scores[a]}%</span><span>{scores[b]}% {lb} ({b})</span></div>
-            <div className="mt-1 flex h-3 overflow-hidden rounded-full bg-ink/10"><div className="h-full" style={{ width: `${scores[a]}%`, background: info.color }} /></div>
-          </div>
-        ))}
-      </section>
-
       <p className="mt-6 text-sm text-ink/60">ขอบคุณที่ช่วยงานวิจัยของเรา {DEMO ? 'ผลนี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น (เดโม)' : 'ผลของคุณถูกบันทึกแล้ว'} · รหัสคำตอบ: <span className="font-mono">{respondent.slice(0, 8)}</span></p>
-      <p className="mt-1 text-sm text-ink/60">ร้านค้าและสินค้าในเกมเป็นของจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง บุคลิกจาก 8 ข้อทำขึ้นเพื่อความสนุก ไม่ใช่ผลแบบทดสอบ MBTI® อย่างเป็นทางการ</p>
+      <p className="mt-1 text-sm text-ink/60">ร้านค้าและสินค้าในเกมเป็นของจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง</p>
       {CREDIT_LIST.length ? (
         <details className="mt-2 text-sm text-ink/60">
           <summary className="cursor-pointer">เครดิตรูปภาพสินค้า</summary>

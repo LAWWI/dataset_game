@@ -119,9 +119,11 @@ export function Analytics({ rows }: { rows: Row[] }) {
         </Card>
       </div>
 
-      <Card title="การกระจายของบุคลิกภาพ (MBTI)" note={`พบ ${s.mbti.filter(m => m.n).length} จาก 16 แบบ`}>
-        <Bars data={s.mbti.filter(m => m.n)} />
-      </Card>
+      {s.mbti.some(m => m.n) ? (
+        <Card title="การกระจายของบุคลิกภาพ (MBTI)" note={`พบ ${s.mbti.filter(m => m.n).length} จาก 16 แบบ · มีเฉพาะแถวก่อนรุ่น 3.2.0`}>
+          <Bars data={s.mbti.filter(m => m.n)} />
+        </Card>
+      ) : null}
 
       <Card title="ลำโพงแต่ละรุ่น: ถูกแสดงกี่ครั้ง ถูกเลือกกี่ %" note={`แสดงแล้ว ${s.coverage.seen} จาก ${s.coverage.catalog} รุ่น · ต่อรุ่น ต่ำสุด ${s.coverage.min} สูงสุด ${s.coverage.max} เฉลี่ย ${s.coverage.mean} ครั้ง`}>
         <div className="overflow-x-auto">

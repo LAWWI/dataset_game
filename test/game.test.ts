@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildShops, productIndex, DECOR, SPOTS, SPEAKER_SPOTS, BUDGET_THB, CAT_TH } from '../src/game/catalog'
+import { buildShops, productIndex, DECOR, SPOTS, SPEAKER_SPOTS, CAT_TH } from '../src/game/catalog'
 import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { buildGameLabels, toPicks, fitPicks, assessGame, PICKS_LIMIT, type GameState, type Visit } from '../src/game/record'
 import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../src/lib/labels'
@@ -38,9 +38,6 @@ describe('shops', () => {
     const shops = buildShops()
     for (const spot of SPOTS) for (const c of spot.cats) expect(shops[spot.id][c]!.length, `${spot.id} ${c}`).toBeGreaterThanOrEqual(4)
     for (const d of DECOR) expect(CAT_TH[d.cat]).toBeTruthy()
-    // the budget covers one mid-priced thing per spot, not a premium thing everywhere
-    expect(BUDGET_THB).toBeGreaterThan(SPOTS.length * 1500)
-    expect(BUDGET_THB).toBeLessThan(SPOTS.length * 8000)
   })
 })
 
@@ -119,13 +116,11 @@ describe('records', () => {
     expect(new TextEncoder().encode(JSON.stringify(fit)).length).toBeLessThanOrEqual(PICKS_LIMIT)
     expect(fit.filter(p => p.picked !== 'none')).toHaveLength(many.filter(v => v.bought).length)
   })
-  it('quality flags: too fast, bought nothing, same point on every item', () => {
-    const answers = Array.from({ length: 8 }, (_, i) => ({ q: `h${i + 1}`, axis: 'EI' as const, activity: 'home', value: 3, left: 'E' as const, lean: '-' as const, ms: 2000 }))
-    expect(assessGame(state, 300, answers.map((a, i) => ({ ...a, value: 1 + (i % 5) }))).quality_ok).toBe(true)
-    expect(assessGame(state, 60, []).quality_flags).toContain('too_fast')
-    expect(assessGame({ placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv })] }, 300, []).quality_flags).toContain('all_none')
-    expect(assessGame(state, 300, answers).quality_flags).toContain('straight_line')
-    expect(assessGame(state, 300, []).attention_passed).toBeNull()
+  it('quality flags: too fast, bought nothing', () => {
+    expect(assessGame(state, 300).quality_ok).toBe(true)
+    expect(assessGame(state, 60).quality_flags).toContain('too_fast')
+    expect(assessGame({ placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv })] }, 300).quality_flags).toContain('all_none')
+    expect(assessGame(state, 300).attention_passed).toBeNull()
   })
 })
 

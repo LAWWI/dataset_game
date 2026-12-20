@@ -108,7 +108,7 @@ export function Admin() {
 
       <h2 className="mt-8 font-display text-xl">ข้อมูลสำหรับ fine-tune: Like / Not Like</h2>
       <p className="mt-1 text-sm text-ink/70">เกมแต่งบ้าน: ลำโพงที่ซื้อ = Yes ลำโพงที่เปิดดูแต่ไม่ซื้อ หรือเห็นแค่ในรายการ = No (แถวรุ่นเก่า: ลำโพงที่เลือก = Yes ที่เห็นแต่ไม่เลือก = No) · ตอนนี้มี Yes {nLabels.filter(l => l.label === 'Yes').length} / No {nLabels.filter(l => l.label === 'No').length} แถว</p>
-      <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ไม่เล่นเร็วผิดปกติ ซื้ออย่างน้อย 1 ชิ้น ไม่ตอบ 8 ข้อตรงจุดเดียวกันหมด ชุดคุณภาพดีตัดลำโพงที่เห็นแค่ในรายการออก) · ชุดคุณภาพดีมี Yes {nClean.filter(l => l.label === 'Yes').length} / No {nClean.filter(l => l.label === 'No').length} แถว</p>
+      <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ไม่เล่นเร็วผิดปกติ ซื้ออย่างน้อย 1 ชิ้น แถวเก่าไม่ตอบ 8 ข้อตรงจุดเดียวกันหมด ชุดคุณภาพดีตัดลำโพงที่เห็นแค่ในรายการออก) · ชุดคุณภาพดีมี Yes {nClean.filter(l => l.label === 'Yes').length} / No {nClean.filter(l => l.label === 'No').length} แถว</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button onClick={exportClean} disabled={!nClean.length}>JSONL ชุดคุณภาพดี (กรองแล้ว)</Button>
         <Button variant="ghost" onClick={exportJsonl} disabled={!nLabels.length}>JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)</Button>

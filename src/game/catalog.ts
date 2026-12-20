@@ -7,9 +7,6 @@ import { photoOf } from './photos'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
 export const GAME_CATALOG = 'real-v1'
-/** Play money for the whole home. Enough for a mid-range item at every spot, not for premium everywhere. */
-export const BUDGET_THB = 40000
-
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
 

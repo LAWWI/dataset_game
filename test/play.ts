@@ -1,20 +1,12 @@
 import { screen, fireEvent, within } from '@testing-library/react'
-import { ITEM_BY_ID } from '../src/data/questions'
 import { SPOTS } from '../src/game/catalog'
 
-/** Consent → the 8 profile items aiming at one type (e.g. 'INTJ'). */
-export function startAndProfile(aim: string) {
-  const start = screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement
+/** Consent → straight into the game (no personality items since 3.2.0). */
+export function start() {
+  const btn = screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement
   const boxes = screen.getAllByRole('checkbox')
   fireEvent.click(boxes[0]); fireEvent.click(boxes[1])
-  fireEvent.click(start)
-  for (let page = 0; page < 2; page++) {
-    for (const f of [...document.querySelectorAll('[data-item]')] as HTMLElement[]) {
-      const it = ITEM_BY_ID[f.dataset.item!]
-      fireEvent.click(f.querySelector(`[data-value="${aim.includes(it.left.pole) ? 1 : 5}"]`)!)
-    }
-    fireEvent.click(screen.getByRole('button', { name: page === 0 ? 'ต่อไป' : 'ไปแต่งบ้านกัน' }))
-  }
+  fireEvent.click(btn)
   fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
 }
 

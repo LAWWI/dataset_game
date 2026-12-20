@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import App from '../src/App'
-import { startAndProfile, visit, finish } from './play'
+import { start, visit, finish } from './play'
 
 const calls: { url: string; method: string; body: any }[] = []
 let clock = 0
@@ -17,19 +17,21 @@ beforeAll(() => {
 describe.runIf(import.meta.env.VITE_DEMO === '1')('demo mode: full play', () => {
   it('plays the room game and keeps the result in this browser only', async () => {
     render(<App />)
-    startAndProfile('ENFP')
-    // cheapest first, so three different speakers fit the budget
+    start()
+    // cheapest first, so the three speakers are different ones
     visit({ spot: 'l_tv', view: [0], buy: 0, sort: 'asc' })
     visit({ spot: 'b_bedside', view: [0], buy: 1, sort: 'asc' })
     visit({ spot: 'o_party', view: [0], buy: 2, sort: 'asc' })
     for (const spot of ['l_sofa', 'b_window', 'o_garden']) visit({ spot, view: [0], buy: 0, sort: 'asc' })
     finish()
-    await waitFor(() => screen.getByText('ENFP'))
+    await waitFor(() => screen.getByText('บ้านของคุณ'))
     expect(calls).toHaveLength(0)
     const { demoRows } = await import('../src/lib/demo')
     expect(demoRows()).toHaveLength(1)
     const row: any = demoRows()[0]
-    expect(row.app_version).toBe('3.1.0')
+    expect(row.app_version).toBe('3.2.0')
+    expect(row.mbti_type).toBeNull()
+    expect(row.budget_thb).toBeNull()
     expect(Object.keys(row.placed)).toHaveLength(6)
     expect(row.speakers_bought).toBe(3)
     expect(row.speaker_labels.filter((l: any) => l.label === 'Yes')).toHaveLength(3)

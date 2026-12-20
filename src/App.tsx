@@ -1,11 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
-import { Profile } from './components/Profile'
 import { Game } from './components/Game'
 import { Result } from './components/Result'
-import { scoreQuiz, type QuizAnswer } from './lib/mbti'
 import { CATALOG_VERSION } from './data/products'
-import { BUDGET_THB, GAME_CATALOG, buildShops, productIndex } from './game/catalog'
+import { GAME_CATALOG, buildShops, productIndex } from './game/catalog'
 import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
 import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
 import { respondentId, deviceKind } from './lib/anon'
@@ -15,12 +13,11 @@ import { DEMO, demoSave } from './lib/demo'
 // the admin page (exports, charts) loads only when #admin is opened, so players download less
 const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
 
-type Stage = 'consent' | 'profile' | 'game' | 'result'
+type Stage = 'consent' | 'game' | 'result'
 
 export default function App() {
   const [isAdmin, setIsAdmin] = useState(location.hash === '#admin')
   const [stage, setStage] = useState<Stage>('consent')
-  const [quiz, setQuiz] = useState<QuizAnswer[]>([])
   const [game, setGame] = useState<GameState | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +38,6 @@ export default function App() {
 
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
-    const { type, scores } = scoreQuiz(quiz)
     const labels = fitLabels(buildGameLabels(state, index))
     const fav = mainSpeaker(state, labels)
     const duration_sec = Math.round((performance.now() - startedAt.current) / 1000)
@@ -49,9 +45,10 @@ export default function App() {
       respondent_id: rid,
       consent_version: CONSENT_VERSION,
       consent_at: consentAt.current,
-      mbti_type: type,
-      axis_scores: scores,
-      quiz_answers: quiz,
+      // no personality items since 3.2.0; the columns stay for older rows
+      mbti_type: null,
+      axis_scores: {},
+      quiz_answers: [],
       product_picks: fitPicks(toPicks(state.visits, index)),
       placed: state.placed,
       speaker_labels: labels,
@@ -62,7 +59,8 @@ export default function App() {
       speaker_feature: fav?.feature ?? null,
       speaker_use: fav?.use ?? null,
       catalog_version: `${CATALOG_VERSION}+${GAME_CATALOG}`,
-      budget_thb: BUDGET_THB,
+      // no spending limit since 3.2.0: spent_thb is the total the player bought
+      budget_thb: null,
       spent_thb: spent(state.placed, index),
       shop_visits: state.visits.length,
       speakers_viewed: labels.filter(l => l.viewed).length,
@@ -70,7 +68,7 @@ export default function App() {
       age_range: age,
       device: deviceKind(),
       duration_sec,
-      ...assessGame(state, duration_sec, quiz),
+      ...assessGame(state, duration_sec),
       app_version: APP_VERSION,
     }
     if (DEMO) demoSave(row)
@@ -91,11 +89,9 @@ export default function App() {
   if (stage === 'consent') return <Consent onStart={() => {
     consentAt.current = new Date().toISOString()
     startedAt.current = performance.now()
-    setStage('profile')
+    setStage('game')
   }} />
-  if (stage === 'profile') return <Profile onDone={a => { setQuiz(a); setStage('game') }} />
   if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
-  const { type, scores } = scoreQuiz(quiz)
-  return <Result type={type} scores={scores} state={game} index={index} respondent={rid}
-    onRestart={() => { setShops(buildShops()); setGame(null); setQuiz([]); setStage('consent') }} />
+  return <Result state={game} index={index} respondent={rid}
+    onRestart={() => { setShops(buildShops()); setGame(null); setStage('consent') }} />
 }
