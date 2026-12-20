@@ -95,7 +95,7 @@ export function Admin() {
       <Analytics rows={rows} />
 
       <h2 className="mt-8 font-display text-xl">ข้อมูลสำหรับ fine-tune: Like / History</h2>
-      <p className="mt-1 text-sm text-ink/70">ลำโพงที่ซื้อมาแต่งบ้าน = Like (Yes) · ลำโพงที่เปิดดูแต่ไม่ซื้อ = History ใส่เป็นประวัติใน JSONL ไม่ใช่คำตอบ · ลำโพงที่เห็นแค่ในรายการ ไม่ได้เปิดดู = No · ตอนนี้มี Like {count(nLabels, 'Yes')} / History {count(nLabels, 'History')} / No {count(nLabels, 'No')} แถว</p>
+      <p className="mt-1 text-sm text-ink/70">ลำโพงที่ซื้อมาแต่งบ้าน = Like · ลำโพงที่เปิดดูแต่ไม่ซื้อ = History · ลำโพงที่เห็นแค่ในรายการ = No · ในไฟล์ JSONL ใช้ Like เป็น Yes. และ History เป็น No. ส่วนที่เห็นแค่ในรายการไม่ใส่ · ตอนนี้มี Like {count(nLabels, 'Yes')} / History {count(nLabels, 'History')} / No {count(nLabels, 'No')} แถว</p>
       <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ไม่เล่นเร็วผิดปกติ ซื้ออย่างน้อย 1 ชิ้น) · ชุดคุณภาพดีมี Like {count(nClean, 'Yes')} / History {count(nClean, 'History')} / No {count(nClean, 'No')} แถว</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button onClick={exportClean} disabled={!nClean.length}>JSONL ชุดคุณภาพดี (กรองแล้ว)</Button>
