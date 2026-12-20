@@ -202,6 +202,7 @@ export function Shop({ spot, tabs, placed, index, total, since, onClose }: {
                   ))}
                 </tbody>
               </table>
+              {open.isSpeaker ? <p className="mt-3 text-xs text-ink/60">ข้อมูลจำเพาะสรุปจากที่ผู้ผลิตประกาศไว้ บางรุ่นอาจต่างกันตามล็อตหรือประเทศที่ขาย ราคาเป็นราคาโดยประมาณสำหรับในเกม</p> : null}
             </section>
             {similar.length ? (
               <section className="mt-4" aria-label="สินค้าที่คล้ายกัน">
