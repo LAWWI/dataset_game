@@ -71,16 +71,18 @@ GitHub จะ merge ให้ก็ต่อเมื่อเช็กที่
 การ merge แบบอัตโนมัติไม่สั่ง deploy เว็บจริงรอบใหม่ (GitHub ไม่รัน workflow ต่อจาก token ของ Actions) เว็บจริงจะอัปเดตตอน merge ครั้งถัดไปที่คนกดเอง
 
 ### ตั้งค่า CI/CD ครั้งแรก (ทำครั้งเดียว)
+0. สร้างโปรเจกต์ Vercel ใหม่สำหรับ repo นี้ (เช่น `dataset-game`): Vercel → Add New → Project → Import `LAWWI/dataset_game` (ไม่ต้องกด Deploy ก็ได้ เพราะ `vercel.json` ปิด auto-deploy ไว้ เว็บจะขึ้นผ่าน workflow) โปรเจกต์ `data-set-web` เดิมปล่อยไว้ตามเดิม
 1. สร้าง token: Vercel → รูปโปรไฟล์ → Account Settings → Tokens → Create Token (ตั้งชื่อเช่น `github-actions`, scope เลือกทีมของโปรเจกต์) → คัดลอกเก็บไว้
 2. หา ID 2 ตัว
    - วิธีที่ 1: บนเครื่องรัน `npx vercel link` ในโฟลเดอร์โปรเจกต์ แล้วเปิด `.vercel/project.json` จะมี `orgId` และ `projectId` (โฟลเดอร์ `.vercel` ถูก ignore ไว้แล้ว ไม่ต้อง commit)
-   - วิธีที่ 2: Vercel → โปรเจกต์ `data-set-web` → Settings → General → **Project ID** และ Team Settings → General → **Team ID**
+   - วิธีที่ 2: Vercel → โปรเจกต์ของ repo นี้ → Settings → General → **Project ID** และ Team Settings → General → **Team ID**
 3. ใส่ secret 3 ตัวใน GitHub: repo → Settings → Secrets and variables → Actions → New repository secret
    - `VERCEL_TOKEN` = token จากข้อ 1
    - `VERCEL_ORG_ID` = orgId / Team ID
    - `VERCEL_PROJECT_ID` = projectId / Project ID
 4. เช็กว่าใน Vercel → โปรเจกต์ → Settings → Environment Variables มี `VITE_SUPABASE_URL` และ `VITE_SUPABASE_PUBLISHABLE_KEY` ทั้ง Preview และ Production
    (ถ้าไม่มี workflow จะใช้ค่าสาธารณะจาก `.env.example` แทน)
+   ห้ามติ๊ก **Sensitive** ที่ 2 ตัวนี้ (ค่าเป็นค่าสาธารณะอยู่แล้ว) ไม่งั้นเว็บที่ build ได้จะได้ค่า `[SENSITIVE]` แล้วต่อฐานข้อมูลไม่ได้
 5. กัน merge โค้ดที่เทสต์ไม่ผ่าน: GitHub repo → Settings → Rules → Rulesets → New branch ruleset (หรือ Branches → Add branch protection rule)
    - Target: branch `main`
    - เปิด **Require a pull request before merging**
@@ -89,6 +91,7 @@ GitHub จะ merge ให้ก็ต่อเมื่อเช็กที่
    - ถ้าต้องการกดอนุมัติก่อนขึ้นเว็บจริง: Settings → Environments → `production` → Required reviewers ใส่ชื่อตัวเอง
 6. เปิด auto-merge: GitHub repo → Settings → General → หัวข้อ Pull Requests → ติ๊ก **Allow auto-merge**
    (ถ้าไม่มีกฎในข้อ 5 GitHub จะ merge ทันทีโดยไม่รอเทสต์ จึงต้องทำข้อ 5 ก่อน)
+   ข้อนี้ใช้ทั้งบอทของ Dependabot และ PR เล็ก ๆ ที่ Claude ตั้ง auto-merge ให้ (แก้คำ หน้าตา บั๊กเล็ก) PR ที่แตะโครงข้อมูล label การ export หรือ CI/CD ยังรอคน merge เอง
 
 ก่อนใส่ secret ขั้น Deploy จะแดงพร้อมข้อความว่าขาด secret ตัวไหน ขั้นอื่นไม่กระทบ
 
