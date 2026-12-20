@@ -13,13 +13,17 @@ const FLAG_TH: Record<string, string> = {
   failed_attention: 'ตอบข้อเช็กความตั้งใจผิด',
   too_fast: 'ตอบเร็วผิดปกติ',
   same_position: 'กดตำแหน่งเดิมทุกรอบ',
-  all_none: 'กด "ไม่ชอบ" ทุกรอบ',
+  all_none: 'กด "ไม่ชอบ" ทุกรอบ / ไม่ซื้ออะไรเลย',
+  straight_line: 'ตอบ 8 ข้อตรงจุดเดียวกันหมด',
 }
 const BASIS_TH: Record<string, string> = {
   picked: 'Yes: เลือกตัวนี้',
   not_picked: 'No: เลือกลำโพงตัวอื่น',
   none_of_these: 'No: กดไม่ถูกใจสักอัน',
   other_item: 'No: เลือกของอื่นแทนลำโพง',
+  bought: 'Yes: ซื้อในร้านของเกม',
+  viewed: 'No: เปิดดูหน้าสินค้าแต่ไม่ซื้อ',
+  listed: 'No: เห็นในรายการแต่ไม่ได้เปิดดู',
 }
 const TIME_BINS: [string, number, number][] = [
   ['ไม่ถึง 1 วิ', 0, 1000], ['1–2 วิ', 1000, 2000], ['2–3 วิ', 2000, 3000],

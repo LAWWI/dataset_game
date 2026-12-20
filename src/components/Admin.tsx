@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
+import { RPC, supabase } from '../lib/supabase'
 import { toCsv, download } from '../lib/csv'
 import { extraColumns, flatten, SPEAKER_COLS } from '../lib/flatten'
 import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../lib/labels'
@@ -20,7 +20,7 @@ export function Admin() {
     e?.preventDefault()
     if (DEMO) { setRows(demoRows()); return }
     setBusy(true); setError(null)
-    const { data, error } = await supabase.rpc('mbti_dataset_export', { p_key: key })
+    const { data, error } = await supabase.rpc(RPC.export, { p_key: key })
     setBusy(false)
     if (error) { setError(error.message.includes('invalid admin key') ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `โหลดข้อมูลไม่สำเร็จ: ${error.message}`); return }
     setRows((data as Row[]) ?? [])
@@ -40,7 +40,7 @@ export function Admin() {
 
   const stamp = new Date().toLocaleDateString('sv-SE')
   const wideCsv = () => toCsv(flat, flat[0] ? Object.keys(flat[0]) : ['id'])
-  const exportWide = () => download(`mbti_dataset_${stamp}.csv`, wideCsv())
+  const exportWide = () => download(`game_dataset_${stamp}.csv`, wideCsv())
   const picksCsv = () => {
     const long: Row[] = []
     for (const r of rows ?? []) for (const p of r.product_picks ?? []) long.push({
@@ -49,16 +49,18 @@ export function Admin() {
       picked_position: p.picked === 'none' ? 0 : (p.shown ?? []).indexOf(p.picked) + 1, shown: (p.shown ?? []).join('|'), ms: p.ms,
       picked_brand: p.brand ?? '', built_on: p.built_on ?? '', music_variant: p.music === undefined || p.music === null ? '' : p.music ? 1 : 0,
       quality_flags: (r.quality_flags ?? []).join('|'), quality_ok: r.quality_ok,
+      room: p.kind === 'shop' ? p.activity : '', tabs: (p.tabs ?? []).join('|'), views: (p.views ?? []).map((v: Row) => `${v.item}:${v.ms}`).join('|'),
+      removed: p.removed ?? '', t_sec: p.t ?? '',
     })
-    return toCsv(long, ['response_id', 'created_at', 'mbti_type', 'round', 'kind', 'field', 'picked', 'picked_value', 'picked_is_speaker', 'picked_brand', 'picked_position', 'shown', 'ms', 'built_on', 'music_variant', 'quality_flags', 'quality_ok'])
+    return toCsv(long, ['response_id', 'created_at', 'mbti_type', 'round', 'kind', 'field', 'picked', 'picked_value', 'picked_is_speaker', 'picked_brand', 'picked_position', 'shown', 'ms', 'built_on', 'music_variant', 'quality_flags', 'quality_ok', 'room', 'tabs', 'views', 'removed', 't_sec'])
   }
-  const exportPicks = () => download(`mbti_dataset_picks_${stamp}.csv`, picksCsv())
+  const exportPicks = () => download(`game_dataset_shop_visits_${stamp}.csv`, picksCsv())
   const labelsCsv = () => toCsv(labelRows(rows ?? []), LABEL_COLUMNS)
   const tuneJsonl = () => toJsonl(rows ?? [])
-  const exportLabels = () => download(`mbti_speaker_like_labels_${stamp}.csv`, labelsCsv())
-  const exportJsonl = () => download(`mbti_speaker_tallrec_${stamp}.jsonl`, tuneJsonl(), 'application/jsonl')
+  const exportLabels = () => download(`game_speaker_like_labels_${stamp}.csv`, labelsCsv())
+  const exportJsonl = () => download(`game_speaker_tallrec_${stamp}.jsonl`, tuneJsonl(), 'application/jsonl')
   const cleanJsonl = () => toJsonl(cleanRows(rows ?? []))
-  const exportClean = () => download(`mbti_speaker_tallrec_clean_${stamp}.jsonl`, cleanJsonl(), 'application/jsonl')
+  const exportClean = () => download(`game_speaker_tallrec_clean_${stamp}.jsonl`, cleanJsonl(), 'application/jsonl')
   const nClean = labelRows(cleanRows(rows ?? []))
   const nOk = (rows ?? []).filter(r => r.quality_ok === true).length
   const nLabels = labelRows(rows ?? [])
@@ -79,13 +81,13 @@ export function Admin() {
     </Shell>
   )
 
-  const speakerTypes = ['portable', 'smart', 'bookshelf', 'party']
+  const speakerTypes = ['portable', 'smart', 'bookshelf', 'party', 'soundbar', 'desktop']
   return (
     <Shell>
       <h1 className="font-display text-3xl">{DEMO ? "(เดโม) " : ""}ข้อมูลที่เก็บได้ {rows.length.toLocaleString('th-TH')} คำตอบ</h1>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button onClick={exportWide} disabled={!rows.length}>ดาวน์โหลด CSV (1 แถวต่อคน)</Button>
-        <Button variant="ghost" onClick={exportPicks} disabled={!rows.length}>CSV รายการที่เลือก (1 แถวต่อรอบ)</Button>
+        <Button variant="ghost" onClick={exportPicks} disabled={!rows.length}>CSV การเปิดร้าน (1 แถวต่อครั้ง)</Button>
         <Button variant="ghost" onClick={() => load()}>รีเฟรช</Button>
       </div>
       <h2 className="mt-8 font-display text-xl">วิเคราะห์คุณภาพข้อมูล</h2>
@@ -93,8 +95,8 @@ export function Admin() {
       <Analytics rows={rows} />
 
       <h2 className="mt-8 font-display text-xl">ข้อมูลสำหรับ fine-tune: Like / Not Like</h2>
-      <p className="mt-1 text-sm text-ink/70">ลำโพงที่ผู้ตอบเลือก = Yes ลำโพงที่เห็นในรอบเดียวกันแต่ไม่เลือก หรือกด "ไม่ชอบสักตัว" = No · ตอนนี้มี Yes {nLabels.filter(l => l.label === 'Yes').length} / No {nLabels.filter(l => l.label === 'No').length} แถว</p>
-      <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ผ่านข้อเช็กความตั้งใจ ไม่ตอบเร็วผิดปกติ ไม่กดตำแหน่งเดิมทุกรอบ ไม่กด "ไม่ชอบ" ทุกรอบ) · ชุดคุณภาพดีมี Yes {nClean.filter(l => l.label === 'Yes').length} / No {nClean.filter(l => l.label === 'No').length} แถว</p>
+      <p className="mt-1 text-sm text-ink/70">เกมแต่งบ้าน: ลำโพงที่ซื้อ = Yes ลำโพงที่เปิดดูแต่ไม่ซื้อ หรือเห็นแค่ในรายการ = No (แถวรุ่นเก่า: ลำโพงที่เลือก = Yes ที่เห็นแต่ไม่เลือก = No) · ตอนนี้มี Yes {nLabels.filter(l => l.label === 'Yes').length} / No {nLabels.filter(l => l.label === 'No').length} แถว</p>
+      <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ไม่เล่นเร็วผิดปกติ ซื้ออย่างน้อย 1 ชิ้น ไม่ตอบ 8 ข้อตรงจุดเดียวกันหมด ชุดคุณภาพดีตัดลำโพงที่เห็นแค่ในรายการออก) · ชุดคุณภาพดีมี Yes {nClean.filter(l => l.label === 'Yes').length} / No {nClean.filter(l => l.label === 'No').length} แถว</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button onClick={exportClean} disabled={!nClean.length}>JSONL ชุดคุณภาพดี (กรองแล้ว)</Button>
         <Button variant="ghost" onClick={exportJsonl} disabled={!nLabels.length}>JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)</Button>
@@ -102,7 +104,7 @@ export function Admin() {
       </div>
       {DEMO ? (
         <div className="mt-4 rounded-2xl bg-sun/30 p-4 text-sm">
-          <p>โหมดเดโม: ข้อมูลในหน้านี้มาจากการทำแบบทดสอบในเบราว์เซอร์นี้เท่านั้น ในเว็บจริงหน้านี้ต้องใส่รหัสผู้ดูแลก่อน ถ้าปุ่มดาวน์โหลดไม่ทำงานในหน้าเดโม ใช้ปุ่มคัดลอกแทนได้</p>
+          <p>โหมดเดโม: ข้อมูลในหน้านี้มาจากการเล่นในเบราว์เซอร์นี้เท่านั้น ในเว็บจริงหน้านี้ต้องใส่รหัสผู้ดูแลก่อน ถ้าปุ่มดาวน์โหลดไม่ทำงานในหน้าเดโม ใช้ปุ่มคัดลอกแทนได้</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Button variant="ghost" onClick={() => copy('wide', wideCsv())} disabled={!rows.length}>คัดลอก CSV (1 แถวต่อคน)</Button>
             <Button variant="ghost" onClick={() => copy('picks', picksCsv())} disabled={!rows.length}>คัดลอก CSV รายการที่เลือก</Button>
@@ -110,7 +112,7 @@ export function Admin() {
             <Button variant="ghost" onClick={() => copy('jsonl', tuneJsonl())} disabled={!rows.length}>คัดลอก JSONL ทั้งหมด</Button>
             <Button variant="ghost" onClick={() => copy('labels', labelsCsv())} disabled={!rows.length}>คัดลอก CSV Like/Not Like</Button>
             <Button variant="ghost" onClick={() => { demoClear(); setRows([]) }} disabled={!rows.length}>ล้างข้อมูลเดโม</Button>
-            <a className="min-h-11 content-center px-2 underline" href="#">กลับไปทำแบบทดสอบ</a>
+            <a className="min-h-11 content-center px-2 underline" href="#">กลับไปเล่นเกม</a>
           </div>
           {copied ? <p className="mt-2" role="status">{copied === 'fail' ? 'คัดลอกไม่สำเร็จ' : 'คัดลอกแล้ว วางใน Excel หรือไฟล์ .csv ได้เลย'}</p> : null}
         </div>

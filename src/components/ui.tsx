@@ -6,7 +6,7 @@ export function Shell({ children, step, total }: { children: ReactNode; step?: n
     <div className="min-h-screen">
       <header className="bg-plum-dark text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
-          <span className="flex items-center gap-2 font-display text-lg">คุณเป็นคนแบบไหน?{DEMO ? <span className="rounded-full bg-sun px-2 py-0.5 font-sans text-xs font-bold text-ink">เดโม</span> : null}</span>
+          <span className="flex items-center gap-2 font-display text-lg">แต่งบ้านในฝัน{DEMO ? <span className="rounded-full bg-sun px-2 py-0.5 font-sans text-xs font-bold text-ink">เดโม</span> : null}</span>
           {step !== undefined && total ? <span className="text-sm text-white/80">{step}/{total}</span> : null}
         </div>
         {step !== undefined && total ? (
