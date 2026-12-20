@@ -51,7 +51,7 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
     const q = applied.trim().toLowerCase()
     const out = all.filter(p => (kind === 'all' || p.kind === kind) && (brand === 'all' || p.brand === brand)
       && (!q || `${p.name} ${p.brand} ${p.blurb} ${p.specs.join(' ')}`.toLowerCase().includes(q)))
-    return sort === 'rec' ? out : [...out].sort((a, b) => (sort === 'asc' ? a.thb - b.thb : b.thb - a.thb))
+    return sort === 'rec' ? out : [...out].sort((a, b) => (sort === 'asc' ? a.thb - b.thb : b.thb - a.thb) || a.name.localeCompare(b.name))
   }, [all, applied, kind, brand, sort])
 
   useEffect(() => { startedAt.current = clock() }, [])
