@@ -25,4 +25,6 @@ export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing'
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
-export const TABLE = 'mbti_dataset_responses'
+// The game's own database (app 3.x). The quiz rows (app 1.x–2.x) stay in the old project's mbti_dataset_responses.
+export const TABLE = 'game_dataset_responses'
+export const RPC = { export: 'game_dataset_export', count: 'game_dataset_count' } as const

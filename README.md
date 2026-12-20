@@ -1,8 +1,45 @@
-# Verdict · MBTI x Product preference dataset web
+# Verdict · Room-decorating game dataset (dataset_game)
 
-Fun 16-type personality quiz that also collects which products (with speakers mixed in) each type prefers.
+A room-decorating sim that collects which speakers people look at and buy. The player gets a new home and ฿40,000 of
+play money, decorates three areas (living room, bedroom, outside), and taps spots in each room to open an in-game shop.
+Every product page opened and every purchase is logged; a speaker bought = **Like**, a speaker looked at but not bought = **Not Like**.
 Built for the Verdict senior project (CE69-30). React 19 + TypeScript + Tailwind CSS v4 + Vite, data in Supabase.
+This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.7.0), which stays as it is with its own database.
 
+## เกมแต่งบ้าน (app 3.0.0)
+1. **ยินยอม** แล้วตอบ **8 ข้อสั้น ๆ "คุณเป็นลูกบ้านแบบไหน"** (ข้อแต่งบ้านเดิม 2 ข้อต่อแกน ใช้สเกล A/B 5 จุดแบบ 2.6.1) ได้บุคลิกแบบสั้นไว้เป็นข้อมูลประกอบ
+2. **เข้าเกม** เลือกตัวละคร แล้วเดินในบ้านแบบไอโซเมตริก (`src/components/IsoRoom.tsx`, `src/game/layout.ts`) ทีละห้อง เดินผ่านประตูข้าง ๆ ไปห้องถัดไป
+   แตะจุดที่เรืองแสงบนเฟอร์นิเจอร์ ตัวละครเดินไปที่จุดนั้นแล้วร้านเปิดขึ้นมา ของที่ซื้อเด้งขึ้นไปวางบนเฟอร์นิเจอร์
+   มีดาว "ความน่าอยู่" ระดับบ้าน ภารกิจ เสียงประกอบ (ปิดได้) และงานฉลองขึ้นบ้านใหม่ตอนจบ (`src/game/score.ts`, `src/game/sfx.ts`)
+   ดาวและภารกิจเป็นแค่ฟีดแบ็ก ไม่เปลี่ยนงบ ร้าน หรือข้อมูลที่เก็บ และไม่มีภารกิจไหนพูดถึงสินค้าประเภทใด จึงไม่ชี้นำให้ซื้อลำโพง
+3. **แต่งบ้าน 3 มุม** (`src/game/catalog.ts`): ห้องนั่งเล่น 5 จุด ห้องนอน 4 จุด นอกบ้าน 3 จุด
+   - ร้านแยกแท็บตามหมวดที่เข้ากับจุดนั้น (ลำโพง โคมไฟ ต้นไม้ แจกัน ภาพ กลิ่น นาฬิกา พรม ไฟประดับ เก้าอี้) เปิดมาที่แท็บแรกของจุด
+   - จุดที่วางลำโพงได้ 6 จุด: ชั้นวางทีวี, ชั้นวางของ, โต๊ะหัวเตียง, โต๊ะทำงาน, โต๊ะริมระเบียง, มุมปาร์ตี้ แต่ละจุดมีลำโพง 6 รุ่นที่เข้ากับจุดนั้น
+     (ใช้ป้ายฉากเดิม `SPEAKER_SCENES`) ไม่มีรุ่นซ้ำข้ามจุด และมีอย่างน้อย 2 ประเภทต่อจุด สุ่มต่อคน ไม่ขึ้นกับคำตอบ
+   - **แบรนด์กลับมาแล้ว**: การ์ดลำโพงแสดงแบรนด์จริง สุ่มจาก 2–4 แบรนด์ที่ขายลำโพงแบบนั้นจริง (`SPEAKER_BRANDS`) ของแต่งบ้านก็มีแบรนด์
+   - หน้าสินค้ามีแบรนด์ ชื่อ ราคา และสเปก กด **ซื้อและวางที่…** ของจะไปอยู่ในห้องทันที ซื้อใหม่ที่จุดเดิม = เปลี่ยนและคืนเงินชิ้นเก่า มีปุ่ม **เอาออก** คืนเงิน
+   - งบรวม ฿40,000 (พอซื้อของราคากลาง ๆ ได้ทุกจุด แต่ไม่พอซื้อของแพงสุดทุกจุด) ของที่งบไม่พอจะซื้อไม่ได้
+4. **จบเกม** เมื่อแต่งครบมุมละอย่างน้อย 2 ชิ้น ใส่ช่วงอายุ (ไม่บังคับ) แล้วส่ง หน้าผลแสดงบ้านทั้ง 3 มุม ลำโพงในบ้าน และบุคลิกแบบสั้น
+
+### ข้อมูลที่เก็บ (ตาราง `game_dataset_responses`)
+- `product_picks`: 1 รายการต่อการเปิดร้าน 1 ครั้ง `{round: จุด, kind: "shop", activity: มุม, tabs, shown, views: [{item, ms}], picked, brand, removed, ms, t}`
+- `speaker_labels`: 1 รายการต่อลำโพงที่เห็นในร้าน `{item, label, basis, brand, room, position, viewed, views, ms, kept}`
+  - **Yes** `bought` = ซื้อ (ซื้อแล้วภายหลังเปลี่ยนออกก็ยังเป็น Yes ดูได้จาก `kept`)
+  - **No** `viewed` = เปิดหน้าสินค้าแต่ไม่ซื้อ · `listed` = เห็นแค่ในรายการ ไม่ได้เปิด (No ที่อ่อนที่สุด ชุด clean ตัดออก)
+- `placed` ของที่อยู่ในบ้านตอนจบ, `spent_thb`, `budget_thb`, `shop_visits`, `speakers_viewed`, `speakers_bought`
+- คอลัมน์ `speaker_*` บอกลักษณะลำโพงบนชั้นวางทีวี (หรือลำโพงตัวอื่นที่อยู่ในบ้าน)
+- คุณภาพ: `too_fast` (ทั้งเกมไม่ถึง 2 นาที หรือเปิดหน้าสินค้าเฉลี่ยไม่ถึง 1.5 วิ), `all_none` (ไม่ซื้ออะไรเลย), `straight_line` (8 ข้อตอบจุดเดียวกันหมด)
+  เกมไม่มีข้อเช็กความตั้งใจ `attention_passed` จึงเป็นค่าว่าง
+- ไฟล์ export (CSV 1 แถวต่อคน, CSV รายการเปิดร้าน, CSV Like/Not Like, JSONL แบบ TALLRec) อ่านได้ทั้งแถวของเกมและแถวรุ่นเก่า
+
+### ฐานข้อมูล
+เกมใช้โปรเจกต์ Supabase ของตัวเอง แยกจาก **verdict-dataset** ของเว็บเดิม รันไฟล์ `supabase/game/001_game_dataset.sql` ครั้งเดียวบนโปรเจกต์ใหม่
+แล้วตั้งรหัสผู้ดูแลด้วย `select public.game_dataset_set_admin_key('รหัสยาวๆ');` และใส่ URL กับ publishable key ของโปรเจกต์ใหม่ใน
+`.env.example` / ตัวแปร `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` ของ Vercel (ห้ามติ๊ก Sensitive)
+โปรเจกต์ฟรีของ Supabase จะถูกหยุดถ้าไม่มีการใช้งาน 7 วัน จึงควรมีงาน ping ทุกสัปดาห์เหมือนโปรเจกต์เดิม
+
+## ประวัติ: เว็บแบบทดสอบ MBTI (app 1.x–2.7.0)
+ส่วนต่อจากนี้อธิบายเว็บรุ่นเดิมที่ repo `LAWWI/Data_set_web` เก็บไว้เป็นประวัติ โค้ดอ่านข้อมูลรุ่นเดิมยังอยู่ (`src/data/products.ts`, `src/lib/labels.ts`)
 
 ## เริ่มใช้งาน (ภาษาไทย)
 1. ติดตั้งและรันบนเครื่อง

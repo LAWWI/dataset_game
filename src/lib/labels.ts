@@ -3,16 +3,24 @@
 // every speaker shown in that round but not picked = "No".
 // basis says why: picked / not_picked (another speaker was picked) / none_of_these (person pressed
 // "none") / other_item (a non-speaker item was picked in a mixed round, the weakest kind of No).
+// The room game (app 3.x, src/game/record.ts) writes labels of kind "shop": bought = Yes; viewed (opened the
+// product page, did not buy) and listed (only seen in the shop list, the weakest No) = No.
 import { SPEAKER_BY_ID, speakerText, type Round } from '../data/products'
 import type { Pick } from '../components/Products'
 
-export type Basis = 'picked' | 'not_picked' | 'none_of_these' | 'other_item'
+export type Basis = 'picked' | 'not_picked' | 'none_of_these' | 'other_item' | 'bought' | 'viewed' | 'listed'
 export interface Label {
   round: string; kind: string; item: string; label: 'Yes' | 'No'; basis: Basis; ms: number
   /** Steps with a music item: whether it was swapped in for this person (absent in other steps and older rows). */
   music?: boolean
   /** The brand shown on this speaker's card for this person (absent in rows before 2.4.0). */
   brand?: string
+  /** Room game only: area, place in the shop list, whether the product page was opened (and how often), still placed at the end. */
+  room?: string
+  position?: number
+  viewed?: boolean
+  views?: number
+  kept?: boolean
 }
 
 export function buildLabels(rounds: Round[], picks: Pick[]): Label[] {
@@ -37,7 +45,7 @@ type Row = Record<string, any>
 
 export const LABEL_COLUMNS = ['response_id', 'created_at', 'mbti_type', 'age_range', 'round', 'round_kind', 'item_id', 'item_name', 'brand',
   'type', 'style', 'sound', 'price', 'feature', 'use', 'size', 'color', 'price_thb', 'label', 'like', 'basis', 'round_ms', 'music_variant',
-  'attention_passed', 'median_pick_ms', 'none_rounds', 'quality_flags', 'quality_ok']
+  'attention_passed', 'median_pick_ms', 'none_rounds', 'quality_flags', 'quality_ok', 'room', 'position', 'viewed', 'views', 'kept']
 
 const flagText = (r: Row) => ((r.quality_flags ?? []) as string[]).join('|')
 
@@ -50,17 +58,21 @@ export function labelRows(rows: Row[]): Row[] {
       item_id: s.id, item_name: s.name, brand: l.brand ?? '', type: s.type, style: s.style, sound: s.sound, price: s.price, feature: s.feature, use: s.use, size: s.size, color: s.color,
       price_thb: s.thb, label: l.label, like: l.label === 'Yes' ? 1 : 0, basis: l.basis ?? '', round_ms: l.ms ?? '', music_variant: l.music === undefined ? '' : l.music ? 1 : 0,
       attention_passed: r.attention_passed, median_pick_ms: r.median_pick_ms, none_rounds: r.none_rounds,
-      quality_flags: flagText(r), quality_ok: r.quality_ok })
+      quality_flags: flagText(r), quality_ok: r.quality_ok,
+      room: l.room ?? '', position: l.position ?? '', viewed: l.viewed === undefined ? '' : l.viewed ? 1 : 0, views: l.views ?? '', kept: l.kept === undefined ? '' : l.kept ? 1 : 0 })
   }
   return out
 }
 
 const INSTRUCTION = 'Given the user\'s personality type, the speakers the user liked and the speakers the user did not like, identify whether the user will like the target speaker by answering "Yes." or "No.".'
 
-/** Clean subset: responses with no quality flag, and no "other_item" labels (a non-speaker was picked). */
+/**
+ * Clean subset: responses with no quality flag, without "other_item" labels (a non-speaker was picked) and without
+ * "listed" labels (a speaker only seen in a shop list, never opened), the two weakest kinds of No.
+ */
 export function cleanRows(rows: Row[]): Row[] {
   return rows.filter(r => r.quality_ok === true)
-    .map(r => ({ ...r, speaker_labels: ((r.speaker_labels ?? []) as Label[]).filter(l => l.basis !== 'other_item') }))
+    .map(r => ({ ...r, speaker_labels: ((r.speaker_labels ?? []) as Label[]).filter(l => l.basis !== 'other_item' && l.basis !== 'listed') }))
 }
 
 /**

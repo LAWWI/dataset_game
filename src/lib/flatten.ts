@@ -2,6 +2,7 @@
 type Row = Record<string, any>
 import { ITEMS, ITEM_BY_ID } from '../data/questions'
 import { ROUND_IDS } from '../data/products'
+import { SPOTS } from '../game/catalog'
 
 export const SPEAKER_COLS = ['speaker_type', 'speaker_style', 'speaker_sound', 'speaker_price', 'speaker_feature', 'speaker_use']
 const POLES = ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P']
@@ -12,7 +13,7 @@ interface Extra { rounds: string[]; legacyQs: string[] }
 export function extraColumns(rows: Row[]): Extra {
   const rounds = new Set<string>(), legacyQs = new Set<string>()
   for (const r of rows) {
-    for (const p of r.product_picks ?? []) if (p.round && !ROUND_IDS.includes(p.round)) rounds.add(p.round)
+    for (const p of r.product_picks ?? []) if (p.round && p.kind !== 'shop' && !ROUND_IDS.includes(p.round)) rounds.add(p.round)
     for (const a of r.quiz_answers ?? []) if (a.q && !ITEM_BY_ID[a.q]) legacyQs.add(a.q)
   }
   return { rounds: [...rounds].sort(), legacyQs: [...legacyQs].sort() }
@@ -30,6 +31,9 @@ export function flatten(r: Row, extra: Extra = { rounds: [], legacyQs: [] }): Ro
   for (const c of SPEAKER_COLS) out[c] = r[c]
   out.speaker_in_mixed = r.speaker_in_mixed
   out.mixed_rounds = r.mixed_rounds
+  // room game (app 3.x): money, shop visits, and what was left at each spot
+  Object.assign(out, { budget_thb: r.budget_thb ?? '', spent_thb: r.spent_thb ?? '', shop_visits: r.shop_visits ?? '', speakers_viewed: r.speakers_viewed ?? '', speakers_bought: r.speakers_bought ?? '' })
+  for (const s of SPOTS) out[`placed_${s.id}`] = r.placed?.[s.id] ?? ''
   for (const id of [...ROUND_IDS, ...extra.rounds]) out[`pick_${id}`] = (r.product_picks ?? []).find((p: Row) => p.round === id)?.picked ?? ''
   const lab = r.speaker_labels ?? []
   out.speakers_liked = lab.filter((l: Row) => l.label === 'Yes').map((l: Row) => l.item).join('|')

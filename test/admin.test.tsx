@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { makeRow } from './walk'
 import App from '../src/App'
 import { TOTAL_SPEAKERS, SCENE_SPEAKERS, ROUND_IDS } from '../src/data/products'
@@ -25,7 +25,7 @@ it('admin page loads rows with key and builds CSVs', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
   await waitFor(() => screen.getByText(/ข้อมูลที่เก็บได้ 2 คำตอบ/))
   fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'CSV รายการที่เลือก (1 แถวต่อรอบ)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'CSV การเปิดร้าน (1 แถวต่อครั้ง)' }))
   fireEvent.click(screen.getByRole('button', { name: 'JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)' }))
   fireEvent.click(screen.getByRole('button', { name: 'CSV Like/Not Like (1 แถวต่อลำโพง)' }))
   fireEvent.click(screen.getByRole('button', { name: 'JSONL ชุดคุณภาพดี (กรองแล้ว)' }))
@@ -63,4 +63,37 @@ it('admin page loads rows with key and builds CSVs', async () => {
   expect(wl[0]).toContain('pick_trip_check')
   expect(wl[0]).toContain('item_h1')
   expect(wl[0]).toContain('speaker_type')
+})
+
+it('admin page reads game rows and quiz rows side by side', async () => {
+  cleanup()
+  const { buildShops, productIndex } = await import('../src/game/catalog')
+  const { buildGameLabels, toPicks } = await import('../src/game/record')
+  const shops = buildShops(), index = productIndex(shops)
+  const tv = shops.l_tv.speaker!.map(p => p.id)
+  const state = { placed: { l_tv: tv[0] }, visits: [{ spot: 'l_tv', room: 'living' as const, t: 1, ms: 9000, tabs: ['speaker' as const], shown: tv, views: [{ item: tv[0], ms: 3000, t: 2 }], bought: tv[0], removed: null }] }
+  const game = { id: 'g1', created_at: '2026-12-20T10:00:00Z', mbti_type: 'ENFP', app_version: '3.0.0', quality_ok: true, quality_flags: [], speaker_labels: buildGameLabels(state, index), product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: index[tv[0]].thb, budget_thb: 40000 }
+  const old = makeRow('r1')
+  globalThis.fetch = vi.fn(async () => new Response(JSON.stringify([game, old]), { status: 200, headers: { 'content-type': 'application/json' } })) as any
+  const blobs: Blob[] = []
+  URL.createObjectURL = vi.fn((b: Blob) => { blobs.push(b); return 'blob:x' }) as any
+  URL.revokeObjectURL = vi.fn()
+  location.hash = '#admin'
+  render(<App />)
+  fireEvent.change(screen.getByLabelText('รหัสผู้ดูแล'), { target: { value: 'correct-key-1' } })
+  fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
+  await waitFor(() => screen.getByText(/ข้อมูลที่เก็บได้ 2 คำตอบ/))
+  fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'CSV การเปิดร้าน (1 แถวต่อครั้ง)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'CSV Like/Not Like (1 แถวต่อลำโพง)' }))
+  const wide = (await blobs[0].text()).replace('\uFEFF', '').split('\r\n')
+  const visits = (await blobs[1].text()).replace('\uFEFF', '').split('\r\n')
+  const lab = (await blobs[2].text()).replace('\uFEFF', '').split('\r\n')
+  expect(wide[0]).toContain('placed_l_tv')
+  expect(wide.some(l => l.startsWith('g1,') && l.includes(tv[0]))).toBe(true)
+  expect(visits[0]).toContain('views')
+  expect(visits.some(l => l.startsWith('g1,') && l.includes(`${tv[0]}:3000`))).toBe(true)
+  expect(lab.filter(l => l.startsWith('g1,'))).toHaveLength(tv.length)
+  expect(lab.some(l => l.startsWith('r1,'))).toBe(true)
+  location.hash = ''
 })
