@@ -57,9 +57,9 @@ This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.
 - ไฟล์ export (CSV 1 แถวต่อคน, CSV รายการเปิดร้าน, CSV Like/Not Like, JSONL แบบ TALLRec) อ่านได้ทั้งแถวของเกมและแถวรุ่นเก่า
 
 ### ฐานข้อมูล
-เกมใช้โปรเจกต์ Supabase ของตัวเอง แยกจาก **verdict-dataset** ของเว็บเดิม รันไฟล์ `supabase/game/001_game_dataset.sql` ครั้งเดียวบนโปรเจกต์ใหม่
-แล้วตั้งรหัสผู้ดูแลด้วย `select public.game_dataset_set_admin_key('รหัสยาวๆ');` และใส่ URL กับ publishable key ของโปรเจกต์ใหม่ใน
-`.env.example` / ตัวแปร `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` ของ Vercel (ห้ามติ๊ก Sensitive)
+เกมใช้โปรเจกต์ Supabase ของตัวเองชื่อ **dataset_game** (สร้าง 20 ธ.ค. 2026 ลงตารางจาก `supabase/game/001_game_dataset.sql` แล้ว) แยกจาก **verdict-dataset** ของเว็บเดิม
+URL กับ publishable key อยู่ใน `.env.example` (ค่าสาธารณะ) ใส่ค่าเดียวกันเป็นตัวแปร `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` ของ Vercel (ห้ามติ๊ก Sensitive)
+ตั้งรหัสผู้ดูแลครั้งเดียวใน SQL editor ของ Supabase ด้วย `select public.game_dataset_set_admin_key('รหัสยาวๆ');`
 โปรเจกต์ฟรีของ Supabase จะถูกหยุดถ้าไม่มีการใช้งาน 7 วัน จึงควรมีงาน ping ทุกสัปดาห์เหมือนโปรเจกต์เดิม
 
 ## ประวัติ: เว็บแบบทดสอบ MBTI (app 1.x–2.7.0)
