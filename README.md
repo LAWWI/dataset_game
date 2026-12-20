@@ -2,12 +2,12 @@
 
 A room-decorating sim that collects which speakers people look at and buy. The player gets a new home with no spending
 limit, decorates three areas (living room, bedroom, outside), and taps spots in each room to open an in-game shop.
-Every product page opened and every purchase is logged; a speaker bought = **Like**, a speaker looked at but not bought = **Not Like**.
+Every product page opened and every purchase is logged; a speaker bought for the home = **Like**, a speaker opened but not bought = **History**, a speaker only seen in the list = **No**.
 Built for the Verdict senior project (CE69-30). React 19 + TypeScript + Tailwind CSS v4 + Vite, data in Supabase.
 This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.7.0), which stays as it is with its own database.
 
-## เกมแต่งบ้าน (app 3.2.0)
-1. **ยินยอม** แล้วเข้าเกมเลย ตั้งแต่ 3.2.0 ไม่มีคำถาม MBTI แล้ว (`mbti_type`, `axis_scores`, `quiz_answers` ยังอยู่ในตาราง แต่แถวใหม่เป็นค่าว่าง)
+## เกมแต่งบ้าน (app 3.3.0)
+1. **ยินยอม** แล้วเข้าเกมเลย ไม่มีคำถาม MBTI (เอาออกใน 3.2.0 และ 3.3.0 ลบโค้ดแบบทดสอบเก่ากับช่องที่ไม่ใช้แล้วออกทั้งหมด)
 2. **เข้าเกม** เลือกตัวละคร แล้วเดินในบ้านแบบไอโซเมตริก (`src/components/IsoRoom.tsx`, `src/game/layout.ts`) ทีละห้อง เดินผ่านประตูข้าง ๆ ไปห้องถัดไป
    แตะจุดที่เรืองแสงบนเฟอร์นิเจอร์ ตัวละครเดินไปที่จุดนั้นแล้วร้านเปิดขึ้นมา ของที่ซื้อเด้งขึ้นไปวางบนเฟอร์นิเจอร์
    มีดาว "ความน่าอยู่" ระดับบ้าน ภารกิจ เสียงประกอบ (ปิดได้) และงานฉลองขึ้นบ้านใหม่ตอนจบ (`src/game/score.ts`, `src/game/sfx.ts`)
@@ -48,13 +48,18 @@ This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.
   - `shown` ทุกชิ้นที่ขึ้นบนจอจริง (หน้ารายการที่เปิดแล้ว และแถวสินค้าที่คล้ายกัน) ชิ้นที่ไม่เคยขึ้นจอไม่นับเป็น `listed`
 - `speaker_labels`: 1 รายการต่อลำโพง 1 รุ่นต่อคน `{item, label, basis, brand, speaker_kind, room, position, viewed, views, checkout, ms, kept}`
   `round`/`room` คือจุดที่เกิดการตัดสินใจ (จุดที่ซื้อ ถ้าไม่ซื้อคือจุดที่ไปหน้าชำระเงิน แล้วจุดที่เปิดดูครั้งแรก แล้วจุดที่เห็นครั้งแรก) JSONL ไม่เอาลำโพงจากจุดเดียวกันมาเป็นประวัติ
-  - **Yes** `bought` = ซื้อ (ซื้อแล้วภายหลังเปลี่ยนออกก็ยังเป็น Yes ดูได้จาก `kept`)
-  - **No** `checkout` = ไปถึงหน้าชำระเงินแล้วถอย (No ที่ใกล้ Yes ที่สุด) · `viewed` = เปิดหน้าสินค้าแต่ไม่ซื้อ · `listed` = เห็นแค่ในรายการ ไม่ได้เปิด (No ที่อ่อนที่สุด ชุด clean ตัดออก)
-- `placed` ของที่อยู่ในบ้านตอนจบ, `spent_thb` (ยอดรวมของที่อยู่ในบ้าน), `budget_thb` (ว่างตั้งแต่ 3.2.0), `shop_visits`, `speakers_viewed`, `speakers_bought`
+  - **Yes (Like)** `bought` = ซื้อมาแต่งบ้าน (ซื้อแล้วภายหลังเปลี่ยนออกก็ยังเป็น Like ดูได้จาก `kept`)
+  - **History** `viewed` = เปิดหน้าสินค้าแต่ไม่ซื้อ · `checkout` = ไปถึงหน้าชำระเงินแล้วถอย: เป็นประวัติที่ผู้เล่นดู ไม่ใช่ No (ตั้งแต่ 3.3.0)
+  - **No** `listed` = เห็นแค่ในรายการ ไม่ได้เปิดดู เป็นตัวอย่างลบของ JSONL
+  ป้ายอ่านจาก `basis` เสมอ แถวที่บันทึกจาก 3.0–3.2 (ซึ่งเก็บ viewed เป็น "No") จึงออกมาเป็น History เหมือนกัน
+- `placed` ของที่อยู่ในบ้านตอนจบ, `spent_thb` (ยอดรวมของที่อยู่ในบ้าน ไม่จำกัดงบ), `shop_visits`, `speakers_viewed`, `speakers_bought`
 - คอลัมน์ `speaker_*` บอกลักษณะลำโพงบนชั้นวางทีวี (หรือลำโพงตัวอื่นที่อยู่ในบ้าน) `speaker_type` = portable / desktop / theater
-- คุณภาพ: `too_fast` (ทั้งเกมไม่ถึง 2 นาที หรือเปิดหน้าสินค้าเฉลี่ยไม่ถึง 1.5 วิ), `all_none` (ไม่ซื้ออะไรเลย), `straight_line` (เฉพาะแถวก่อน 3.2.0: 8 ข้อตอบจุดเดียวกันหมด)
-  เกมไม่มีข้อเช็กความตั้งใจ `attention_passed` จึงเป็นค่าว่าง
-- ไฟล์ export (CSV 1 แถวต่อคน, CSV รายการเปิดร้าน, CSV Like/Not Like, JSONL แบบ TALLRec) อ่านได้ทั้งแถวของเกมและแถวรุ่นเก่า
+- คุณภาพ: `too_fast` (ทั้งเกมไม่ถึง 2 นาที หรือเปิดหน้าสินค้าเฉลี่ยไม่ถึง 1.5 วิ), `all_none` (ไม่ซื้ออะไรเลย)
+- ไฟล์ export: CSV 1 แถวต่อคน (`speakers_liked`, `speakers_history`, `speakers_listed`), CSV การเปิดร้าน, CSV Like/History (คอลัมน์ `label`, `like`, `history`)
+  และ JSONL แบบ TALLRec: 1 บรรทัดต่อลำโพงที่เป็น Like หรือ No ส่วน History ไม่เป็นคำตอบ แต่ใส่ใน input เป็น `User History`
+  input = `User Preference` (ลำโพงที่ซื้อ) + `User History` (ลำโพงที่เปิดดูไม่ซื้อ) จากจุดอื่นของคนเดียวกันเท่านั้น ไม่มีบรรทัดบุคลิก
+- 3.3.0 ไม่บันทึก `mbti_type`, `axis_scores`, `quiz_answers`, `budget_thb`, `attention_passed` แล้ว คอลัมน์เหล่านี้ลบได้ด้วย `supabase/game/002_drop_unused_columns.sql`
+  (รันหลัง 3.3.0 ขึ้นเว็บแล้วเท่านั้น ไม่งั้นหน้าเว็บรุ่นเก่าที่ยังเปิดอยู่จะบันทึกไม่ได้)
 
 ### ฐานข้อมูล
 เกมใช้โปรเจกต์ Supabase ของตัวเองชื่อ **dataset_game** (สร้าง 20 ธ.ค. 2026 ลงตารางจาก `supabase/game/001_game_dataset.sql` แล้ว) แยกจาก **verdict-dataset** ของเว็บเดิม
@@ -62,7 +67,7 @@ URL กับ publishable key อยู่ใน `.env.example` (ค่าสา
 ตั้งรหัสผู้ดูแลครั้งเดียวใน SQL editor ของ Supabase ด้วย `select public.game_dataset_set_admin_key('รหัสยาวๆ');`
 โปรเจกต์ฟรีของ Supabase จะถูกหยุดถ้าไม่มีการใช้งาน 7 วัน จึงควรมีงาน ping ทุกสัปดาห์เหมือนโปรเจกต์เดิม
 
-## ประวัติ: เว็บแบบทดสอบ MBTI (app 1.x–2.7.0)
+## ประวัติ: เว็บแบบทดสอบ MBTI (app 1.x–2.7.0 ใน repo เดิม โค้ดส่วนนี้ไม่อยู่ใน repo นี้แล้ว)
 ส่วนต่อจากนี้อธิบายเว็บรุ่นเดิมที่ repo `LAWWI/Data_set_web` เก็บไว้เป็นประวัติ โค้ดอ่านข้อมูลรุ่นเดิมยังอยู่ (`src/data/products.ts`, `src/lib/labels.ts`)
 
 ## เริ่มใช้งาน (ภาษาไทย)

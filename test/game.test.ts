@@ -3,7 +3,7 @@ import { buildShops, productIndex, DECOR, SPOTS, SPEAKER_SPOTS, CAT_TH } from '.
 import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { buildGameLabels, toPicks, fitPicks, assessGame, PICKS_LIMIT, type GameState, type Visit } from '../src/game/record'
 import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../src/lib/labels'
-import { flatten, extraColumns } from '../src/lib/flatten'
+import { flatten } from '../src/lib/flatten'
 import { computeStats } from '../src/lib/stats'
 
 describe('shops', () => {
@@ -61,28 +61,37 @@ describe('records', () => {
     // one label per speaker per person, in the round (spot) where its decision happened
     expect(labels).toHaveLength(REAL_SPEAKERS.length)
     expect(labels.filter(l => l.round === 'o_party').map(l => l.item)).toEqual([party[1]])
-    const row = { id: 'r1', created_at: 'now', mbti_type: 'INTJ', quality_ok: true, quality_flags: [], speaker_labels: labels, product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: 1 }
+    const row = { id: 'r1', created_at: 'now', quality_ok: true, quality_flags: [], speaker_labels: labels, product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: 1 }
     const csv = labelRows([row])
     expect(csv).toHaveLength(REAL_SPEAKERS.length)
-    expect(LABEL_COLUMNS).toEqual(expect.arrayContaining(['room', 'position', 'viewed', 'views', 'kept', 'brand', 'checkout']))
+    expect(LABEL_COLUMNS).toEqual(expect.arrayContaining(['room', 'position', 'viewed', 'views', 'kept', 'brand', 'checkout', 'history']))
+    expect(LABEL_COLUMNS).not.toContain('mbti_type')
     expect(csv.find(c => c.item_id === tv[0])).toMatchObject({ label: 'Yes', like: 1, basis: 'bought', viewed: 1, kept: 1, room: 'living' })
-    expect(csv.find(c => c.item_id === tv[2])).toMatchObject({ label: 'No', basis: 'viewed', viewed: 1 })
-    expect(csv.find(c => c.item_id === tv[3])).toMatchObject({ label: 'No', basis: 'listed', viewed: 0 })
+    expect(csv.find(c => c.item_id === tv[2])).toMatchObject({ label: 'History', like: 0, history: 1, basis: 'viewed', viewed: 1 })
+    expect(csv.find(c => c.item_id === tv[3])).toMatchObject({ label: 'No', like: 0, history: 0, basis: 'listed', viewed: 0 })
     for (const c of csv) expect(c.brand).toBe(REAL_SPEAKER_BY_ID[c.item_id as string].brand)
     expect(csv.find(c => c.item_id === party[1])).toMatchObject({ label: 'Yes', basis: 'bought', room: 'outdoor', position: 2 })
-    // clean set leaves out "listed" (never opened); the history for a TV speaker comes from the party spot only
-    const clean = cleanRows([row])[0].speaker_labels
-    expect(clean).toHaveLength(3)
+    // targets are the purchases (Yes) and the speakers only listed (No); the one opened and not bought is history only
     const lines = toJsonl(cleanRows([row])).trim().split('\n').map(x => JSON.parse(x))
-    expect(lines).toHaveLength(3)
+    expect(lines).toHaveLength(REAL_SPEAKERS.length - 1)
+    expect(lines.some(j => j.meta.item_id === tv[2])).toBe(false)
+    expect(lines.filter(j => j.output === 'Yes.')).toHaveLength(2)
     const t0 = lines.find(j => j.meta.item_id === tv[0])
     expect(t0.output).toBe('Yes.')
-    expect(t0.input).toContain(index[party[1]].name.split(' ').slice(1).join(' '))
-    expect(t0.input).toContain(index[party[1]].brand)
-    expect(t0.input).not.toContain(`"${index[tv[2]].brand} `.slice(0, 0) + tv[2])
-    const flat = flatten(row, extraColumns([row]))
+    // the TV speaker's own spot (where tv[2] was opened) stays out of its input; the party purchase is in it
+    expect(t0.input).toContain(index[party[1]].name)
+    expect(t0.input).toContain('User History: none')
+    expect(t0.input).not.toContain(index[tv[2]].name)
+    expect(t0.input).not.toMatch(/MBTI|personality/)
+    // a No target at the party spot gets the TV purchase as preference and the speaker looked at there as history
+    const tp = lines.find(j => j.meta.round === 'o_party' && j.output === 'Yes.')
+    expect(tp.input).toContain(index[tv[0]].name)
+    expect(tp.input).toContain(`User History: "${index[tv[2]].name}`)
+    expect(lines.filter(j => j.output === 'No.').every(j => j.meta.basis === 'listed')).toBe(true)
+    const flat = flatten(row)
     expect(flat.placed_l_tv).toBe(tv[0])
-    expect(Object.keys(flat).some(k => k === 'pick_l_tv')).toBe(false)
+    expect(flat.speakers_history).toBe(tv[2])
+    expect(Object.keys(flat).some(k => /mbti|budget|attention|pct_|item_/.test(k))).toBe(false)
     const s = computeStats([row])
     expect(s.basis.find(b => b.key === 'bought')!.n).toBe(2)
     expect(s.basis.find(b => b.key === 'listed')!.n).toBe(REAL_SPEAKERS.length - 3)
@@ -92,10 +101,10 @@ describe('records', () => {
   it('going to checkout and backing out is its own signal, and search and filters are kept', () => {
     const st: GameState = { placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv, views: [{ item: tv[4], ms: 6000, t: 2 }], checkouts: [tv[4]], search: ['jbl'], filters: ['kind:portable', 'sort:price_asc'] })] }
     const labels = buildGameLabels(st, index)
-    expect(labels.find(l => l.item === tv[4])).toMatchObject({ label: 'No', basis: 'checkout', checkout: true, viewed: true })
+    expect(labels.find(l => l.item === tv[4])).toMatchObject({ label: 'History', basis: 'checkout', checkout: true, viewed: true })
     const pick = toPicks(st.visits, index)[0]
     expect(pick.search).toEqual(['jbl']); expect(pick.filters).toEqual(['kind:portable', 'sort:price_asc']); expect(pick.checkouts).toEqual([tv[4]])
-    // a checkout is a stronger "No" than a view, and still kept in the clean set
+    // a checkout is history too (not a purchase), and still kept in the clean set
     const row = { id: 'r2', created_at: 'now', quality_ok: true, quality_flags: [], speaker_labels: labels, product_picks: [pick], placed: {} }
     expect(cleanRows([row])[0].speaker_labels.map((l: any) => l.item)).toContain(tv[4])
     expect(labelRows([row]).find(c => c.item_id === tv[4])!.checkout).toBe(1)
@@ -120,7 +129,7 @@ describe('records', () => {
     expect(assessGame(state, 300).quality_ok).toBe(true)
     expect(assessGame(state, 60).quality_flags).toContain('too_fast')
     expect(assessGame({ placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv })] }, 300).quality_flags).toContain('all_none')
-    expect(assessGame(state, 300).attention_passed).toBeNull()
+    expect(assessGame(state, 300)).not.toHaveProperty('attention_passed')
   })
 })
 

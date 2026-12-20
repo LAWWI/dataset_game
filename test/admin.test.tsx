@@ -1,16 +1,16 @@
 import { it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
-import { makeRow } from './walk'
 import App from '../src/App'
-import { TOTAL_SPEAKERS, SCENE_SPEAKERS, ROUND_IDS } from '../src/data/products'
+import { REAL_SPEAKERS } from '../src/game/products'
+import { gameRow, index, tvList } from './rows'
 
-it('admin page loads rows with key and builds CSVs', async () => {
-  const row = makeRow('r1')
+it('admin page loads game rows with the key and builds every export with like / history', async () => {
+  const row = gameRow('r1')
   expect(row.quality_ok).toBe(true)
   globalThis.fetch = vi.fn(async (u: any, init: any) => {
     const body = JSON.parse(init.body)
     if (body.p_key !== 'correct-key-1') return new Response(JSON.stringify({ message: 'invalid admin key', code: '28000' }), { status: 400, headers: { 'content-type': 'application/json' } })
-    return new Response(JSON.stringify([row, { ...row, id: 'r2', quality_ok: false, quality_flags: ['too_fast'] }]), { status: 200, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify([row, gameRow('r2', true)]), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as any
   const blobs: Blob[] = []
   URL.createObjectURL = vi.fn((b: Blob) => { blobs.push(b); return 'blob:x' }) as any
@@ -24,76 +24,47 @@ it('admin page loads rows with key and builds CSVs', async () => {
   fireEvent.change(input, { target: { value: 'correct-key-1' } })
   fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
   await waitFor(() => screen.getByText(/ข้อมูลที่เก็บได้ 2 คำตอบ/))
+  expect(document.body.textContent).not.toMatch(/MBTI|บุคลิก/)
   fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))
   fireEvent.click(screen.getByRole('button', { name: 'CSV การเปิดร้าน (1 แถวต่อครั้ง)' }))
   fireEvent.click(screen.getByRole('button', { name: 'JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'CSV Like/Not Like (1 แถวต่อลำโพง)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'CSV Like/History (1 แถวต่อลำโพง)' }))
   fireEvent.click(screen.getByRole('button', { name: 'JSONL ชุดคุณภาพดี (กรองแล้ว)' }))
-  const jl = (await blobs[2].text()).trim().split('\n').map(l => JSON.parse(l))
-  const lab = (await blobs[3].text()).replace('\uFEFF', '').split('\r\n')
-  const clean = (await blobs[4].text()).trim().split('\n').map(l => JSON.parse(l))
-  expect(jl).toHaveLength(2 * TOTAL_SPEAKERS)
-  expect(jl.filter(j => j.output === 'Yes.')).toHaveLength(2 * (Object.keys(SCENE_SPEAKERS).length - 1))
-  expect(jl.filter(j => j.meta.quality_ok === false)).toHaveLength(TOTAL_SPEAKERS)
-  expect(jl.filter(j => j.meta.basis === 'none_of_these')).toHaveLength(2 * SCENE_SPEAKERS.party_bring)
-  expect(clean).toHaveLength(TOTAL_SPEAKERS)
-  // no answer leak: within one response and one step, every line has the same input apart from the target speaker
+  const csv = async (i: number) => (await blobs[i].text()).replace('\uFEFF', '').split('\r\n')
+  const jsonl = async (i: number) => (await blobs[i].text()).trim().split('\n').map(l => JSON.parse(l))
+  const wide = await csv(0), visits = await csv(1), jl = await jsonl(2), lab = await csv(3), clean = await jsonl(4)
+
+  expect(wide).toHaveLength(3)
+  expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb')
+  expect(wide[0]).not.toMatch(/mbti|budget|attention|pct_E|item_h1/)
+  expect(visits[0].split(',')).toEqual(['response_id', 'created_at', 'spot', 'room', 'bought', 'bought_is_speaker', 'bought_brand', 'bought_position', 'shown', 'ms', 'tabs', 'views', 'checkouts', 'removed', 't_sec', 'quality_flags', 'quality_ok'])
+  expect(visits).toHaveLength(2 + 1 + 1)
+  // CSV: one line per speaker seen; History for the 2 opened and not bought (one of them by the careless player)
+  expect(lab).toHaveLength(24 + 12 + 1)
+  const col = lab[0].split(',').indexOf('label')
+  const vals = lab.slice(1).map(l => l.split(',')[col])
+  expect(vals.filter(v => v === 'Yes')).toHaveLength(2)
+  expect(vals.filter(v => v === 'History')).toHaveLength(3)
+  // JSONL: History is never a target; No targets are speakers only listed
+  expect(jl).toHaveLength(24 + 12 - 3)
+  expect(jl.every(j => j.meta.basis === 'bought' || j.meta.basis === 'listed')).toBe(true)
+  expect(jl.filter(j => j.output === 'Yes.')).toHaveLength(2)
+  expect(clean).toHaveLength(24 - 2)
+  expect(clean.every(j => j.meta.quality_ok === true)).toBe(true)
+  // no answer leak: every line of one spot has the same history, and never the target itself
   const groups = new Map<string, Set<string>>()
   for (const j of jl) {
     const key = `${j.meta.response_id}|${j.meta.round}`
-    const history = j.input.split('\n').slice(0, 3).join('\n')
+    const history = j.input.split('\n').slice(0, 2).join('\n')
     if (!groups.has(key)) groups.set(key, new Set())
     groups.get(key)!.add(history)
     expect(history).not.toContain(j.input.split('target speaker ')[1].replace('?', ''))
   }
   for (const h of groups.values()) expect(h.size).toBe(1)
-  expect(clean.every(j => j.meta.quality_ok === true && j.meta.basis !== 'other_item')).toBe(true)
-  expect(lab).toHaveLength(2 * TOTAL_SPEAKERS + 1)
-  expect(lab[0]).toContain('size')
-  expect(lab[0]).toContain('color')
-  expect(lab[0]).toContain('quality_ok')
-  expect(lab[0]).toContain('basis')
-  console.log(JSON.stringify(jl[0], null, 1)); console.log(lab[0]); console.log(lab[1])
-  const wide = await blobs[0].text(), long = await blobs[1].text()
-  const wl = wide.replace('﻿', '').split('\r\n'), ll = long.replace('﻿', '').split('\r\n')
-  console.log(wl[0]); console.log(wl[1]); console.log(ll[0]); console.log(ll[1])
-  expect(wl).toHaveLength(3)
-  expect(ll).toHaveLength(2 * ROUND_IDS.length + 1)
-  expect(wl[0]).toContain('quality_flags')
-  expect(wl[0]).toContain('pick_trip_check')
-  expect(wl[0]).toContain('item_h1')
-  expect(wl[0]).toContain('speaker_type')
-})
-
-it('admin page reads game rows and quiz rows side by side', async () => {
+  const tv0 = clean.find(j => j.meta.round === 'o_party' && j.output === 'No.')
+  expect(tv0.input).toContain(`User Preference: "${index[tvList[1]].name}`)
+  expect(tv0.input).toContain(`User History: "${index[tvList[0]].name}`)
+  expect(REAL_SPEAKERS.length).toBeGreaterThanOrEqual(150)
   cleanup()
-  const { buildShops, productIndex } = await import('../src/game/catalog')
-  const { buildGameLabels, toPicks } = await import('../src/game/record')
-  const shops = buildShops(), index = productIndex(shops)
-  const tv = shops.l_tv.speaker!.map(p => p.id)
-  const state = { placed: { l_tv: tv[0] }, visits: [{ spot: 'l_tv', room: 'living' as const, t: 1, ms: 9000, tabs: ['speaker' as const], shown: tv, views: [{ item: tv[0], ms: 3000, t: 2 }], bought: tv[0], removed: null }] }
-  const game = { id: 'g1', created_at: '2026-12-20T10:00:00Z', mbti_type: 'ENFP', app_version: '3.0.0', quality_ok: true, quality_flags: [], speaker_labels: buildGameLabels(state, index), product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: index[tv[0]].thb, budget_thb: 40000 }
-  const old = makeRow('r1')
-  globalThis.fetch = vi.fn(async () => new Response(JSON.stringify([game, old]), { status: 200, headers: { 'content-type': 'application/json' } })) as any
-  const blobs: Blob[] = []
-  URL.createObjectURL = vi.fn((b: Blob) => { blobs.push(b); return 'blob:x' }) as any
-  URL.revokeObjectURL = vi.fn()
-  location.hash = '#admin'
-  render(<App />)
-  fireEvent.change(await screen.findByLabelText('รหัสผู้ดูแล'), { target: { value: 'correct-key-1' } })
-  fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
-  await waitFor(() => screen.getByText(/ข้อมูลที่เก็บได้ 2 คำตอบ/))
-  fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'CSV การเปิดร้าน (1 แถวต่อครั้ง)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'CSV Like/Not Like (1 แถวต่อลำโพง)' }))
-  const wide = (await blobs[0].text()).replace('\uFEFF', '').split('\r\n')
-  const visits = (await blobs[1].text()).replace('\uFEFF', '').split('\r\n')
-  const lab = (await blobs[2].text()).replace('\uFEFF', '').split('\r\n')
-  expect(wide[0]).toContain('placed_l_tv')
-  expect(wide.some(l => l.startsWith('g1,') && l.includes(tv[0]))).toBe(true)
-  expect(visits[0]).toContain('views')
-  expect(visits.some(l => l.startsWith('g1,') && l.includes(`${tv[0]}:3000`))).toBe(true)
-  expect(lab.filter(l => l.startsWith('g1,'))).toHaveLength(tv.length)
-  expect(lab.some(l => l.startsWith('r1,'))).toBe(true)
   location.hash = ''
 })

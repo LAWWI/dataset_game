@@ -56,13 +56,10 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.2.0')
-    // no personality items and no spending limit since 3.2.0
-    expect(row.mbti_type).toBeNull()
-    expect(row.quiz_answers).toEqual([])
-    expect(row.axis_scores).toEqual({})
+    expect(row.app_version).toBe('3.3.0')
+    // no personality items and no spending limit: those fields are not recorded at all
+    for (const f of ['mbti_type', 'quiz_answers', 'axis_scores', 'budget_thb', 'attention_passed']) expect(row).not.toHaveProperty(f)
     expect(row.age_range).toBe('23–29')
-    expect(row.budget_thb).toBeNull()
     expect(row.shop_visits).toBe(9)
     expect(row.product_picks).toHaveLength(9)
     expect(row.product_picks.every((p: any) => p.kind === 'shop')).toBe(true)
@@ -88,8 +85,10 @@ describe('room game: full play', () => {
     expect(labels.filter((l: any) => l.label === 'Yes').map((l: any) => l.item).sort()).toEqual([L[1], L[3], L[0], L[2]].sort())
     expect(by(L[0]).kept).toBe(false)
     expect(by(L[2]).kept).toBe(true)
-    // looked at and not bought = viewed; only in the list = listed
+    // looked at and not bought = viewed (History); only in the list = listed (No)
     expect(by(L[4]).basis).toBe('viewed'); expect(by(L[5]).basis).toBe('listed')
+    // opened and not bought = History (not a No); only listed = No
+    expect(by(L[4]).label).toBe('History'); expect(by(L[5]).label).toBe('No')
     expect(by(L[1]).viewed).toBe(true); expect(by(L[1]).views).toBe(3)
     expect(by(L[4]).ms).toBeGreaterThan(0)
     expect(by(L[1]).position).toBe(2)
@@ -103,10 +102,9 @@ describe('room game: full play', () => {
     expect(row.speaker_type).toBe(REAL_SPEAKER_BY_ID[L[1]].kind)
     // money: the total of what is left in the home
     expect(row.spent_thb).toBe(Object.values(row.placed as Record<string, string>).reduce((n, id) => n + (REAL_SPEAKER_BY_ID[id]?.thb ?? DECOR_BY_ID[id].thb), 0))
-    expect(row.attention_passed).toBeNull()
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
-    expect(row.catalog_version).toBe('spk-v4+real-v1')
+    expect(row.catalog_version).toBe('real-v1')
     expect(row).not.toHaveProperty('name'); expect(row).not.toHaveProperty('email')
     // picks: the visit that bought the TV speaker, with the pages opened, the checkout and the brand
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
@@ -210,7 +208,7 @@ describe('room game: full play', () => {
     expect(tvPick.checkouts).toEqual(['T-SONOS-BEAM2'])
     expect(tvPick.shown.length).toBeGreaterThanOrEqual(PAGE_SIZE)
     const sonos = row.speaker_labels.find((l: any) => l.item === 'T-SONOS-BEAM2')
-    expect(sonos).toMatchObject({ label: 'No', basis: 'checkout', checkout: true, viewed: true, brand: 'Sonos', speaker_kind: 'theater' })
+    expect(sonos).toMatchObject({ label: 'History', basis: 'checkout', checkout: true, viewed: true, brand: 'Sonos', speaker_kind: 'theater' })
     cleanup()
   })
 })

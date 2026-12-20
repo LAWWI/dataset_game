@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
 import { Game } from './components/Game'
 import { Result } from './components/Result'
-import { CATALOG_VERSION } from './data/products'
 import { GAME_CATALOG, buildShops, productIndex } from './game/catalog'
 import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
 import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
@@ -45,10 +44,6 @@ export default function App() {
       respondent_id: rid,
       consent_version: CONSENT_VERSION,
       consent_at: consentAt.current,
-      // no personality items since 3.2.0; the columns stay for older rows
-      mbti_type: null,
-      axis_scores: {},
-      quiz_answers: [],
       product_picks: fitPicks(toPicks(state.visits, index)),
       placed: state.placed,
       speaker_labels: labels,
@@ -58,9 +53,8 @@ export default function App() {
       speaker_price: fav?.price ?? null,
       speaker_feature: fav?.feature ?? null,
       speaker_use: fav?.use ?? null,
-      catalog_version: `${CATALOG_VERSION}+${GAME_CATALOG}`,
-      // no spending limit since 3.2.0: spent_thb is the total the player bought
-      budget_thb: null,
+      catalog_version: GAME_CATALOG,
+      // no spending limit: spent_thb is the total of what is in the home
       spent_thb: spent(state.placed, index),
       shop_visits: state.visits.length,
       speakers_viewed: labels.filter(l => l.viewed).length,
