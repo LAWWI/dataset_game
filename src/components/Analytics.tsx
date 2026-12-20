@@ -69,24 +69,24 @@ export function Analytics({ rows }: { rows: Row[] }) {
 
   if (!s.n) return (
     <div className="mt-4 rounded-3xl bg-white p-6 text-ink/70 ring-1 ring-ink/10" data-testid="analytics-empty">
-      ยังไม่มีคำตอบ กราฟและสถิติจะขึ้นเมื่อมีคนทำแบบทดสอบอย่างน้อย 1 คน
+      ยังไม่มีคำตอบ กราฟและสถิติจะขึ้นเมื่อมีคนเล่นเกมจบอย่างน้อย 1 คน
     </div>
   )
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(statsText(s)); setCopied('ok') } catch { setCopied('fail') }
   }
-  const spkCsv = () => toCsv(s.speakers.map(x => ({ item_id: x.id, item_name: x.name, shown: x.shown, liked: x.liked, like_rate_pct: x.rate })),
-    ['item_id', 'item_name', 'shown', 'liked', 'like_rate_pct'])
+  const spkCsv = () => toCsv(s.speakers.map(x => ({ item_id: x.id, item_name: x.name, shown: x.shown, looked: x.looked, liked: x.liked, like_rate_pct: x.rate })),
+    ['item_id', 'item_name', 'shown', 'looked', 'liked', 'like_rate_pct'])
   const spk = allSpk ? s.speakers : s.speakers.slice(0, 10)
 
   return (
     <div className="mt-4 space-y-4" data-testid="analytics">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="ผู้ตอบทั้งหมด" value={s.n.toLocaleString('th-TH')} sub={`มัธยฐานใช้เวลา ${s.durationMedianSec} วิ/คน`} />
+        <Tile label="ผู้เล่นทั้งหมด" value={s.n.toLocaleString('th-TH')} sub={`มัธยฐานใช้เวลา ${s.durationMedianSec} วิ/คน`} />
         <Tile label="ผ่านเกณฑ์คุณภาพ" value={`${s.okPct}%`} sub={`${s.okN} คน · กรองออก ${s.filteredN} คน`} />
-        <Tile label="ผ่านข้อเช็กความตั้งใจ" value={`${s.attention.pct}%`} sub={`${s.attention.passed} จาก ${s.attention.known} คน`} />
-        <Tile label="สัดส่วน Yes (ชุดคุณภาพดี)" value={`${s.clean.yesPct}%`} sub={`${s.clean.total.toLocaleString('th-TH')} ป้าย`} />
+        <Tile label="ยอดซื้อรวมต่อคน (มัธยฐาน)" value={`฿${s.spentMedian.toLocaleString('th-TH')}`} />
+        <Tile label="Like / History (ชุดคุณภาพดี)" value={`${s.clean.yes} / ${s.clean.history}`} sub={`No ${s.clean.no.toLocaleString('th-TH')} ป้าย`} />
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -101,39 +101,29 @@ export function Analytics({ rows }: { rows: Row[] }) {
         <div className="mt-2"><Bars data={s.flags} color="var(--color-coral)" /></div>
       </Card>
 
-      <Card title="ป้าย Like / Not Like" note="Yes = ลำโพงที่เลือก, No = ลำโพงที่เห็นแต่ไม่เลือก">
-        <p className="text-sm font-semibold">ข้อมูลทั้งหมด ({s.labels.total.toLocaleString('th-TH')} ป้าย)</p>
-        <div className="mt-1"><Split a={s.labels.yes} b={s.labels.no} la="Yes" lb="No" /></div>
-        <p className="mt-4 text-sm font-semibold">ชุดคุณภาพดี ({s.clean.total.toLocaleString('th-TH')} ป้าย)</p>
-        <div className="mt-1"><Split a={s.clean.yes} b={s.clean.no} la="Yes" lb="No" /></div>
+      <Card title="ป้าย Like / History / No" note="Like = ลำโพงที่ซื้อมาแต่งบ้าน, History = เปิดดูแต่ไม่ซื้อ, No = เห็นในรายการแต่ไม่ได้เปิดดู">
+        <p className="text-sm font-semibold">ข้อมูลทั้งหมด ({s.labels.total.toLocaleString('th-TH')} ป้าย · History {s.labels.history.toLocaleString('th-TH')})</p>
+        <div className="mt-1"><Split a={s.labels.yes} b={s.labels.no} la="Like" lb="No" /></div>
+        <p className="mt-4 text-sm font-semibold">ชุดคุณภาพดี ({s.clean.total.toLocaleString('th-TH')} ป้าย · History {s.clean.history.toLocaleString('th-TH')})</p>
+        <div className="mt-1"><Split a={s.clean.yes} b={s.clean.no} la="Like" lb="No" /></div>
         <p className="mt-4 text-sm font-semibold">ที่มาของป้าย</p>
         <div className="mt-2"><Bars data={s.basis} /></div>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card title="เวลาที่ใช้ต่อรอบ" note={`มัธยฐาน ${(s.time.median / 1000).toFixed(1)} วิ · ควอไทล์ 1–3: ${(s.time.p25 / 1000).toFixed(1)}–${(s.time.p75 / 1000).toFixed(1)} วิ`}>
-          <Bars data={s.timeBins} color="var(--color-mint)" />
-        </Card>
-        <Card title="ตำแหน่งที่ถูกเลือก" note={`ลำดับการ์ดสุ่มทุกรอบ ส่วนใหญ่มี 6 ตัวเลือก ถ้าไม่มีอคติตำแหน่งควรใกล้ 17% (เส้นดำ) · กด "ไม่ถูกใจสักอัน" ${s.none.pct}% ของรอบ`}>
-          <Bars data={s.positions} ref25 />
-        </Card>
-      </div>
+      <Card title="เวลาดูหน้าสินค้า" note={`มัธยฐาน ${(s.time.median / 1000).toFixed(1)} วิ · ควอไทล์ 1–3: ${(s.time.p25 / 1000).toFixed(1)}–${(s.time.p75 / 1000).toFixed(1)} วิ · ${s.time.views.toLocaleString('th-TH')} ครั้ง`}>
+        <Bars data={s.timeBins} color="var(--color-mint)" />
+      </Card>
 
-      {s.mbti.some(m => m.n) ? (
-        <Card title="การกระจายของบุคลิกภาพ (MBTI)" note={`พบ ${s.mbti.filter(m => m.n).length} จาก 16 แบบ · มีเฉพาะแถวก่อนรุ่น 3.2.0`}>
-          <Bars data={s.mbti.filter(m => m.n)} />
-        </Card>
-      ) : null}
-
-      <Card title="ลำโพงแต่ละรุ่น: ถูกแสดงกี่ครั้ง ถูกเลือกกี่ %" note={`แสดงแล้ว ${s.coverage.seen} จาก ${s.coverage.catalog} รุ่น · ต่อรุ่น ต่ำสุด ${s.coverage.min} สูงสุด ${s.coverage.max} เฉลี่ย ${s.coverage.mean} ครั้ง`}>
+      <Card title="ลำโพงแต่ละรุ่น: ถูกแสดงกี่ครั้ง ถูกซื้อกี่ %" note={`แสดงแล้ว ${s.coverage.seen} จาก ${s.coverage.catalog} รุ่น · ต่อรุ่น ต่ำสุด ${s.coverage.min} สูงสุด ${s.coverage.max} เฉลี่ย ${s.coverage.mean} ครั้ง`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-ink/60"><th className="p-1.5">รุ่น</th><th className="p-1.5 text-right">แสดง</th><th className="p-1.5 text-right">เลือก</th><th className="p-1.5 w-1/3">อัตราความชอบ</th></tr></thead>
+            <thead><tr className="text-left text-ink/60"><th className="p-1.5">รุ่น</th><th className="p-1.5 text-right">แสดง</th><th className="p-1.5 text-right">เปิดดู</th><th className="p-1.5 text-right">ซื้อ</th><th className="p-1.5 w-1/3">อัตราการซื้อ</th></tr></thead>
             <tbody>
               {spk.map(x => (
                 <tr key={x.id} className="border-t border-ink/10">
                   <td className="p-1.5"><span className="font-mono text-xs text-ink/50">{x.id}</span> {x.name}</td>
                   <td className="p-1.5 text-right tabular-nums">{x.shown}</td>
+                  <td className="p-1.5 text-right tabular-nums">{x.looked}</td>
                   <td className="p-1.5 text-right tabular-nums">{x.liked}</td>
                   <td className="p-1.5">
                     <div className="flex items-center gap-2"><span className="h-3 flex-1 rounded bg-ink/5"><span className="block h-3 rounded bg-plum" style={{ width: `${x.rate}%` }} /></span><span className="w-12 text-right tabular-nums">{x.rate}%</span></div>
@@ -146,11 +136,11 @@ export function Analytics({ rows }: { rows: Row[] }) {
         <button className="mt-2 min-h-11 text-sm underline" onClick={() => setAllSpk(!allSpk)}>{allSpk ? 'แสดงแค่ 10 อันดับแรก' : `แสดงทั้งหมด ${s.speakers.length} รุ่น`}</button>
       </Card>
 
-      <Card title="แบรนด์: ถูกแสดงกี่ครั้ง ถูกเลือกกี่ %" note={s.brands.length ? `จาก ${s.brandedLabels} ป้ายที่มีแบรนด์ (เฉพาะรุ่น 2.4.0–2.6.x ตั้งแต่ 2.7.0 การ์ดไม่มีแบรนด์แล้ว) · แบรนด์ของแต่ละรุ่นสุ่มจาก 2–4 แบรนด์ที่ขายลำโพงแบบนั้นจริง` : 'ไม่มีคำตอบที่มีแบรนด์ (แสดงแบรนด์เฉพาะรุ่น 2.4.0–2.6.x)'}>
+      <Card title="แบรนด์: ถูกแสดงกี่ครั้ง ถูกซื้อกี่ %" note={s.brands.length ? 'แบรนด์จริงของแต่ละรุ่นในร้าน' : 'ยังไม่มีลำโพงที่ถูกแสดง'}>
         {s.brands.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-ink/60"><th className="p-1.5">แบรนด์</th><th className="p-1.5 text-right">แสดง</th><th className="p-1.5 text-right">เลือก</th><th className="p-1.5 w-1/3">อัตราความชอบ</th></tr></thead>
+              <thead><tr className="text-left text-ink/60"><th className="p-1.5">แบรนด์</th><th className="p-1.5 text-right">แสดง</th><th className="p-1.5 text-right">ซื้อ</th><th className="p-1.5 w-1/3">อัตราการซื้อ</th></tr></thead>
               <tbody>
                 {s.brands.map(x => (
                   <tr key={x.brand} className="border-t border-ink/10" data-brand-row={x.brand}>

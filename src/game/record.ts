@@ -97,10 +97,10 @@ export interface GameLabel {
   round: string
   kind: 'shop'
   item: string
-  label: 'Yes' | 'No'
+  label: 'Yes' | 'History' | 'No'
   /**
-   * bought = Yes · checkout = went to checkout and stepped back (the No closest to a Yes) · viewed = opened its page,
-   * not bought · listed = only seen in the shop list (the weakest No).
+   * bought = Yes (like: bought to put in the home) · checkout = went to checkout and stepped back, and viewed = opened
+   * its page, not bought: both History (what the person looked at) · listed = only seen in the shop list = No.
    */
   basis: GameBasis
   /** Total time on the product page, over every visit. */
@@ -144,11 +144,11 @@ export function buildGameLabels(state: GameState, index: Record<string, Product>
       const l = out.get(ev.item)
       if (!l) continue
       l.viewed = true; l.views++; l.ms += ev.ms
-      if (l.basis === 'listed') { l.basis = 'viewed'; moveTo(l, v) }
+      if (l.basis === 'listed') { l.basis = 'viewed'; l.label = 'History'; moveTo(l, v) }
     }
     for (const id of v.checkouts ?? []) {
       const l = out.get(id)
-      if (l && l.basis !== 'bought') { l.checkout = true; if (l.basis !== 'checkout') { l.basis = 'checkout'; moveTo(l, v) } }
+      if (l && l.basis !== 'bought') { l.checkout = true; if (l.basis !== 'checkout') { l.basis = 'checkout'; l.label = 'History'; moveTo(l, v) } }
       else if (l) l.checkout = true
     }
     if (v.bought && out.has(v.bought)) {
@@ -189,7 +189,6 @@ const median = (xs: number[]) => {
 }
 
 /**
- * Same columns as the quiz version. The game has no attention-check question, so attention_passed is null.
  * too_fast: the whole visit under 2 minutes, or product pages left in under 1.5 s on the median.
  * all_none: opened shops but bought nothing. (straight_line was for the personality items, which 3.2.0 removed.)
  */
@@ -201,7 +200,7 @@ export function assessGame(state: GameState, durationSec: number) {
   const flags: string[] = []
   if (durationSec < MIN_GAME_SEC || (views.length >= 3 && median_pick_ms < FAST_MEDIAN_VIEW_MS)) flags.push('too_fast')
   if (state.visits.length && !state.visits.some(v => v.bought)) flags.push('all_none')
-  return { attention_passed: null, median_pick_ms, fast_rounds: Math.min(fast_rounds, 50), none_rounds: Math.min(none_rounds, 50), quality_flags: flags, quality_ok: flags.length === 0 }
+  return { median_pick_ms, fast_rounds: Math.min(fast_rounds, 50), none_rounds: Math.min(none_rounds, 50), quality_flags: flags, quality_ok: flags.length === 0 }
 }
 
 /**

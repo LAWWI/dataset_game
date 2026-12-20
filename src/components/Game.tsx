@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGE_RANGES } from '../data/products'
-import { ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
+import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
 import { LAYOUT, WALK, iso, pct } from '../game/layout'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
