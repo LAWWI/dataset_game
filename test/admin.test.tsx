@@ -45,11 +45,12 @@ it('admin page loads game rows with the key and builds every export with like / 
   const vals = lab.slice(1).map(l => l.split(',')[col])
   expect(vals.filter(v => v === 'Yes')).toHaveLength(2)
   expect(vals.filter(v => v === 'History')).toHaveLength(3)
-  // JSONL: History is never a target; No targets are speakers only listed
-  expect(jl).toHaveLength(24 + 12 - 3)
-  expect(jl.every(j => j.meta.basis === 'bought' || j.meta.basis === 'listed')).toBe(true)
+  // JSONL: bought = Yes., opened and not bought (History) = No., only listed = left out
+  expect(jl).toHaveLength(2 + 3)
+  expect(jl.every(j => (j.output === 'Yes.') === (j.meta.basis === 'bought'))).toBe(true)
+  expect(jl.filter(j => j.output === 'No.').every(j => j.meta.basis === 'viewed' || j.meta.basis === 'checkout')).toBe(true)
   expect(jl.filter(j => j.output === 'Yes.')).toHaveLength(2)
-  expect(clean).toHaveLength(24 - 2)
+  expect(clean).toHaveLength(4)
   expect(clean.every(j => j.meta.quality_ok === true)).toBe(true)
   // no answer leak: every line of one spot has the same history, and never the target itself
   const groups = new Map<string, Set<string>>()
@@ -61,9 +62,11 @@ it('admin page loads game rows with the key and builds every export with like / 
     expect(history).not.toContain(j.input.split('target speaker ')[1].replace('?', ''))
   }
   for (const h of groups.values()) expect(h.size).toBe(1)
-  const tv0 = clean.find(j => j.meta.round === 'o_party' && j.output === 'No.')
-  expect(tv0.input).toContain(`User Preference: "${index[tvList[1]].name}`)
-  expect(tv0.input).toContain(`User History: "${index[tvList[0]].name}`)
+  const party = clean.find(j => j.meta.round === 'o_party')
+  expect(party.output).toBe('Yes.')
+  expect(party.input).toContain(`User Preference: "${index[tvList[1]].name}`)
+  expect(party.input).toContain(`"${index[tvList[0]].name}`)
+  expect(party.input).toContain(`User Unpreference: "`)
   expect(REAL_SPEAKERS.length).toBeGreaterThanOrEqual(150)
   cleanup()
   location.hash = ''

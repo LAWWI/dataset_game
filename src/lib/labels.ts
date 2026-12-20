@@ -1,8 +1,10 @@
 // Speaker labels from the room game, for the CSV and for TALLRec-style fine-tuning.
 //   bought (bought it to put in the home)                → Yes = like
 //   viewed / checkout (opened its page, did not buy)      → History: what the person looked at; never a target
-//   listed (only seen in the shop list, never opened)    → No: the negatives for fine-tuning
+//   listed (only seen in the shop list, never opened)    → No
 // The label is read from basis, so rows saved by 3.0–3.2 (which stored viewed as "No") read the same way.
+// For fine-tuning only (toJsonl), History is the negative: bought = "Yes.", opened and not bought = "No.";
+// speakers only listed are left out (chosen by the team on 20 Dec 2026). The CSV keeps Like / History / No.
 import { speakerInfo } from './speakers'
 
 export type LabelValue = 'Yes' | 'History' | 'No'
@@ -46,7 +48,7 @@ export function labelRows(rows: Row[]): Row[] {
   return out
 }
 
-const INSTRUCTION = 'Given the speakers the user bought for their home and the speakers the user only looked at, identify whether the user will like the target speaker by answering "Yes." or "No.".'
+const INSTRUCTION = 'Given the speakers the user liked and the speakers the user did not like, identify whether the user will like the target speaker by answering "Yes." or "No.".'
 
 /** Clean subset: responses with no quality flag. */
 export function cleanRows(rows: Row[]): Row[] {
@@ -55,9 +57,9 @@ export function cleanRows(rows: Row[]): Row[] {
 
 /**
  * One JSON line per target speaker, in the instruction / input / output layout used by TALLRec-style tuning.
- * Targets are the Yes (bought) and No (only listed) labels; History labels are never targets, they only go in the input.
- * No answer leak: the history in the input comes only from OTHER spots than the target's own, so the products
- * that competed in one decision never explain each other.
+ * Targets: bought = "Yes." (like), opened and not bought (History) = "No."; speakers only listed are left out.
+ * Input: User Preference = bought, User Unpreference = opened and not bought, both from the person's OTHER spots only,
+ * so the products that competed in one decision never explain each other (no answer leak).
  */
 export function toJsonl(rows: Row[]): string {
   const lines: string[] = []
@@ -65,14 +67,14 @@ export function toJsonl(rows: Row[]): string {
   for (const r of rows) {
     const labels = labelsOf(r)
     for (const t of labels) {
-      if (t.label === 'History') continue
+      if (t.label === 'No') continue
       const s = speakerInfo(t.item)!
       const others = labels.filter(o => o.round !== t.round && o.item !== t.item)
       const liked = names(others.filter(o => o.label === 'Yes'))
-      const looked = names(others.filter(o => o.label === 'History'))
+      const notLiked = names(others.filter(o => o.label === 'History'))
       lines.push(JSON.stringify({
         instruction: INSTRUCTION,
-        input: `User Preference: ${liked.join(', ') || 'none'}\nUser History: ${looked.join(', ') || 'none'}\nWhether the user will like the target speaker "${s.text()}"?`,
+        input: `User Preference: ${liked.join(', ') || 'none'}\nUser Unpreference: ${notLiked.join(', ') || 'none'}\nWhether the user will like the target speaker "${s.text()}"?`,
         output: t.label === 'Yes' ? 'Yes.' : 'No.',
         meta: { response_id: r.id, round: t.round, item_id: s.id, brand: t.brand ?? s.brand, basis: t.basis, page_ms: t.ms,
           median_pick_ms: r.median_pick_ms, quality_flags: r.quality_flags ?? [], quality_ok: r.quality_ok },
