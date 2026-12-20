@@ -1,11 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { RPC, supabase } from '../lib/supabase'
+import { RPC, getSupabase } from '../lib/supabase'
 import { toCsv, download } from '../lib/csv'
 import { extraColumns, flatten, SPEAKER_COLS } from '../lib/flatten'
 import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../lib/labels'
 import { Button, Shell } from './ui'
 import { Analytics } from './Analytics'
 import { DEMO, demoRows, demoClear } from '../lib/demo'
+import { CAT_TH, DECOR, speakerProduct } from '../game/catalog'
+import { KIND_TH, REAL_SPEAKERS } from '../game/products'
+import { creditOf } from '../game/photos'
 
 type Row = Record<string, any>
 
@@ -20,7 +23,7 @@ export function Admin() {
     e?.preventDefault()
     if (DEMO) { setRows(demoRows()); return }
     setBusy(true); setError(null)
-    const { data, error } = await supabase.rpc(RPC.export, { p_key: key })
+    const { data, error } = await (await getSupabase()).rpc(RPC.export, { p_key: key })
     setBusy(false)
     if (error) { setError(error.message.includes('invalid admin key') ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `โหลดข้อมูลไม่สำเร็จ: ${error.message}`); return }
     setRows((data as Row[]) ?? [])
@@ -54,6 +57,14 @@ export function Admin() {
     })
     return toCsv(long, ['response_id', 'created_at', 'mbti_type', 'round', 'kind', 'field', 'picked', 'picked_value', 'picked_is_speaker', 'picked_brand', 'picked_position', 'shown', 'ms', 'built_on', 'music_variant', 'quality_flags', 'quality_ok', 'room', 'tabs', 'views', 'removed', 't_sec'])
   }
+  // every product in the store, with the file name a real photo should have (see src/assets/products/README.md)
+  const exportCatalog = () => download(`verdict_mall_products_${stamp}.csv`, toCsv(
+    [...REAL_SPEAKERS.map(speakerProduct), ...DECOR].map(p => ({
+      id: p.id, photo_file: `${p.id}.jpg`, category: CAT_TH[p.cat], kind: p.kind ? KIND_TH[p.kind] : '', brand: p.brand, name: p.name,
+      approx_thb: p.thb, has_photo: p.img ? 1 : 0, photo_credit: creditOf(p.id) ? `${creditOf(p.id)!.author} · ${creditOf(p.id)!.license}` : '',
+    })),
+    ['id', 'photo_file', 'category', 'kind', 'brand', 'name', 'approx_thb', 'has_photo', 'photo_credit'],
+  ))
   const exportPicks = () => download(`game_dataset_shop_visits_${stamp}.csv`, picksCsv())
   const labelsCsv = () => toCsv(labelRows(rows ?? []), LABEL_COLUMNS)
   const tuneJsonl = () => toJsonl(rows ?? [])
@@ -88,6 +99,7 @@ export function Admin() {
       <div className="mt-4 flex flex-wrap gap-3">
         <Button onClick={exportWide} disabled={!rows.length}>ดาวน์โหลด CSV (1 แถวต่อคน)</Button>
         <Button variant="ghost" onClick={exportPicks} disabled={!rows.length}>CSV การเปิดร้าน (1 แถวต่อครั้ง)</Button>
+        <Button variant="ghost" onClick={exportCatalog}>รายชื่อสินค้าสำหรับใส่รูป (CSV)</Button>
         <Button variant="ghost" onClick={() => load()}>รีเฟรช</Button>
       </div>
       <h2 className="mt-8 font-display text-xl">วิเคราะห์คุณภาพข้อมูล</h2>

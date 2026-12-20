@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES } from '../data/products'
-import { BUDGET_THB, ROOMS, ROOM_BY_ID, SPOTS, productIndex, type RoomId, type Shops } from '../game/catalog'
+import { BUDGET_THB, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
 import { LAYOUT, WALK, iso, pct } from '../game/layout'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
@@ -8,7 +8,7 @@ import { isMuted, setMuted, sfx } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
 import { IsoRoom } from './IsoRoom'
-import { ProductIcon } from './ProductIcon'
+import { ProductArt } from './ProductArt'
 import { Shop } from './Shop'
 import { Button } from './ui'
 
@@ -95,7 +95,7 @@ export function Game({ shops, onDone, saving, error }: {
       const up = homeScore(next, index).stars > score.stars
       setPlaced(next)
       setJustPlaced(visit.spot)
-      if (up) { sfx.star(); setToast(`ความน่าอยู่เพิ่มเป็น ${homeScore(next, index).stars} ดาว!`) } else { sfx.buy(); setToast(`วาง${index[result.bought].name}แล้ว`) }
+      if (up) { sfx.star(); setToast(`ความน่าอยู่เพิ่มเป็น ${homeScore(next, index).stars} ดาว!`) } else { sfx.buy(); setToast(`สั่งซื้อสำเร็จ ${index[result.bought].name} ส่งถึง${SPOT_BY_ID[visit.spot].name}แล้ว`) }
     } else if (result.removed) {
       const next = { ...placed }
       delete next[visit.spot]
@@ -211,8 +211,9 @@ export function Game({ shops, onDone, saving, error }: {
                 aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                 className="group absolute z-10 -translate-x-1/2 -translate-y-full" style={{ ...pct(iso(a.u, a.v, a.z)), zIndex: 10 + Math.round((a.u + a.v) * 10) }}>
                 {item ? (
-                  <span key={placed[s.id]} className={`block size-11 drop-shadow-[0_4px_2px_rgba(0,0,0,0.35)] sm:size-16 ${justPlaced === s.id ? 'anim-pop' : ''}`}>
-                    <ProductIcon icon={item.icon} tone={item.tone} />
+                  <span key={placed[s.id]} className={`relative block size-11 drop-shadow-[0_4px_2px_rgba(0,0,0,0.35)] sm:size-16 ${justPlaced === s.id ? 'anim-pop' : ''}`}>
+                    {justPlaced === s.id ? <span className="anim-sparkle pointer-events-none absolute inset-[-40%] rounded-full" aria-hidden="true" /> : null}
+                    <ProductArt p={item} />
                   </span>
                 ) : (
                   <span className="anim-glow flex size-10 items-center justify-center rounded-full border-2 border-white bg-sun/90 text-xl font-bold text-ink sm:size-11">+</span>

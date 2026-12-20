@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Shell } from './ui'
 import { PROJECT_LABEL, CONTACT } from '../config'
-import { RPC, supabase, supabaseProblem, supabaseReady } from '../lib/supabase'
+import { RPC, getSupabase, supabaseProblem, supabaseReady } from '../lib/supabase'
 import { DEMO } from '../lib/demo'
 import { ProductIcon } from './ProductIcon'
 
@@ -12,7 +12,7 @@ export function Consent({ onStart }: { onStart: () => void }) {
 
   useEffect(() => {
     if (!supabaseReady) return
-    supabase.rpc(RPC.count).then(({ data }) => { if (typeof data === 'number') setCount(data) })
+    getSupabase().then(sb => sb.rpc(RPC.count)).then(({ data }) => { if (typeof data === 'number') setCount(data) }).catch(() => {})
   }, [])
 
   return (
@@ -34,10 +34,10 @@ export function Consent({ onStart }: { onStart: () => void }) {
 
       <section className="mt-8 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/10 sm:p-7">
         <h2 className="font-display text-xl">ก่อนเริ่ม: ข้อมูลที่เราจะเก็บ</h2>
-        <p className="mt-2 text-ink/80">เกมนี้เป็นส่วนหนึ่งของการเก็บข้อมูลวิจัยของ{PROJECT_LABEL} เพื่อศึกษาว่าคนเลือกดูและเลือกซื้อสินค้า โดยเฉพาะลำโพง จากอะไร ข้อมูลจะใช้เพื่อการศึกษาและพัฒนาระบบแนะนำสินค้าเท่านั้น ร้านค้าในเกมเป็นของจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง</p>
+        <p className="mt-2 text-ink/80">เกมนี้เป็นส่วนหนึ่งของการเก็บข้อมูลวิจัยของ{PROJECT_LABEL} เพื่อศึกษาว่าคนเลือกดูและเลือกซื้อสินค้า โดยเฉพาะลำโพง จากอะไร ข้อมูลจะใช้เพื่อการศึกษาและพัฒนาระบบแนะนำสินค้าเท่านั้น ร้านค้าในเกมเป็นของจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง ชื่อแบรนด์และรุ่นสินค้าเป็นของจริง แต่ราคาเป็นราคาประมาณสำหรับในเกม รูปสินค้าเป็นภาพวาด และร้านนี้ไม่เกี่ยวข้องกับแบรนด์หรือร้านค้าออนไลน์ใด</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-ink/80">
           <li>คำตอบ 8 ข้อก่อนเริ่มเกม และผลบุคลิกภาพแบบสั้น</li>
-          <li>ประวัติในร้านค้าของเกม: สินค้าที่คุณเปิดดู ดูนานเท่าไร ซื้อชิ้นไหน และวางไว้ตรงไหน</li>
+          <li>ประวัติในร้านค้าของเกม: คำที่ค้นหา ตัวกรองที่ใช้ สินค้าที่คุณเปิดดูและดูนานเท่าไร สินค้าที่ไปถึงหน้าชำระเงิน ซื้อชิ้นไหน และวางไว้ตรงไหน</li>
           <li>ช่วงอายุ (ถ้าคุณเลือกตอบ) ประเภทอุปกรณ์ (มือถือ/คอมพิวเตอร์) และเวลาที่ใช้ทำ</li>
           <li>รหัสสุ่มที่เก็บไว้ในเบราว์เซอร์ของคุณ เพื่อแยกคำตอบซ้ำ</li>
         </ul>

@@ -17,7 +17,7 @@ it('admin page loads rows with key and builds CSVs', async () => {
   URL.revokeObjectURL = vi.fn()
   location.hash = '#admin'
   render(<App />)
-  const input = screen.getByLabelText('รหัสผู้ดูแล')
+  const input = await screen.findByLabelText('รหัสผู้ดูแล')
   fireEvent.change(input, { target: { value: 'wrong-key-1' } })
   fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
   await waitFor(() => screen.getByText('รหัสผู้ดูแลไม่ถูกต้อง'))
@@ -80,7 +80,7 @@ it('admin page reads game rows and quiz rows side by side', async () => {
   URL.revokeObjectURL = vi.fn()
   location.hash = '#admin'
   render(<App />)
-  fireEvent.change(screen.getByLabelText('รหัสผู้ดูแล'), { target: { value: 'correct-key-1' } })
+  fireEvent.change(await screen.findByLabelText('รหัสผู้ดูแล'), { target: { value: 'correct-key-1' } })
   fireEvent.click(screen.getByRole('button', { name: 'ดูข้อมูล' }))
   await waitFor(() => screen.getByText(/ข้อมูลที่เก็บได้ 2 คำตอบ/))
   fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))

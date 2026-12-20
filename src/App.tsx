@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
 import { Profile } from './components/Profile'
 import { Game } from './components/Game'
 import { Result } from './components/Result'
-import { Admin } from './components/Admin'
 import { scoreQuiz, type QuizAnswer } from './lib/mbti'
 import { CATALOG_VERSION } from './data/products'
 import { BUDGET_THB, GAME_CATALOG, buildShops, productIndex } from './game/catalog'
-import { assessGame, buildGameLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
-import { supabase, supabaseReady, TABLE } from './lib/supabase'
+import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
+import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
 import { respondentId, deviceKind } from './lib/anon'
 import { APP_VERSION, CONSENT_VERSION } from './config'
 import { DEMO, demoSave } from './lib/demo'
+
+// the admin page (exports, charts) loads only when #admin is opened, so players download less
+const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
 
 type Stage = 'consent' | 'profile' | 'game' | 'result'
 
@@ -35,12 +37,12 @@ export default function App() {
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [stage])
 
-  if (isAdmin) return <Admin />
+  if (isAdmin) return <Suspense fallback={<p className="p-6 text-ink/70" role="status">กำลังโหลดหน้าผู้ดูแล…</p>}><Admin /></Suspense>
 
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
     const { type, scores } = scoreQuiz(quiz)
-    const labels = buildGameLabels(state, index)
+    const labels = fitLabels(buildGameLabels(state, index))
     const fav = mainSpeaker(state, labels)
     const duration_sec = Math.round((performance.now() - startedAt.current) / 1000)
     const row = {
@@ -73,7 +75,7 @@ export default function App() {
     }
     if (DEMO) demoSave(row)
     else if (supabaseReady) {
-      const { error } = await supabase.from(TABLE).insert(row)
+      const { error } = await (await getSupabase()).from(TABLE).insert(row)
       if (error) {
         setSaving(false)
         setError('บันทึกผลไม่สำเร็จ ลองกดอีกครั้งได้เลย (ตรวจสอบอินเทอร์เน็ตด้วยนะ)')

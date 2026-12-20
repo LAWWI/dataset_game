@@ -18,7 +18,7 @@ export function startAndProfile(aim: string) {
   fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
 }
 
-export interface SpotPlan { spot: string; tab?: string; view?: number[]; buy?: number | null }
+export interface SpotPlan { spot: string; tab?: string; view?: number[]; buy?: number | null; sort?: 'asc' | 'desc' }
 
 /** Opens a spot's shop, looks at the listed products by position (0-based), buys one (or closes). Returns the listed ids. */
 export function visit(plan: SpotPlan): string[] {
@@ -27,6 +27,7 @@ export function visit(plan: SpotPlan): string[] {
   fireEvent.click(document.querySelector(`[data-spot="${plan.spot}"]`)!)
   const shop = document.querySelector(`[data-shop="${plan.spot}"]`) as HTMLElement
   if (plan.tab) fireEvent.click(shop.querySelector(`[data-tab="${plan.tab}"]`)!)
+  if (plan.sort) fireEvent.change(shop.querySelector('[data-sort]')!, { target: { value: plan.sort } })
   const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)
   const listed = ids()
   for (const i of plan.view ?? []) {
@@ -37,7 +38,8 @@ export function visit(plan: SpotPlan): string[] {
     fireEvent.click(within(shop).getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
   } else {
     fireEvent.click(shop.querySelector(`button[data-item="${listed[plan.buy]}"]`)!)
-    fireEvent.click(within(shop).getByRole('button', { name: new RegExp(`^ซื้อและวางที่`) }))
+    fireEvent.click(within(shop).getByRole('button', { name: 'ซื้อเลย' }))
+    fireEvent.click(within(shop).getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
   }
   return listed
 }

@@ -1,8 +1,9 @@
 import { TYPE_INFO } from '../data/types'
 import { ROOMS, SPOTS, BUDGET_THB, type Product } from '../game/catalog'
 import { spent, type GameState } from '../game/record'
-import { ProductIcon } from './ProductIcon'
 import { IsoRoom } from './IsoRoom'
+import { ProductArt } from './ProductArt'
+import { CREDIT_LIST } from '../game/photos'
 import { LAYOUT, iso, pct } from '../game/layout'
 import { Button, Shell } from './ui'
 import { DEMO } from '../lib/demo'
@@ -38,7 +39,7 @@ export function Result({ type, scores, state, index, respondent, onRestart }: {
               {SPOTS.filter(s => s.room === r.id && state.placed[s.id]).map(s => {
                 const p = index[state.placed[s.id]]
                 const a = LAYOUT[r.id].anchors[s.id]
-                return <span key={s.id} className="absolute size-8 -translate-x-1/2 -translate-y-full drop-shadow" style={pct(iso(a.u, a.v, a.z))}><ProductIcon icon={p.icon} tone={p.tone} /></span>
+                return <span key={s.id} className="absolute size-8 -translate-x-1/2 -translate-y-full drop-shadow" style={pct(iso(a.u, a.v, a.z))}><ProductArt p={p} /></span>
               })}
             </div>
             <figcaption className="mt-2 text-center font-semibold">{r.name}</figcaption>
@@ -52,7 +53,7 @@ export function Result({ type, scores, state, index, respondent, onRestart }: {
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {speakers.map(p => (
               <li key={p.id} className="flex flex-col items-center rounded-2xl p-3 text-center" style={{ background: `${p.tone}18` }}>
-                <div className="size-16"><ProductIcon icon={p.icon} tone={p.tone} /></div>
+                <div className="size-16"><ProductArt p={p} /></div>
                 <span className="mt-2 text-xs font-bold uppercase tracking-wide text-ink/70">{p.brand}</span>
                 <span className="mt-0.5 text-sm font-semibold">{p.name}</span>
               </li>
@@ -73,6 +74,14 @@ export function Result({ type, scores, state, index, respondent, onRestart }: {
 
       <p className="mt-6 text-sm text-ink/60">ขอบคุณที่ช่วยงานวิจัยของเรา {DEMO ? 'ผลนี้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น (เดโม)' : 'ผลของคุณถูกบันทึกแล้ว'} · รหัสคำตอบ: <span className="font-mono">{respondent.slice(0, 8)}</span></p>
       <p className="mt-1 text-sm text-ink/60">ร้านค้าและสินค้าในเกมเป็นของจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง บุคลิกจาก 8 ข้อทำขึ้นเพื่อความสนุก ไม่ใช่ผลแบบทดสอบ MBTI® อย่างเป็นทางการ</p>
+      {CREDIT_LIST.length ? (
+        <details className="mt-2 text-sm text-ink/60">
+          <summary className="cursor-pointer">เครดิตรูปภาพสินค้า</summary>
+          <ul className="mt-1 space-y-0.5">
+            {CREDIT_LIST.map(([id, c]) => <li key={id}>{index[id]?.name ?? id}: {c.author} · {c.license} · {c.source}</li>)}
+          </ul>
+        </details>
+      ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-3"><Button variant="ghost" onClick={onRestart}>เล่นอีกครั้ง</Button>{DEMO ? <a className="min-h-11 content-center px-2 underline" href="#admin">ดูหน้าผู้ดูแล (เดโม)</a> : null}</div>
     </Shell>
   )
