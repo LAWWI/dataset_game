@@ -6,7 +6,7 @@ Every product page opened and every purchase is logged; a speaker bought for the
 Built for the Verdict senior project (CE69-30). React 19 + TypeScript + Tailwind CSS v4 + Vite, data in Supabase.
 This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.7.0), which stays as it is with its own database.
 
-## เกมแต่งบ้าน (app 3.3.0)
+## เกมแต่งบ้าน (app 3.4.0)
 1. **ยินยอม** แล้วเข้าเกมเลย ไม่มีคำถาม MBTI (เอาออกใน 3.2.0 และ 3.3.0 ลบโค้ดแบบทดสอบเก่ากับช่องที่ไม่ใช้แล้วออกทั้งหมด)
 2. **เข้าเกม** เลือกตัวละคร แล้วเดินในบ้านแบบไอโซเมตริก (`src/components/IsoRoom.tsx`, `src/game/layout.ts`) ทีละห้อง เดินผ่านประตูข้าง ๆ ไปห้องถัดไป
    แตะจุดที่เรืองแสงบนเฟอร์นิเจอร์ ตัวละครเดินไปที่จุดนั้นแล้วร้านเปิดขึ้นมา ของที่ซื้อเด้งขึ้นไปวางบนเฟอร์นิเจอร์
@@ -23,8 +23,12 @@ This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.
    - ทุกจุดที่วางลำโพงได้ (6 จุด) มีลำโพงครบทุกรุ่น ลำดับสุ่มต่อคนต่อจุด ไม่ขึ้นกับคำตอบ รายการแสดงหน้าละ 12 ชิ้น กด **แสดงเพิ่ม** ดูต่อ
    - หน้าสินค้ามี **สินค้าที่คล้ายกัน** 4 ชิ้น (ลำโพงแบบเดียวกัน หรือหมวดเดียวกัน) กดเปิดดูต่อได้
    - ราคาเป็นราคาประมาณสำหรับในเกม ยังไม่ได้เช็กกับร้านจริง
-   - **รูปสินค้า**: ลำโพง 12 รุ่นใช้รูปจริงจาก Wikimedia Commons (สัญญาอนุญาตเปิด CC0 / CC BY / CC BY-SA พร้อมเครดิต ดึงจาก Wikimedia ตอนเปิดหน้า ไม่ได้เก็บไฟล์ใน repo
-     ดู `src/assets/products/commons.ts`) รุ่นอื่นยังไม่มีรูปรุ่นนั้นตรง ๆ ที่ใช้ได้ฟรีบน Commons (เช็ก 20 ธ.ค. 2026) จึงยังเป็นภาพวาดตามทรงและสีจริง (`src/components/ProductArt.tsx`)
+   - **รูปสินค้า**: ลำโพง 57 จาก 180 รุ่นใช้รูปจริงจาก Wikimedia Commons (สัญญาอนุญาตเปิด CC0 / CC BY / CC BY-SA พร้อมเครดิต ดึงจาก Wikimedia ตอนเปิดหน้า ไม่ได้เก็บไฟล์ใน repo
+     ดู `src/assets/products/commons.ts`) ตั้งแต่ 3.4.0 (catalog `real-v2`) เปลี่ยนรุ่นที่ไม่มีรูป 45 รุ่นเป็นรุ่นจริงที่มีรูปตรงรุ่นบน Commons แบบละเท่าเดิม
+     (พกพา 59 · ตั้งโต๊ะ 65 · โฮมเธียเตอร์ 56) ชื่อ แบรนด์ และสเปกตรงกับรุ่นในรูป ราคาเป็นราคาเล่นโดยประมาณ บางรุ่นเลิกขายแล้ว รุ่นที่เหลือยังเป็นภาพวาดตามทรงและสีจริง (`src/components/ProductArt.tsx`)
+   - **หารูปเพิ่มด้วย Openverse** (รันในเครื่องตัวเอง): `npx tsx scripts/openverse-photos.ts find` เขียน `photo-candidates.csv` (รูปที่ชื่อมีชื่อรุ่นตรง ๆ สูงสุด 3 รูปต่อรุ่น)
+     เปิดดูทีละรูป ใส่ `y` ในช่อง approve เฉพาะรูปที่เป็นรุ่นนั้นจริง แล้วรัน `npx tsx scripts/openverse-photos.ts fetch` เพื่อดาวน์โหลดลง `src/assets/products/<ID>` และเติมเครดิตใน `credits.ts`
+     ถ้าจะไม่ติดโควตา สมัครคีย์ฟรีของ Openverse แล้วตั้ง `OPENVERSE_CLIENT_ID` กับ `OPENVERSE_CLIENT_SECRET` เป็น environment variable ในเครื่อง (ห้าม commit)
      รูปจากเว็บผู้ผลิตหรือร้านค้ามีลิขสิทธิ์ ต้องขออนุญาตก่อนใช้
      ใส่รูปจริงเองได้: วางไฟล์ชื่อตามรหัสสินค้าใน `src/assets/products/` (เช่น `P-JBL-FLIP6.jpg`) แล้วใส่เครดิตใน `credits.ts` เกมจะใช้รูปนั้นแทนภาพวาดเอง
      และแสดงเครดิตใต้รูปในหน้าสินค้า กับในหน้าผล ดูขั้นตอนใน `src/assets/products/README.md` รายชื่อสินค้าพร้อมชื่อไฟล์ดาวน์โหลดได้จากหน้าผู้ดูแล

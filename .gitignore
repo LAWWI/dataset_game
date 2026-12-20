@@ -11,3 +11,4 @@ test/*.sql
 test-results
 *.tsbuildinfo
 .vercel
+photo-candidates.csv

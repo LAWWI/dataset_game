@@ -56,7 +56,7 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.3.0')
+    expect(row.app_version).toBe('3.4.0')
     // no personality items and no spending limit: those fields are not recorded at all
     for (const f of ['mbti_type', 'quiz_answers', 'axis_scores', 'budget_thb', 'attention_passed']) expect(row).not.toHaveProperty(f)
     expect(row.age_range).toBe('23–29')
@@ -104,7 +104,7 @@ describe('room game: full play', () => {
     expect(row.spent_thb).toBe(Object.values(row.placed as Record<string, string>).reduce((n, id) => n + (REAL_SPEAKER_BY_ID[id]?.thb ?? DECOR_BY_ID[id].thb), 0))
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
-    expect(row.catalog_version).toBe('real-v1')
+    expect(row.catalog_version).toBe('real-v2')
     expect(row).not.toHaveProperty('name'); expect(row).not.toHaveProperty('email')
     // picks: the visit that bought the TV speaker, with the pages opened, the checkout and the brand
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
