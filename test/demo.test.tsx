@@ -18,7 +18,11 @@ describe.runIf(import.meta.env.VITE_DEMO === '1')('demo mode: full play', () => 
   it('plays the room game and keeps the result in this browser only', async () => {
     render(<App />)
     startAndProfile('ENFP')
-    for (const spot of ['l_tv', 'l_sofa', 'b_bedside', 'b_window', 'o_party', 'o_garden']) visit({ spot, view: [0], buy: 0 })
+    // cheapest first, so three different speakers fit the budget
+    visit({ spot: 'l_tv', view: [0], buy: 0, sort: 'asc' })
+    visit({ spot: 'b_bedside', view: [0], buy: 1, sort: 'asc' })
+    visit({ spot: 'o_party', view: [0], buy: 2, sort: 'asc' })
+    for (const spot of ['l_sofa', 'b_window', 'o_garden']) visit({ spot, view: [0], buy: 0, sort: 'asc' })
     finish()
     await waitFor(() => screen.getByText('ENFP'))
     expect(calls).toHaveLength(0)
