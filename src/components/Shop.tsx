@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { CAT_TH, ROOM_BY_ID, type Category, type Product, type Shops, type Spot } from '../game/catalog'
 import { KIND_TH, type SpeakerKind } from '../game/products'
 import type { ViewEv, Visit } from '../game/record'
@@ -12,6 +12,8 @@ const SORT_TH: Record<Sort, string> = { rec: 'แนะนำ', asc: 'ราค�
 const KINDS: SpeakerKind[] = ['portable', 'desktop', 'theater']
 const KIND_SHORT: Record<SpeakerKind, string> = { portable: 'พกพา', desktop: 'ตั้งโต๊ะ', theater: 'โฮมเธียเตอร์' }
 const MAX_SEARCH = 10
+/** Products per page in the list; "แสดงเพิ่ม" adds another page. Only what is on screen counts as seen. */
+export const PAGE_SIZE = 12
 
 /**
  * Verdict Mall: the in-game online store for one spot. It works like a real marketplace (search, category tabs,
@@ -39,6 +41,7 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
   const [kind, setKind] = useState<SpeakerKind | 'all'>('all')
   const [brand, setBrand] = useState('all')
   const [sort, setSort] = useState<Sort>('rec')
+  const [pages, setPages] = useState(1)
   const openedAt = useRef(0)
   const startedAt = useRef(0)
   const log = useRef<{ tabs: Category[]; shown: string[]; views: ViewEv[]; search: string[]; filters: string[]; checkouts: string[] }>(
@@ -60,11 +63,27 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
     const L = log.current
     if (!L.tabs.includes(tab)) L.tabs.push(tab)
   }, [tab])
+  const visible = useMemo(() => list.slice(0, pages * PAGE_SIZE), [list, pages])
+  // products like the one opened, shown under it (same kind of speaker, or same category)
+  const similar = useMemo(() => open ? all.filter(p => p.id !== open.id && (open.kind ? p.kind === open.kind : true)).slice(0, 4) : [], [all, open])
   useEffect(() => {
     const L = log.current
-    for (const p of list) if (!L.shown.includes(p.id)) L.shown.push(p.id)
-  }, [list])
-  useEffect(() => { page.current?.scrollTo?.(0, 0) }, [open, tab, paying])
+    for (const p of [...(open ? similar : visible)]) if (!L.shown.includes(p.id)) L.shown.push(p.id)
+  }, [visible, similar, open])
+  useEffect(() => { page.current?.scrollTo?.(0, 0); page.current?.focus({ preventScroll: true }) }, [open, tab, paying])
+  // keyboard: focus stays inside the store while it is open, and goes back to where it was when it closes
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    return () => { before?.focus?.({ preventScroll: true }) }
+  }, [])
+  const trapTab = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !page.current) return
+    const f = [...page.current.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, a[href]')]
+    if (!f.length) return
+    const first = f[0], last = f[f.length - 1]
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === page.current)) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  }
 
   const note = (f: string) => { log.current.filters.push(f) }
   const logSearch = (q: string) => {
@@ -72,19 +91,20 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
     const S = log.current.search
     if (w && S[S.length - 1] !== w && S.length < MAX_SEARCH) S.push(w)
   }
-  const submitSearch = (e: FormEvent) => { e.preventDefault(); logSearch(query); setApplied(query); setOpen(null); setPaying(false) }
-  const clearSearch = () => { setQuery(''); setApplied('') }
-  const switchTab = (c: Category) => { setTab(c); setKind('all'); setBrand('all'); setOpen(null); setPaying(false) }
-  const pickKind = (k: SpeakerKind | 'all') => { setKind(k); note(`kind:${k}`) }
-  const pickBrand = (b: string) => { setBrand(b); note(`brand:${b}`) }
-  const pickSort = (x: Sort) => { setSort(x); note(`sort:${x}`) }
+  const submitSearch = (e: FormEvent) => { e.preventDefault(); if (open) closeProduct(); logSearch(query); setApplied(query); setPages(1) }
+  const clearSearch = () => { setQuery(''); setApplied(''); setPages(1) }
+  const switchTab = (c: Category) => { if (open) closeProduct(); setTab(c); setKind('all'); setBrand('all'); setPages(1) }
+  const pickKind = (k: SpeakerKind | 'all') => { setKind(k); setPages(1); note(`kind:${k}`) }
+  const pickBrand = (b: string) => { setBrand(b); setPages(1); note(`brand:${b}`) }
+  const pickSort = (x: Sort) => { setSort(x); setPages(1); note(`sort:${x}`) }
+  const more = () => { setPages(n => n + 1); note('more') }
 
-  const openProduct = (p: Product) => { openedAt.current = clock(); setOpen(p); setPaying(false) }
   const endView = () => {
     if (!open) return
     log.current.views.push({ item: open.id, ms: Math.round(clock() - openedAt.current), t: Math.round((openedAt.current - since.current) / 1000) })
   }
   const closeProduct = () => { endView(); setOpen(null); setPaying(false) }
+  const openProduct = (p: Product) => { endView(); openedAt.current = clock(); setOpen(p); setPaying(false) }
   const toCheckout = (p: Product) => { log.current.checkouts.push(p.id); setPaying(true) }
   const finish = (bought: string | null, removed: boolean) => {
     endView()
@@ -115,7 +135,7 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
 
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-ink/50 sm:p-4" role="dialog" aria-modal="true" aria-label={`ร้าน Verdict Mall สำหรับ${spot.name}`}>
-      <div ref={page} className="anim-rise flex w-full max-w-5xl flex-col overflow-y-auto bg-[#f6f3ee] sm:rounded-3xl" data-shop={spot.id}>
+      <div ref={page} tabIndex={-1} onKeyDown={trapTab} className="anim-rise flex w-full max-w-5xl flex-col overflow-y-auto bg-[#f6f3ee] outline-none sm:rounded-3xl" data-shop={spot.id}>
         <header className="sticky top-0 z-10 bg-[#24315e] px-3 pb-3 pt-3 text-white sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex shrink-0 items-center gap-2">
@@ -141,7 +161,10 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
             onBack={() => setPaying(false)} onConfirm={() => finish(open.id, false)} />
         ) : open ? (
           <article className="p-4 sm:p-6" data-product={open.id}>
-            <button className="min-h-11 text-sm font-semibold text-[#24315e]" onClick={closeProduct}><span aria-hidden="true">← </span>กลับไปดูสินค้าอื่น</button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button className="min-h-11 text-sm font-semibold text-[#24315e]" onClick={closeProduct}><span aria-hidden="true">← </span>กลับไปดูสินค้าอื่น</button>
+              <p className="text-xs text-ink/60" aria-label="ตำแหน่งในร้าน">Verdict Mall › {CAT_TH[open.cat]}{open.kind ? ` › ${KIND_SHORT[open.kind]}` : ''}</p>
+            </div>
             <div className="mt-2 grid gap-5 rounded-3xl bg-white p-4 ring-1 ring-ink/10 sm:grid-cols-[1fr_1.15fr] sm:p-6">
               <div className="flex aspect-square items-center justify-center rounded-2xl p-6" style={{ background: `${open.tone}1a` }}>
                 <div className="size-full max-w-72"><ProductArt p={open} big /></div>
@@ -153,7 +176,12 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
                 <p className="mt-3 font-display text-3xl text-coral">{baht(open.thb)}</p>
                 <p className="mt-1 text-sm text-ink/70">ราคาโดยประมาณสำหรับในเกม · ส่งฟรีถึง{spot.name}</p>
                 <p className="mt-4 leading-relaxed">{open.blurb}</p>
-                <div className="mt-5 flex flex-col gap-3">
+                <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                  <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">ส่งฟรี</b>ถึง{spot.name}</li>
+                  <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">ของแท้</b>ชื่อรุ่นจริง</li>
+                  <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">เปลี่ยนได้</b>คืนเงินในเกม</li>
+                </ul>
+                <div className="sticky bottom-0 -mx-4 mt-5 flex flex-col gap-3 border-t border-ink/10 bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:p-0">
                   {placed === open.id ? (
                     <p className="rounded-2xl bg-mint/15 p-3 text-sm">ชิ้นนี้วางอยู่ที่{spot.name}แล้ว</p>
                   ) : open.thb > budget ? (
@@ -174,6 +202,14 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
                 </tbody>
               </table>
             </section>
+            {similar.length ? (
+              <section className="mt-4" aria-label="สินค้าที่คล้ายกัน">
+                <h4 className="font-display text-lg">{open.kind ? `${KIND_TH[open.kind]}รุ่นอื่น` : `${CAT_TH[open.cat]}ชิ้นอื่น`}</h4>
+                <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {similar.map(p => <li key={p.id}><Card p={p} placed={placed} onOpen={openProduct} /></li>)}
+                </ul>
+              </section>
+            ) : null}
           </article>
         ) : (
           <section className="p-3 sm:p-6">
@@ -184,6 +220,13 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
                 <button className="min-h-11 rounded-full border-2 border-ink/15 bg-white px-4 text-sm" onClick={() => finish(null, true)}>เอาออก</button>
               </div>
             ) : null}
+            <div className="mb-3 flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#24315e] to-[#3f5aa8] p-4 text-white">
+              <div className="flex-1">
+                <p className="font-display text-lg leading-tight">ของแต่ง{ROOM_BY_ID[spot.room].name} ส่งตรงถึง{spot.name}</p>
+                <p className="mt-1 text-sm text-white/80">สินค้าแบรนด์จริง ส่งฟรีทุกชิ้น จ่ายด้วยเงินในเกม</p>
+              </div>
+              <span className="hidden rounded-full bg-[#ffc845] px-3 py-1 text-sm font-semibold text-[#24315e] sm:block">{cats.map(c => CAT_TH[c]).join(' · ')}</span>
+            </div>
             {cats.length > 1 ? (
               <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="หมวดสินค้า">
                 {cats.map(c => (
@@ -218,29 +261,20 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
               </label>
             </div>
             <p className="mt-3 text-sm text-ink/70" role="status">
-              {applied ? <>ผลการค้นหา “{applied}” · </> : null}{CAT_TH[tab]} {list.length} รายการ
+              {applied ? <>ผลการค้นหา “{applied}” · </> : null}{CAT_TH[tab]} {list.length} รายการ{list.length > visible.length ? ` · แสดง ${visible.length}` : ''}
               {applied ? <> · <button className="underline" onClick={clearSearch}>ล้างคำค้น</button></> : null}
             </p>
             {list.length ? (
-              <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {list.map(p => (
-                  <li key={p.id}>
-                    <button className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:ring-[#24315e]" onClick={() => openProduct(p)} data-item={p.id}>
-                      <div className="relative aspect-square w-full p-4" style={{ background: `${p.tone}1a` }}>
-                        <ProductArt p={p} />
-                        {p.kind ? <span className="absolute left-2 top-2 rounded-full bg-[#24315e] px-2 py-0.5 text-xs font-semibold text-white">{KIND_SHORT[p.kind]}</span> : null}
-                      </div>
-                      <div className="flex flex-1 flex-col p-3">
-                        <span className="text-xs font-bold uppercase tracking-wide text-[#24315e]">{p.brand}</span>
-                        <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>
-                        <span className="mt-1 line-clamp-1 text-xs text-ink/70">{p.specs.join(' · ')}</span>
-                        <span className="mt-auto pt-2 font-semibold text-coral">{baht(p.thb)}</span>
-                        {placed === p.id ? <span className="mt-1 text-xs font-semibold text-[#1f8a6f]">วางอยู่แล้ว</span> : null}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {visible.map(p => <li key={p.id}><Card p={p} placed={placed} onOpen={openProduct} /></li>)}
+                </ul>
+                {list.length > visible.length ? (
+                  <button className="mx-auto mt-4 flex min-h-11 items-center rounded-full bg-white px-6 font-semibold text-[#24315e] ring-1 ring-[#24315e]/30" onClick={more}>
+                    แสดงเพิ่ม ({list.length - visible.length} รายการ)
+                  </button>
+                ) : null}
+              </>
             ) : (
               <p className="mt-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-ink/10">ไม่พบสินค้าที่ตรงกับคำค้นหรือตัวกรอง ลองเปลี่ยนคำค้นหรือเลือก “ทุกแบรนด์”</p>
             )}
@@ -249,6 +283,27 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
         )}
       </div>
     </div>
+  )
+}
+
+function Card({ p, placed, onOpen }: { p: Product; placed: string | null; onOpen: (p: Product) => void }) {
+  return (
+    <button className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-[#24315e] focus-visible:ring-2 focus-visible:ring-[#24315e]" onClick={() => onOpen(p)} data-item={p.id}>
+      <div className="relative aspect-square w-full p-4" style={{ background: `${p.tone}1a` }}>
+        <ProductArt p={p} />
+        {p.kind ? <span className="absolute left-2 top-2 rounded-full bg-[#24315e] px-2 py-0.5 text-xs font-semibold text-white">{KIND_SHORT[p.kind]}</span> : null}
+      </div>
+      <div className="flex flex-1 flex-col p-3">
+        <span className="text-xs font-bold uppercase tracking-wide text-[#24315e]">{p.brand}</span>
+        <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>
+        <span className="mt-1 line-clamp-1 text-xs text-ink/70">{p.specs.join(' · ')}</span>
+        <span className="mt-auto flex items-end justify-between gap-2 pt-2">
+          <span className="font-semibold text-coral">{baht(p.thb)}</span>
+          <span className="text-[11px] text-[#1f8a6f]">ส่งฟรี</span>
+        </span>
+        {placed === p.id ? <span className="mt-1 text-xs font-semibold text-[#1f8a6f]">วางอยู่แล้ว</span> : null}
+      </div>
+    </button>
   )
 }
 

@@ -8,9 +8,12 @@ import { computeStats } from '../src/lib/stats'
 
 describe('shops', () => {
   it('every speaker spot lists all real speakers, 3 kinds, with real brand and model names, in a per-person order', () => {
-    expect(REAL_SPEAKERS).toHaveLength(24)
-    for (const k of ['portable', 'desktop', 'theater']) expect(REAL_SPEAKERS.filter(s => s.kind === k)).toHaveLength(8)
-    expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(24)
+    expect(REAL_SPEAKERS).toHaveLength(48)
+    for (const k of ['portable', 'desktop', 'theater']) expect(REAL_SPEAKERS.filter(s => s.kind === k)).toHaveLength(16)
+    expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(48)
+    // every decor category has at least 10 real products
+    for (const c of Object.keys(CAT_TH)) if (c !== 'speaker') expect(DECOR.filter(d => d.cat === c).length, c).toBeGreaterThanOrEqual(10)
+    expect(new Set(DECOR.map(d => d.id)).size).toBe(DECOR.length)
     const orders = new Set<string>()
     for (let n = 0; n < 50; n++) {
       const shops = buildShops()
@@ -57,11 +60,11 @@ describe('records', () => {
   it('labels, CSV, JSONL and the wide CSV read the game rows', () => {
     const labels = buildGameLabels(state, index)
     // one label per speaker per person, in the round (spot) where its decision happened
-    expect(labels).toHaveLength(24)
+    expect(labels).toHaveLength(48)
     expect(labels.filter(l => l.round === 'o_party').map(l => l.item)).toEqual([party[1]])
     const row = { id: 'r1', created_at: 'now', mbti_type: 'INTJ', quality_ok: true, quality_flags: [], speaker_labels: labels, product_picks: toPicks(state.visits, index), placed: state.placed, spent_thb: 1 }
     const csv = labelRows([row])
-    expect(csv).toHaveLength(24)
+    expect(csv).toHaveLength(48)
     expect(LABEL_COLUMNS).toEqual(expect.arrayContaining(['room', 'position', 'viewed', 'views', 'kept', 'brand', 'checkout']))
     expect(csv.find(c => c.item_id === tv[0])).toMatchObject({ label: 'Yes', like: 1, basis: 'bought', viewed: 1, kept: 1, room: 'living' })
     expect(csv.find(c => c.item_id === tv[2])).toMatchObject({ label: 'No', basis: 'viewed', viewed: 1 })
@@ -83,8 +86,8 @@ describe('records', () => {
     expect(Object.keys(flat).some(k => k === 'pick_l_tv')).toBe(false)
     const s = computeStats([row])
     expect(s.basis.find(b => b.key === 'bought')!.n).toBe(2)
-    expect(s.basis.find(b => b.key === 'listed')!.n).toBe(21)
-    expect(s.coverage.catalog).toBe(24)
+    expect(s.basis.find(b => b.key === 'listed')!.n).toBe(45)
+    expect(s.coverage.catalog).toBe(48)
     expect(s.brands.length).toBeGreaterThan(0)
   })
   it('going to checkout and backing out is its own signal, and search and filters are kept', () => {

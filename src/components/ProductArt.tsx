@@ -25,6 +25,10 @@ function SpeakerDrawing({ shape, c }: { shape: NonNullable<Product['shape']>; c:
       return <><rect x="8" y="16" width="26" height="48" rx="3" fill="#a8743d" {...s} /><rect x="46" y="16" width="26" height="48" rx="3" fill="#a8743d" {...s} /><rect x="11" y="19" width="20" height="42" rx="2" fill={c} {...s} /><rect x="49" y="19" width="20" height="42" rx="2" fill={c} {...s} />{grille(21, 29, 4)}{grille(21, 48, 7.5)}{grille(59, 29, 4)}{grille(59, 48, 7.5)}</>
     case 'bar':
       return <><rect x="4" y="34" width="72" height="16" rx="8" fill={c} {...s} />{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => <circle key={i} cx={12 + i * 5.6} cy={42} r={1.3} fill="#fff" opacity={0.6} />)}<path d="M8 54h64" stroke="#000" opacity={0.12} strokeWidth={3} /></>
+    case 'tower':
+      return <><rect x="12" y="4" width="22" height="72" rx="3" fill={c} {...s} /><rect x="46" y="4" width="22" height="72" rx="3" fill={c} {...s} /><path d="M17 10h12l-3 8h-6z" fill="#c4683f" {...s} /><path d="M51 10h12l-3 8h-6z" fill="#c4683f" {...s} />{grille(23, 34, 6.5)}{grille(23, 56, 6.5)}{grille(57, 34, 6.5)}{grille(57, 56, 6.5)}</>
+    case 'party':
+      return <><rect x="16" y="6" width="48" height="68" rx="8" fill={c} {...s} />{grille(40, 26, 11)}{grille(40, 54, 13)}<path d="M28 6v-2h24v2" fill="none" {...s} /></>
     case 'barsub':
       return <><rect x="2" y="26" width="52" height="12" rx="6" fill={c} {...s} />{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <circle key={i} cx={9 + i * 5.6} cy={32} r={1.2} fill="#fff" opacity={0.6} />)}<rect x="52" y="34" width="24" height="34" rx="5" fill={c} {...s} />{grille(64, 52, 8)}</>
   }

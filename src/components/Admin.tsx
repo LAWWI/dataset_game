@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { RPC, supabase } from '../lib/supabase'
+import { RPC, getSupabase } from '../lib/supabase'
 import { toCsv, download } from '../lib/csv'
 import { extraColumns, flatten, SPEAKER_COLS } from '../lib/flatten'
 import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../lib/labels'
@@ -20,7 +20,7 @@ export function Admin() {
     e?.preventDefault()
     if (DEMO) { setRows(demoRows()); return }
     setBusy(true); setError(null)
-    const { data, error } = await supabase.rpc(RPC.export, { p_key: key })
+    const { data, error } = await (await getSupabase()).rpc(RPC.export, { p_key: key })
     setBusy(false)
     if (error) { setError(error.message.includes('invalid admin key') ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `โหลดข้อมูลไม่สำเร็จ: ${error.message}`); return }
     setRows((data as Row[]) ?? [])

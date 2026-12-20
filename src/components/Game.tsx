@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES } from '../data/products'
-import { BUDGET_THB, ROOMS, ROOM_BY_ID, SPOTS, productIndex, type RoomId, type Shops } from '../game/catalog'
+import { BUDGET_THB, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
 import { LAYOUT, WALK, iso, pct } from '../game/layout'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
@@ -95,7 +95,7 @@ export function Game({ shops, onDone, saving, error }: {
       const up = homeScore(next, index).stars > score.stars
       setPlaced(next)
       setJustPlaced(visit.spot)
-      if (up) { sfx.star(); setToast(`ความน่าอยู่เพิ่มเป็น ${homeScore(next, index).stars} ดาว!`) } else { sfx.buy(); setToast(`วาง${index[result.bought].name}แล้ว`) }
+      if (up) { sfx.star(); setToast(`ความน่าอยู่เพิ่มเป็น ${homeScore(next, index).stars} ดาว!`) } else { sfx.buy(); setToast(`สั่งซื้อสำเร็จ ${index[result.bought].name} ส่งถึง${SPOT_BY_ID[visit.spot].name}แล้ว`) }
     } else if (result.removed) {
       const next = { ...placed }
       delete next[visit.spot]

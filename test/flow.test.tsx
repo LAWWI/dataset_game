@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import App from '../src/App'
 import { BUDGET_THB, DECOR_BY_ID, SPEAKER_SPOTS } from '../src/game/catalog'
-import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
+import { REAL_SPEAKER_BY_ID } from '../src/game/products'
+import { PAGE_SIZE } from '../src/components/Shop'
 import { startAndProfile, visit, finish } from './play'
 
 const calls: { url: string; method: string; body: any }[] = []
@@ -22,7 +23,7 @@ const inserts = () => calls.filter(c => c.method === 'POST' && c.url.includes('/
 
 describe('room game: full play', () => {
   it('consent → 8 items → decorate 3 areas through the shop → age → saved → result', async () => {
-    // the same random draw everywhere, so every speaker spot lists the 24 speakers in one order (L)
+    // the same random draw everywhere, so every speaker spot lists the speakers in one order (L, first page)
     const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.37)
     render(<App />)
     rnd.mockRestore()
@@ -35,7 +36,7 @@ describe('room game: full play', () => {
 
     // living: TV stand — look at 3 speakers, buy the 2nd; shelf — look at 1 speaker, buy a vase instead
     const L = visit({ spot: 'l_tv', view: [0, 1, 2], buy: 1 })
-    expect(L).toHaveLength(REAL_SPEAKERS.length)
+    expect(L).toHaveLength(PAGE_SIZE)
     expect(L.every(id => REAL_SPEAKER_BY_ID[id])).toBe(true)
     expect(visit({ spot: 'l_shelf', view: [0] })).toEqual(L)
     visit({ spot: 'l_shelf', tab: 'vase', buy: 0 })
@@ -70,9 +71,12 @@ describe('room game: full play', () => {
     expect(DECOR_BY_ID[row.placed.l_shelf].cat).toBe('vase')
     expect(Object.keys(row.placed)).toHaveLength(6)
 
-    // labels: one per speaker the person saw, in the spot where its decision happened (bought, else opened, else listed)
+    // labels: one per speaker the person saw on screen (list pages and "similar" rows), in the spot where its
+    // decision happened (bought, else opened, else listed)
     const labels = row.speaker_labels
-    expect(labels).toHaveLength(REAL_SPEAKERS.length)
+    const seen = new Set(row.product_picks.flatMap((p: any) => p.shown).filter((id: string) => REAL_SPEAKER_BY_ID[id]))
+    expect(labels).toHaveLength(seen.size)
+    for (const id of L) expect(seen.has(id)).toBe(true)
     expect(new Set(labels.map((l: any) => l.item)).size).toBe(labels.length)
     const by = (id: string) => labels.find((l: any) => l.item === id)
     expect([by(L[1]).round, by(L[3]).round, by(L[0]).round, by(L[2]).round, by(L[4]).round, by(L[5]).round])
@@ -157,10 +161,13 @@ describe('room game: full play', () => {
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
     const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
     const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)
-    expect(ids()).toHaveLength(24)
-    // kind chips: home theater only
+    expect(ids()).toHaveLength(PAGE_SIZE)
+    screen.getByText(/ลำโพง 48 รายการ/)
+    // kind chips: home theater only, 12 on the first page and the rest after "แสดงเพิ่ม"
     fireEvent.click(shop.querySelector('[data-kind="theater"]')!)
-    expect(ids()).toHaveLength(8)
+    expect(ids()).toHaveLength(PAGE_SIZE)
+    fireEvent.click(screen.getByRole('button', { name: /^แสดงเพิ่ม/ }))
+    expect(ids()).toHaveLength(16)
     expect(ids().every(id => REAL_SPEAKER_BY_ID[id].kind === 'theater')).toBe(true)
     fireEvent.click(shop.querySelector('[data-kind="all"]')!)
     // brand filter and price sort
@@ -173,7 +180,7 @@ describe('room game: full play', () => {
     // search by words
     fireEvent.change(shop.querySelector('[data-search]')!, { target: { value: 'Sonos' } })
     fireEvent.submit(shop.querySelector('form[role="search"]')!)
-    expect(ids()).toEqual(['T-SONOS-BEAM2'])
+    expect(ids().sort()).toEqual(['T-SONOS-ARCULTRA', 'T-SONOS-BEAM2'])
     // open it, go to checkout, back out, leave
     fireEvent.click(shop.querySelector('button[data-item="T-SONOS-BEAM2"]')!)
     expect(shop.querySelector('table')!.textContent).toContain('Beam')
@@ -190,9 +197,9 @@ describe('room game: full play', () => {
     const row = inserts()[inserts().length - 1].body
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
     expect(tvPick.search).toEqual(['Sonos'])
-    expect(tvPick.filters).toEqual(['kind:theater', 'kind:all', 'brand:JBL', 'brand:all', 'sort:asc'])
+    expect(tvPick.filters).toEqual(['kind:theater', 'more', 'kind:all', 'brand:JBL', 'brand:all', 'sort:asc'])
     expect(tvPick.checkouts).toEqual(['T-SONOS-BEAM2'])
-    expect(tvPick.shown).toHaveLength(24)
+    expect(tvPick.shown.length).toBeGreaterThanOrEqual(PAGE_SIZE)
     const sonos = row.speaker_labels.find((l: any) => l.item === 'T-SONOS-BEAM2')
     expect(sonos).toMatchObject({ label: 'No', basis: 'checkout', checkout: true, viewed: true, brand: 'Sonos', speaker_kind: 'theater' })
     cleanup()

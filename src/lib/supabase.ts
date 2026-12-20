@@ -1,5 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { DEMO } from './demo'
 
 const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
@@ -21,9 +20,13 @@ export const supabaseProblem: string | null = DEMO
 
 export const supabaseReady = !DEMO && supabaseProblem === null
 
-export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing', {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
+// The client library loads only when it is first needed (the count on the first screen, or sending), so the
+// game itself starts faster.
+let client: Promise<SupabaseClient> | null = null
+export const getSupabase = (): Promise<SupabaseClient> =>
+  (client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url ?? 'http://localhost', key ?? 'missing', {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })))
 
 // The game's own database (app 3.x). The quiz rows (app 1.x–2.x) stay in the old project's mbti_dataset_responses.
 export const TABLE = 'game_dataset_responses'

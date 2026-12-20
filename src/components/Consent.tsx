@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Shell } from './ui'
 import { PROJECT_LABEL, CONTACT } from '../config'
-import { RPC, supabase, supabaseProblem, supabaseReady } from '../lib/supabase'
+import { RPC, getSupabase, supabaseProblem, supabaseReady } from '../lib/supabase'
 import { DEMO } from '../lib/demo'
 import { ProductIcon } from './ProductIcon'
 
@@ -12,7 +12,7 @@ export function Consent({ onStart }: { onStart: () => void }) {
 
   useEffect(() => {
     if (!supabaseReady) return
-    supabase.rpc(RPC.count).then(({ data }) => { if (typeof data === 'number') setCount(data) })
+    getSupabase().then(sb => sb.rpc(RPC.count)).then(({ data }) => { if (typeof data === 'number') setCount(data) }).catch(() => {})
   }, [])
 
   return (
