@@ -21,14 +21,14 @@ export const PAGE_SIZE = 12
  * filters by speaker kind and brand, sorting, a product page with a spec table, and a checkout step) but has its own
  * name and look. Everything the person does is logged into one Visit, handed back when the store closes.
  */
-export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
+export function Shop({ spot, tabs, placed, index, total, since, onClose }: {
   spot: Spot
   tabs: Shops[string]
   /** What is at this spot now (null if empty). */
   placed: string | null
   index: Record<string, Product>
-  /** Money left before this spot's item is refunded. */
-  left: number
+  /** What the player has bought in the whole home so far (no limit since 3.2.0). */
+  total: number
   /** clock() when the game started, for visit times. */
   since: RefObject<number>
   onClose: (visit: Visit, result: { bought: string | null; removed: boolean }) => void
@@ -130,7 +130,6 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
   }, [])
 
   const current = placed ? index[placed] : undefined
-  const budget = left + (current?.thb ?? 0)
   const room = ROOM_BY_ID[spot.room].name
   const isSpeakerTab = tab === 'speaker'
 
@@ -153,12 +152,12 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-white/85">ส่งไปที่: <b className="text-white">{spot.name}</b> · {room}</span>
-            <span className="rounded-full bg-white/15 px-3 py-1" data-wallet>กระเป๋าเงินในเกม {baht(budget)}</span>
+            <span className="rounded-full bg-white/15 px-3 py-1" data-total>ยอดซื้อรวม {baht(total)}</span>
           </div>
         </header>
 
         {paying && open ? (
-          <Checkout p={open} spot={spot} room={room} budget={budget} current={current}
+          <Checkout p={open} spot={spot} room={room} total={total} current={current}
             onBack={() => setPaying(false)} onConfirm={() => finish(open.id, false)} />
         ) : open ? (
           <article className="p-4 sm:p-6" data-product={open.id}>
@@ -183,13 +182,11 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
                 <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                   <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">ส่งฟรี</b>ถึง{spot.name}</li>
                   <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">ของแท้</b>ชื่อรุ่นจริง</li>
-                  <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">เปลี่ยนได้</b>คืนเงินในเกม</li>
+                  <li className="rounded-xl bg-[#24315e]/5 p-2"><b className="block text-sm">เปลี่ยนได้</b>ทุกเมื่อในเกม</li>
                 </ul>
                 <div className="sticky bottom-0 -mx-4 mt-5 flex flex-col gap-3 border-t border-ink/10 bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:p-0">
                   {placed === open.id ? (
                     <p className="rounded-2xl bg-mint/15 p-3 text-sm">ชิ้นนี้วางอยู่ที่{spot.name}แล้ว</p>
-                  ) : open.thb > budget ? (
-                    <p className="rounded-2xl bg-coral/10 p-3 text-sm" role="status">เงินในกระเป๋าไม่พอสำหรับชิ้นนี้ ({baht(budget)} เหลืออยู่) ลองเอาของที่จุดอื่นออกเพื่อคืนเงิน หรือเลือกชิ้นอื่น</p>
                   ) : (
                     <button className="min-h-12 rounded-full bg-coral px-6 font-semibold text-white shadow-[0_4px_0_#c2452a]" onClick={() => toCheckout(open)}>ซื้อเลย</button>
                   )}
@@ -220,14 +217,14 @@ export function Shop({ spot, tabs, placed, index, left, since, onClose }: {
             {current ? (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10">
                 <div className="size-12 shrink-0 rounded-xl p-1" style={{ background: `${current.tone}22` }}><ProductArt p={current} /></div>
-                <p className="flex-1 text-sm">ตอนนี้วางอยู่: <b>{current.name}</b> · ซื้อชิ้นใหม่จะเปลี่ยนแทนและคืนเงินชิ้นเดิม</p>
+                <p className="flex-1 text-sm">ตอนนี้วางอยู่: <b>{current.name}</b> · ซื้อชิ้นใหม่จะเปลี่ยนแทนชิ้นเดิม</p>
                 <button className="min-h-11 rounded-full border-2 border-ink/15 bg-white px-4 text-sm" onClick={() => finish(null, true)}>เอาออก</button>
               </div>
             ) : null}
             <div className="mb-3 flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#24315e] to-[#3f5aa8] p-4 text-white">
               <div className="flex-1">
                 <p className="font-display text-lg leading-tight">ของแต่ง{ROOM_BY_ID[spot.room].name} ส่งตรงถึง{spot.name}</p>
-                <p className="mt-1 text-sm text-white/80">สินค้าแบรนด์จริง ส่งฟรีทุกชิ้น จ่ายด้วยเงินในเกม</p>
+                <p className="mt-1 text-sm text-white/80">สินค้าแบรนด์จริง ส่งฟรีทุกชิ้น ซื้อได้ไม่จำกัดงบ</p>
               </div>
               <span className="hidden rounded-full bg-[#ffc845] px-3 py-1 text-sm font-semibold text-[#24315e] sm:block">{cats.map(c => CAT_TH[c]).join(' · ')}</span>
             </div>
@@ -311,10 +308,10 @@ function Card({ p, placed, onOpen }: { p: Product; placed: string | null; onOpen
   )
 }
 
-function Checkout({ p, spot, room, budget, current, onBack, onConfirm }: {
-  p: Product; spot: Spot; room: string; budget: number; current?: Product; onBack: () => void; onConfirm: () => void
+function Checkout({ p, spot, room, total, current, onBack, onConfirm }: {
+  p: Product; spot: Spot; room: string; total: number; current?: Product; onBack: () => void; onConfirm: () => void
 }) {
-  const after = budget - p.thb
+  const after = total - (current?.thb ?? 0) + p.thb
   return (
     <section className="p-4 sm:p-6" data-checkout={p.id}>
       <h3 className="font-display text-2xl">ชำระเงิน</h3>
@@ -329,10 +326,10 @@ function Checkout({ p, spot, room, budget, current, onBack, onConfirm }: {
       <dl className="mt-3 divide-y divide-ink/10 rounded-2xl bg-white px-4 text-sm ring-1 ring-ink/10">
         <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">ที่อยู่จัดส่ง</dt><dd className="text-right font-semibold">{spot.name} · {room}</dd></div>
         <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">ค่าส่ง</dt><dd className="font-semibold">ฟรี</dd></div>
-        <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">วิธีชำระ</dt><dd className="font-semibold">กระเป๋าเงินในเกม (ไม่ใช่เงินจริง)</dd></div>
-        {current ? <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">คืนเงินชิ้นเดิม</dt><dd className="text-right">{current.name} +{baht(current.thb)} (รวมในยอดกระเป๋าแล้ว)</dd></div> : null}
+        <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">วิธีชำระ</dt><dd className="font-semibold">ในเกม (ไม่ใช่เงินจริง)</dd></div>
+        {current ? <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">เปลี่ยนแทนชิ้นเดิม</dt><dd className="text-right">{current.name} −{baht(current.thb)}</dd></div> : null}
         <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">ยอดชำระ</dt><dd className="font-display text-xl text-coral">{baht(p.thb)}</dd></div>
-        <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">เงินเหลือหลังซื้อ</dt><dd className="font-semibold">{baht(after)}</dd></div>
+        <div className="flex justify-between gap-3 py-3"><dt className="text-ink/70">ยอดซื้อรวมทั้งบ้านหลังซื้อ</dt><dd className="font-semibold">{baht(after)}</dd></div>
       </dl>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
         <button className="min-h-12 flex-1 rounded-full bg-coral px-6 font-semibold text-white shadow-[0_4px_0_#c2452a]" onClick={onConfirm}>ยืนยันการสั่งซื้อ</button>

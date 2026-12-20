@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import App from '../src/App'
-import { BUDGET_THB, DECOR_BY_ID, SPEAKER_SPOTS } from '../src/game/catalog'
+import { DECOR_BY_ID, SPEAKER_SPOTS } from '../src/game/catalog'
 import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { PAGE_SIZE } from '../src/components/Shop'
-import { startAndProfile, visit, finish } from './play'
+import { start, visit, finish } from './play'
 
 const calls: { url: string; method: string; body: any }[] = []
 let clock = 0
@@ -22,13 +22,13 @@ beforeAll(() => {
 const inserts = () => calls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/game_dataset_responses'))
 
 describe('room game: full play', () => {
-  it('consent → 8 items → decorate 3 areas through the shop → age → saved → result', async () => {
+  it('consent → decorate 3 areas through the shop → age → saved → result', async () => {
     // the same random draw everywhere, so every speaker spot lists the speakers in one order (L, first page)
     const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.37)
     render(<App />)
     rnd.mockRestore()
     expect((screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement).disabled).toBe(true)
-    startAndProfile('INTJ')
+    start()
     expect(inserts()).toHaveLength(0)
 
     // finish is locked until every area has 2 things
@@ -51,16 +51,18 @@ describe('room game: full play', () => {
 
     expect((screen.getByRole('button', { name: 'แต่งเสร็จแล้ว' }) as HTMLButtonElement).disabled).toBe(false)
     finish('23–29')
-    await waitFor(() => screen.getByText('INTJ'))
+    await waitFor(() => screen.getByText('บ้านของคุณ'))
     screen.getByText('ลำโพงในบ้านของคุณ')
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.1.0')
-    expect(row.mbti_type).toBe('INTJ')
-    expect(row.quiz_answers).toHaveLength(8)
+    expect(row.app_version).toBe('3.2.0')
+    // no personality items and no spending limit since 3.2.0
+    expect(row.mbti_type).toBeNull()
+    expect(row.quiz_answers).toEqual([])
+    expect(row.axis_scores).toEqual({})
     expect(row.age_range).toBe('23–29')
-    expect(row.budget_thb).toBe(BUDGET_THB)
+    expect(row.budget_thb).toBeNull()
     expect(row.shop_visits).toBe(9)
     expect(row.product_picks).toHaveLength(9)
     expect(row.product_picks.every((p: any) => p.kind === 'shop')).toBe(true)
@@ -99,8 +101,8 @@ describe('room game: full play', () => {
     expect(row.speakers_viewed).toBe(labels.filter((l: any) => l.viewed).length)
     // the speaker_* columns describe the speaker on the TV stand
     expect(row.speaker_type).toBe(REAL_SPEAKER_BY_ID[L[1]].kind)
-    // money: what is placed, never more than the budget
-    expect(row.spent_thb).toBeLessThanOrEqual(BUDGET_THB)
+    // money: the total of what is left in the home
+    expect(row.spent_thb).toBe(Object.values(row.placed as Record<string, string>).reduce((n, id) => n + (REAL_SPEAKER_BY_ID[id]?.thb ?? DECOR_BY_ID[id].thb), 0))
     expect(row.attention_passed).toBeNull()
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
@@ -119,7 +121,7 @@ describe('room game: full play', () => {
 
   it('the player walks to a spot before its shop opens, and doors lead to the next area', () => {
     render(<App />)
-    startAndProfile('ISFP')
+    start()
     const player = document.querySelector('[data-player]') as HTMLElement
     const before = player.style.left
     fireEvent.click(document.querySelector('[data-spot="l_shelf"]')!)
@@ -137,27 +139,33 @@ describe('room game: full play', () => {
     cleanup()
   })
 
-  it('the shop shows the budget, stops a purchase the budget cannot cover, and "remove" refunds', () => {
+  it('there is no spending limit: the dearest speaker can be bought, the total adds up, and "remove" takes it off', () => {
     render(<App />)
-    startAndProfile('ENFP')
+    start()
+    const total = () => document.querySelector('[data-spent]')!.textContent!
+    expect(total()).toContain('฿0')
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
-    const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
-    expect(shop.querySelector('[data-wallet]')!.textContent).toContain(BUDGET_THB.toLocaleString('th-TH'))
-    const first = shop.querySelector('button[data-item]') as HTMLElement
-    fireEvent.click(first)
+    let shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
+    fireEvent.change(shop.querySelector('[data-sort]')!, { target: { value: 'desc' } })
+    const dear = REAL_SPEAKER_BY_ID[(shop.querySelector('button[data-item]') as HTMLElement).dataset.item!]
+    expect(dear.thb).toBeGreaterThan(40000)
+    fireEvent.click(shop.querySelector('button[data-item]')!)
+    expect(screen.queryByText(/ไม่พอ/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'ซื้อเลย' }))
     screen.getByText('ชำระเงิน')
     fireEvent.click(screen.getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
-    expect(document.querySelector('[data-budget]')!.textContent).not.toContain(BUDGET_THB.toLocaleString('th-TH'))
+    expect(total()).toContain(dear.thb.toLocaleString('th-TH'))
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
+    shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
+    expect(shop.querySelector('[data-total]')!.textContent).toContain(dear.thb.toLocaleString('th-TH'))
     fireEvent.click(screen.getByRole('button', { name: 'เอาออก' }))
-    expect(document.querySelector('[data-budget]')!.textContent).toContain(BUDGET_THB.toLocaleString('th-TH'))
+    expect(total()).toContain('฿0')
     cleanup()
   })
 
   it('the store searches, filters by speaker kind and brand, sorts by price, and logs it; backing out of checkout is kept', async () => {
     render(<App />)
-    startAndProfile('ISTP')
+    start()
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
     const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
     const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)

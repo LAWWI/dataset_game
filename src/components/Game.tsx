@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES } from '../data/products'
-import { BUDGET_THB, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
+import { ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type RoomId, type Shops } from '../game/catalog'
 import { LAYOUT, WALK, iso, pct } from '../game/layout'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
@@ -62,7 +62,7 @@ export function Game({ shops, onDone, saving, error }: {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (!walking) return; const t = setTimeout(() => setWalking(false), 600); return () => clearTimeout(t) }, [walking, me])
 
-  const left = BUDGET_THB - spent(placed, index)
+  const total = spent(placed, index)
   const score = homeScore(placed, index)
   const qs = quests(placed, index)
   const ready = qs.filter(q => q.need).every(q => q.done)
@@ -101,7 +101,7 @@ export function Game({ shops, onDone, saving, error }: {
       delete next[visit.spot]
       setPlaced(next)
       sfx.remove()
-      setToast('เอาออกแล้ว คืนเงินเข้ากระเป๋าแล้ว')
+      setToast('เอาออกแล้ว')
     }
     setOpenSpot(null)
   }
@@ -110,9 +110,8 @@ export function Game({ shops, onDone, saving, error }: {
   if (phase === 'intro') return (
     <div className="min-h-screen bg-plum-dark text-white">
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
-        <p className="text-white/70">ด่านที่ 2 จาก 2</p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl">ยินดีต้อนรับสู่บ้านใหม่!</h1>
-        <p className="mt-3 max-w-lg text-lg text-white/85">คุณได้กุญแจบ้านพร้อมเงินแต่งบ้าน {baht(BUDGET_THB)} มีห้องนั่งเล่น ห้องนอน และลานนอกบ้านให้ตกแต่งตามใจ</p>
+        <p className="mt-3 max-w-lg text-lg text-white/85">คุณได้กุญแจบ้านแล้ว มีห้องนั่งเล่น ห้องนอน และลานนอกบ้านให้ตกแต่งตามใจ ซื้อได้ไม่จำกัด เกมจะรวมยอดที่ใช้ไปให้</p>
         <div className="mt-6 h-40 w-28"><AvatarFigure shirt={look.shirt} hair={look.hair} /></div>
         <p className="mt-4 font-semibold">เลือกตัวละครของคุณ</p>
         <div className="mt-3 flex gap-3" role="radiogroup" aria-label="ตัวละคร">
@@ -122,7 +121,7 @@ export function Game({ shops, onDone, saving, error }: {
           ))}
         </div>
         <ol className="mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-3">
-          {[['✨', 'แตะจุดที่เรืองแสงในห้อง', 'ตัวละครจะเดินไปแล้วเปิดร้านของจุดนั้น'], ['🛍️', 'เลือกดูของแล้วซื้อมาวาง', 'เงินลดตามราคา ซื้อใหม่ที่เดิมจะคืนเงินชิ้นเก่า'], ['🚪', 'เดินผ่านประตูไปห้องอื่น', `แต่งให้ครบห้องละ ${MIN_PER_ROOM} ชิ้นแล้วฉลองขึ้นบ้านใหม่`]].map(([e, t, d]) => (
+          {[['✨', 'แตะจุดที่เรืองแสงในห้อง', 'ตัวละครจะเดินไปแล้วเปิดร้านของจุดนั้น'], ['🛍️', 'เลือกดูของแล้วซื้อมาวาง', 'ไม่จำกัดงบ ซื้อใหม่ที่เดิมจะเปลี่ยนแทนชิ้นเก่า'], ['🚪', 'เดินผ่านประตูไปห้องอื่น', `แต่งให้ครบห้องละ ${MIN_PER_ROOM} ชิ้นแล้วฉลองขึ้นบ้านใหม่`]].map(([e, t, d]) => (
             <li key={t} className="rounded-2xl bg-white/10 p-4"><span className="text-2xl" aria-hidden="true">{e}</span><p className="mt-1 font-semibold">{t}</p><p className="text-sm text-white/75">{d}</p></li>
           ))}
         </ol>
@@ -138,7 +137,7 @@ export function Game({ shops, onDone, saving, error }: {
         <h1 className="font-display text-4xl sm:text-5xl">ฉลองขึ้นบ้านใหม่!</h1>
         <p className="mt-3"><Stars n={score.stars} size="text-4xl" /></p>
         <p className="mt-1 font-display text-2xl">บ้านระดับ “{score.level}”</p>
-        <p className="mt-2 text-white/80">ใช้เงินไป {baht(BUDGET_THB - left)} จาก {baht(BUDGET_THB)} · ของในบ้าน {Object.keys(placed).length} ชิ้น</p>
+        <p className="mt-2 text-white/80">ยอดซื้อรวม {baht(total)} · ของในบ้าน {Object.keys(placed).length} ชิ้น</p>
         <div className="mt-6 w-full max-w-md rounded-3xl bg-white p-5 text-left text-ink">
           <p>ช่วงอายุของคุณ (ไม่บังคับ ข้ามได้)</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -163,9 +162,9 @@ export function Game({ shops, onDone, saving, error }: {
     <div className="min-h-screen bg-[#1f1440]">
       <header className="sticky top-0 z-30 bg-plum-dark/95 text-white backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2">
-          <div className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 font-semibold" data-budget>
+          <div className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 font-semibold" data-spent>
             <span className="flex size-6 items-center justify-center rounded-full bg-sun text-sm text-ink" aria-hidden="true">฿</span>
-            <span className="sr-only">เงินเหลือ</span>{baht(left)}
+            <span className="sr-only">ยอดซื้อรวม</span>{baht(total)}
           </div>
           <div className="flex items-center gap-1 text-sm"><span className="hidden sm:inline">ความน่าอยู่</span><Stars n={score.stars} /></div>
           <div className="flex gap-2">
@@ -250,7 +249,7 @@ export function Game({ shops, onDone, saving, error }: {
       </footer>
 
       {toast ? <p className="anim-rise fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90%] rounded-full bg-sun px-5 py-3 text-center font-semibold text-ink shadow-lg" role="status">{toast}</p> : null}
-      {spot ? <Shop spot={spot} tabs={shops[spot.id]} placed={placed[spot.id] ?? null} index={index} left={left} since={since} onClose={closeShop} /> : null}
+      {spot ? <Shop spot={spot} tabs={shops[spot.id]} placed={placed[spot.id] ?? null} index={index} total={total} since={since} onClose={closeShop} /> : null}
     </div>
   )
 }
