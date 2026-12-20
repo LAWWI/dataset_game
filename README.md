@@ -85,17 +85,20 @@ URL กับ publishable key อยู่ใน `.env.example` (ค่าสา
 ทุก Pull Request และทุกครั้งที่ merge เข้า `main` GitHub Actions (`.github/workflows/ci.yml`) จะรันตามลำดับนี้
 1. **Lint and type check** (ESLint + TypeScript) และ **Tests** (ทุกเทสต์ + เทสต์โหมดเดโม ตาราง "Test results" ในหน้ารัน) รันพร้อมกัน
 2. **Build** สร้างเว็บและเดโม ทำต่อเมื่อขั้นที่ 1 ผ่านทั้งคู่
-3. **Deploy** ทำต่อเมื่อ build ผ่าน: PR → ขึ้นเว็บตัวอย่าง (environment `preview`), merge เข้า main → ขึ้นเว็บจริง (environment `production`)
+3. **Deploy**: repo นี้ขึ้นเว็บผ่าน **การเชื่อม Git ของ Vercel** (ไม่ต้องใช้ secret) Vercel จะ build เองทุกครั้งที่ merge เข้า main (เว็บจริง) และทุก PR (เว็บตัวอย่าง)
+   ขั้น Deploy ใน workflow จะข้ามตัวเองและผ่าน เมื่อไม่มี secret ของ Vercel
 
-ถ้าขั้นไหนแดง ขั้นถัดไปจะไม่รัน จึงไม่มีโค้ดที่เทสต์ไม่ผ่านขึ้นเว็บ
-`vercel.json` ปิดการ deploy อัตโนมัติของ Vercel เองไว้ เว็บจะขึ้นผ่าน workflow นี้ทางเดียว
+ruleset ของ main บังคับให้ PR ผ่าน Lint, Tests และ Build ก่อน merge จึงไม่มีโค้ดที่เทสต์ไม่ผ่านขึ้นเว็บจริง
+(ถ้าอยากกลับไปให้ workflow deploy เองแทน: ใส่ secret 3 ตัวตามข้อ 1–3 ด้านล่าง และใส่ `"git": { "deploymentEnabled": false }` ใน `vercel.json`)
 Dependabot (`.github/dependabot.yml`) จะเปิด PR อัปเดตแพ็กเกจและ action ทุกสัปดาห์ และต้องผ่าน CI เหมือนกัน
 `.github/workflows/dependabot-auto-merge.yml` สั่ง auto-merge ให้เฉพาะ PR ของ Dependabot ที่เป็นอัปเดตย่อย (minor, patch)
 GitHub จะ merge ให้ก็ต่อเมื่อเช็กที่บังคับในข้อ 5–6 ด้านล่างผ่านครบแล้วเท่านั้น อัปเดตเวอร์ชันใหญ่ (major) และ PR ที่คนเปิดยังต้อง merge เอง
 การ merge แบบอัตโนมัติไม่สั่ง deploy เว็บจริงรอบใหม่ (GitHub ไม่รัน workflow ต่อจาก token ของ Actions) เว็บจริงจะอัปเดตตอน merge ครั้งถัดไปที่คนกดเอง
 
 ### ตั้งค่า CI/CD ครั้งแรก (ทำครั้งเดียว)
-0. สร้างโปรเจกต์ Vercel ใหม่สำหรับ repo นี้ (เช่น `dataset-game`): Vercel → Add New → Project → Import `LAWWI/dataset_game` (ไม่ต้องกด Deploy ก็ได้ เพราะ `vercel.json` ปิด auto-deploy ไว้ เว็บจะขึ้นผ่าน workflow) โปรเจกต์ `data-set-web` เดิมปล่อยไว้ตามเดิม
+0. สร้างโปรเจกต์ Vercel ใหม่สำหรับ repo นี้ (เช่น `dataset-game`): Vercel → Add New → Project → Import `LAWWI/dataset_game`
+   ใส่ Environment Variables 2 ตัวตามข้อ 4 ก่อนกด Deploy แค่นี้ก็ขึ้นเว็บได้แล้ว ข้อ 1–3 (secret) ไม่ต้องทำถ้าใช้การเชื่อม Git ของ Vercel
+   โปรเจกต์ `data-set-web` เดิมปล่อยไว้ตามเดิม
 1. สร้าง token: Vercel → รูปโปรไฟล์ → Account Settings → Tokens → Create Token (ตั้งชื่อเช่น `github-actions`, scope เลือกทีมของโปรเจกต์) → คัดลอกเก็บไว้
 2. หา ID 2 ตัว
    - วิธีที่ 1: บนเครื่องรัน `npx vercel link` ในโฟลเดอร์โปรเจกต์ แล้วเปิด `.vercel/project.json` จะมี `orgId` และ `projectId` (โฟลเดอร์ `.vercel` ถูก ignore ไว้แล้ว ไม่ต้อง commit)

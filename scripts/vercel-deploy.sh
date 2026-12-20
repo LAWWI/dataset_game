@@ -17,6 +17,11 @@ for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
   [ "$clean" != "$raw" ] && echo "::warning::$name had spaces or line breaks around it; they were removed for this run. Re-save the secret without them."
   export "$name=$clean"
 done
+if [ "$missing" = " VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID" ]; then
+  # none set: the Vercel project deploys by itself through its Git connection (vercel.json), so there is nothing to do here
+  echo "::notice title=Deploy skipped::No Vercel secrets set; Vercel's Git connection deploys this commit instead."
+  exit 0
+fi
 if [ -n "$missing" ]; then
   echo "::error title=Missing secrets::Add these repository secrets to deploy:$missing (README → CI/CD setup)"
   exit 1

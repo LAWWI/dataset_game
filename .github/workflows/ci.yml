@@ -2,8 +2,9 @@
 #   CI: lint + type check and tests run side by side, then the build. Any failure stops the pipeline.
 #   CD: only after every CI job passes, the same pipeline deploys to Vercel with the Vercel CLI:
 #       pull request → Preview environment, push to main → Production environment.
-# Vercel's own Git auto-deploy is turned off in vercel.json, so nothing is deployed unless the tests pass.
-# Needs three repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (see README).
+# Two ways to deploy, pick one: (a) Vercel's Git connection (no secrets; Vercel builds every push to main and every PR),
+# or (b) the deploy jobs below, which need three repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+# With no secrets set, the deploy jobs skip themselves and pass. Use (b) only with Git deploys turned off in vercel.json.
 name: CI/CD
 
 on:
