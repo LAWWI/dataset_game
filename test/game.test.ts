@@ -203,3 +203,18 @@ describe('personality profile and recommendations', () => {
     expect(similarity(portable[0], portable[0])).toBeGreaterThan(similarity(portable[0], SHOP_SPEAKERS.find(s => s.kind === 'theater')!.id))
   })
 })
+
+describe('product details', () => {
+  it('every speaker the shop sells has more detail rows and what it suits, with no "spec summary" placeholder', async () => {
+    const { SPEAKER_DETAILS } = await import('../src/game/speaker-details')
+    const { speakerProduct } = await import('../src/game/catalog')
+    for (const s of SHOP_SPEAKERS) {
+      expect(SPEAKER_DETAILS[s.id], s.id).toBeTruthy()
+      const t = speakerProduct(s).table
+      expect(t.length, s.id).toBeGreaterThanOrEqual(9)
+      expect(t.some(([k]) => k === 'เหมาะกับ')).toBe(true)
+      expect(t.some(([, v]) => v.startsWith('สเปกย่อ'))).toBe(false)
+      expect(new Set(t.map(([k]) => k)).size, s.id).toBe(t.length)
+    }
+  })
+})

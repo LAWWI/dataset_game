@@ -4,6 +4,7 @@
 // Every speaker a person sees can become a Like (bought) / Not Like (looked at, not bought) example.
 import { DECOR_COLORS, MORE_DECOR_ROWS } from './catalog-more'
 import { photoOf } from './photos'
+import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
 export const GAME_CATALOG = 'real-v3'
@@ -79,8 +80,18 @@ export const speakerProduct = (s: RealSpeaker): Product => ({
   id: s.id, cat: 'speaker', brand: s.brand, name: `${s.brand} ${s.model}`, thb: s.thb, icon: KIND_ICON[s.kind], tone: s.color, isSpeaker: true,
   kind: s.kind, shape: s.shape, img: photoOf(s.id) ?? s.img, blurb: s.blurb,
   specs: [KIND_TH[s.kind], SOUND_TH[s.sound], s.specs[0][1]],
-  table: [['ประเภท', KIND_TH[s.kind]], ['แบรนด์', s.brand], ['รุ่น', s.model], ['สี', s.colorName], ['เสียง', SOUND_TH[s.sound]], ['สไตล์', STYLE_TH[s.style]], ...s.specs],
+  table: speakerTable(s),
 })
+
+/** The spec table on the product page: main facts, then the details (3.6.0), then what it suits. */
+function speakerTable(s: RealSpeaker): [string, string][] {
+  const details = SPEAKER_DETAILS[s.id] ?? []
+  const has = new Set(details.map(([k]) => k))
+  // the short rows' "spec summary" note and any fact the details repeat are left out
+  const own = s.specs.filter(([k, v]) => !v.startsWith('สเปกย่อ') && !has.has(k))
+  return [['ประเภท', KIND_TH[s.kind]], ['แบรนด์', s.brand], ['รุ่น', s.model], ['สี', s.colorName], ['เสียง', SOUND_TH[s.sound]], ['สไตล์', STYLE_TH[s.style]],
+    ...own, ...details, ...(has.has('เหมาะกับ') ? [] : [['เหมาะกับ', suitsKind(s.kind)] as [string, string]])]
+}
 
 const D = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product =>
   ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false, img: photoOf(`d_${id}`),

@@ -99,7 +99,7 @@ JBL|Pulse 5|portable|9990|rgb|balanced|waterproof|medium|black|ดำ ไฟ RGB
 JBL|Xtreme|portable|7990|rugged|bass|battery|large|black|ดำ|tube|ลำโพงสะพายรุ่นแรกของซีรีส์ Xtreme
 JBL|Go 2|portable|990|minimal|balanced|waterproof|compact|navy|กรมท่า|mini|ลำโพงจิ๋วสี่เหลี่ยม ราคาประหยัด
 JBL|Clip 2|portable|1490|rugged|balanced|waterproof|compact|blue|น้ำเงิน|mini|ลำโพงกลมมีตะขอเกี่ยว พกง่าย
-JBL|PartyBox 710|portable|24990|rgb|bass|battery|large|black|ดำ ไฟ RGB|party|ลำโพงปาร์ตี้ตัวสูงมีไฟ เสียงดังมาก
+JBL|PartyBox 710|portable|24990|rgb|bass|wired|large|black|ดำ ไฟ RGB|party|ลำโพงปาร์ตี้ตัวสูงมีไฟ เสียงดังมาก
 JBL|PartyBox On-The-Go|portable|12990|rgb|bass|battery|large|black|ดำ ไฟ RGB|party|ลำโพงปาร์ตี้หิ้วได้ แถมไมค์ไร้สาย
 JBL|Grip|portable|3990|rugged|bass|waterproof|compact|black|ดำ|tube|ลำโพงทรงกระบอกจับถนัดมือ กันน้ำ
 Ultimate Ears|Boom 2|portable|4490|rugged|surround|waterproof|compact|black|ดำ|tube|ลำโพงเสียงรอบทิศรุ่นที่สอง กันน้ำ
