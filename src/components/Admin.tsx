@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { RPC, getSupabase } from '../lib/supabase'
 import { toCsv, download } from '../lib/csv'
 import { flatten, SPEAKER_COLS } from '../lib/flatten'
-import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../lib/labels'
+import { labelRows, toTallRecJson, cleanRows, LABEL_COLUMNS } from '../lib/labels'
 import { Button, Shell } from './ui'
 import { Analytics } from './Analytics'
 import { DEMO, demoRows, demoClear } from '../lib/demo'
@@ -55,11 +55,11 @@ export function Admin() {
   ))
   const exportPicks = () => download(`game_dataset_shop_visits_${stamp}.csv`, picksCsv())
   const labelsCsv = () => toCsv(labelRows(rows ?? []), LABEL_COLUMNS)
-  const tuneJsonl = () => toJsonl(rows ?? [])
+  const tuneJson = () => toTallRecJson(rows ?? [])
   const exportLabels = () => download(`game_speaker_like_labels_${stamp}.csv`, labelsCsv())
-  const exportJsonl = () => download(`game_speaker_tallrec_${stamp}.jsonl`, tuneJsonl(), 'application/jsonl')
-  const cleanJsonl = () => toJsonl(cleanRows(rows ?? []))
-  const exportClean = () => download(`game_speaker_tallrec_clean_${stamp}.jsonl`, cleanJsonl(), 'application/jsonl')
+  const exportJson = () => download(`game_speaker_tallrec_${stamp}.json`, tuneJson(), 'application/json')
+  const cleanJson = () => toTallRecJson(cleanRows(rows ?? []))
+  const exportClean = () => download(`game_speaker_tallrec_clean_${stamp}.json`, cleanJson(), 'application/json')
   const nClean = labelRows(cleanRows(rows ?? []))
   const nOk = (rows ?? []).filter(r => r.quality_ok === true).length
   const nLabels = labelRows(rows ?? [])
@@ -95,11 +95,11 @@ export function Admin() {
       <Analytics rows={rows} />
 
       <h2 className="mt-8 font-display text-xl">ข้อมูลสำหรับ fine-tune: Like / History</h2>
-      <p className="mt-1 text-sm text-ink/70">ลำโพงที่ซื้อมาแต่งบ้าน = Like · ลำโพงที่เปิดดูแต่ไม่ซื้อ = History · ลำโพงที่เห็นแค่ในรายการ = No · ในไฟล์ JSONL ใช้ Like เป็น Yes. และ History เป็น No. ส่วนที่เห็นแค่ในรายการไม่ใส่ · ตอนนี้มี Like {count(nLabels, 'Yes')} / History {count(nLabels, 'History')} / No {count(nLabels, 'No')} แถว</p>
+      <p className="mt-1 text-sm text-ink/70">ลำโพงที่ซื้อมาแต่งบ้าน = Like · ลำโพงที่เปิดดูแต่ไม่ซื้อ = History · ลำโพงที่เห็นแค่ในรายการ = No · ในไฟล์ JSON ใช้ Like เป็น Yes และ History เป็น No ส่วนที่เห็นแค่ในรายการไม่ใส่ · ตอนนี้มี Like {count(nLabels, 'Yes')} / History {count(nLabels, 'History')} / No {count(nLabels, 'No')} แถว</p>
       <p className="mt-1 text-sm text-ink/70">ผ่านเกณฑ์คุณภาพ {nOk} จาก {rows.length} คำตอบ (ไม่เล่นเร็วผิดปกติ ซื้ออย่างน้อย 1 ชิ้น) · ชุดคุณภาพดีมี Like {count(nClean, 'Yes')} / History {count(nClean, 'History')} / No {count(nClean, 'No')} แถว</p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <Button onClick={exportClean} disabled={!nClean.length}>JSONL ชุดคุณภาพดี (กรองแล้ว)</Button>
-        <Button variant="ghost" onClick={exportJsonl} disabled={!nLabels.length}>JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)</Button>
+        <Button onClick={exportClean} disabled={!nClean.length}>JSON ชุดคุณภาพดี (กรองแล้ว)</Button>
+        <Button variant="ghost" onClick={exportJson} disabled={!nLabels.length}>JSON แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)</Button>
         <Button variant="ghost" onClick={exportLabels} disabled={!nLabels.length}>CSV Like/History (1 แถวต่อลำโพง)</Button>
       </div>
       {DEMO ? (
@@ -108,8 +108,8 @@ export function Admin() {
           <div className="mt-3 flex flex-wrap gap-3">
             <Button variant="ghost" onClick={() => copy('wide', wideCsv())} disabled={!rows.length}>คัดลอก CSV (1 แถวต่อคน)</Button>
             <Button variant="ghost" onClick={() => copy('picks', picksCsv())} disabled={!rows.length}>คัดลอก CSV การเปิดร้าน</Button>
-            <Button variant="ghost" onClick={() => copy('clean', cleanJsonl())} disabled={!rows.length}>คัดลอก JSONL ชุดคุณภาพดี</Button>
-            <Button variant="ghost" onClick={() => copy('jsonl', tuneJsonl())} disabled={!rows.length}>คัดลอก JSONL ทั้งหมด</Button>
+            <Button variant="ghost" onClick={() => copy('clean', cleanJson())} disabled={!rows.length}>คัดลอก JSON ชุดคุณภาพดี</Button>
+            <Button variant="ghost" onClick={() => copy('json', tuneJson())} disabled={!rows.length}>คัดลอก JSON ทั้งหมด</Button>
             <Button variant="ghost" onClick={() => copy('labels', labelsCsv())} disabled={!rows.length}>คัดลอก CSV Like/History</Button>
             <Button variant="ghost" onClick={() => { demoClear(); setRows([]) }} disabled={!rows.length}>ล้างข้อมูลเดโม</Button>
             <a className="min-h-11 content-center px-2 underline" href="#">กลับไปเล่นเกม</a>

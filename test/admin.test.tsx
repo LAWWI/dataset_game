@@ -27,15 +27,15 @@ it('admin page loads game rows with the key and builds every export with like / 
   expect(document.body.textContent).not.toMatch(/MBTI|บุคลิก/)
   fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV (1 แถวต่อคน)' }))
   fireEvent.click(screen.getByRole('button', { name: 'CSV การเปิดร้าน (1 แถวต่อครั้ง)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'JSONL แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'JSON แบบ TALLRec ทั้งหมด (มีธงคุณภาพ)' }))
   fireEvent.click(screen.getByRole('button', { name: 'CSV Like/History (1 แถวต่อลำโพง)' }))
-  fireEvent.click(screen.getByRole('button', { name: 'JSONL ชุดคุณภาพดี (กรองแล้ว)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'JSON ชุดคุณภาพดี (กรองแล้ว)' }))
   const csv = async (i: number) => (await blobs[i].text()).replace('\uFEFF', '').split('\r\n')
-  const jsonl = async (i: number) => (await blobs[i].text()).trim().split('\n').map(l => JSON.parse(l))
-  const wide = await csv(0), visits = await csv(1), jl = await jsonl(2), lab = await csv(3), clean = await jsonl(4)
+  const jsonArr = async (i: number) => JSON.parse(await blobs[i].text()) as any[]
+  const wide = await csv(0), visits = await csv(1), tall = await jsonArr(2), lab = await csv(3), clean = await jsonArr(4)
 
   expect(wide).toHaveLength(3)
-  expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb'); expect(wide[0]).toContain('uses_portable'); expect(wide[0]).toContain('own_theater')
+  expect(wide[0]).toContain('placed_l_tv'); expect(wide[0]).toContain('speakers_history'); expect(wide[0]).toContain('spent_thb'); expect(wide[0]).toContain('uses_compact'); expect(wide[0]).toContain('own_theater'); expect(wide[0]).toContain('own_pa')
   expect(wide[0]).not.toMatch(/budget|attention|pct_E|item_h1/); expect(wide[0]).toContain('mbti_type'); expect(wide[0]).toContain('rec_random_no')
   expect(visits[0].split(',')).toEqual(['response_id', 'created_at', 'spot', 'room', 'bought', 'bought_is_speaker', 'bought_brand', 'bought_position', 'shown', 'ms', 'tabs', 'views', 'checkouts', 'removed', 't_sec', 'quality_flags', 'quality_ok'])
   expect(visits).toHaveLength(2 + 1 + 1)
@@ -45,28 +45,30 @@ it('admin page loads game rows with the key and builds every export with like / 
   const vals = lab.slice(1).map(l => l.split(',')[col])
   expect(vals.filter(v => v === 'Yes')).toHaveLength(2)
   expect(vals.filter(v => v === 'History')).toHaveLength(3)
-  // JSONL: bought = Yes., opened and not bought (History) = No., only listed = left out
-  expect(jl).toHaveLength(2 + 3)
-  expect(jl.every(j => (j.output === 'Yes.') === (j.meta.basis === 'bought'))).toBe(true)
-  expect(jl.filter(j => j.output === 'No.').every(j => j.meta.basis === 'viewed' || j.meta.basis === 'checkout')).toBe(true)
-  expect(jl.filter(j => j.output === 'Yes.')).toHaveLength(2)
+  // JSON: bought = Yes, opened and not bought (History) = No, only listed = left out
+  expect(tall).toHaveLength(2 + 3)
+  expect(tall.every(j => (j.output === 'Yes') === (j.meta.basis === 'bought'))).toBe(true)
+  expect(tall.filter(j => j.output === 'No').every(j => j.meta.basis === 'viewed' || j.meta.basis === 'checkout')).toBe(true)
+  expect(tall.filter(j => j.output === 'Yes')).toHaveLength(2)
   expect(clean).toHaveLength(4)
   expect(clean.every(j => j.meta.quality_ok === true)).toBe(true)
-  // no answer leak: every line of one spot has the same history, and never the target itself
+  // no answer leak: every row of one spot has the same context block, and never the target itself
   const groups = new Map<string, Set<string>>()
-  for (const j of jl) {
+  for (const j of tall) {
     const key = `${j.meta.response_id}|${j.meta.round}`
-    const history = j.input.split('\n').slice(0, 2).join('\n')
+    const [ctx, target] = j.input.split('\n\nTarget Product: ')
     if (!groups.has(key)) groups.set(key, new Set())
-    groups.get(key)!.add(history)
-    expect(history).not.toContain(j.input.split('target speaker ')[1].replace('?', ''))
+    groups.get(key)!.add(ctx)
+    expect(ctx).not.toContain(`- ${target} (`)
   }
   for (const h of groups.values()) expect(h.size).toBe(1)
   const party = clean.find(j => j.meta.round === 'o_party')
-  expect(party.output).toBe('Yes.')
-  expect(party.input).toContain(`User Preference: "${index[tvList[1]].name}`)
-  expect(party.input).toContain(`"${index[tvList[0]].name}`)
-  expect(party.input).toContain(`User Unpreference: "`)
+  expect(party.output).toBe('Yes')
+  const cleanName = (id: string) => index[id].name.replace(/\s*\([^)]*[\u0E00-\u0E7F][^)]*\)\s*/g, '').trim()
+  expect(party.input).toContain(`- ${cleanName(tvList[1])} (Score: `)
+  expect(party.input).toContain(`- ${cleanName(tvList[0])} (Score: `)
+  expect(party.input).toContain('Type: ')
+  expect(party.input).toContain(`\n\nTarget Product: ${cleanName(party.meta.item_id)}`)
   expect(REAL_SPEAKERS.length).toBeGreaterThanOrEqual(150)
   cleanup()
   location.hash = ''

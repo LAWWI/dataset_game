@@ -30,7 +30,7 @@ describe('room game: full play', () => {
     expect((screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement).disabled).toBe(true)
     // the purpose and privacy statement is on the first page, word for word
     screen.getByText('คำชี้แจงวัตถุประสงค์'); screen.getByText('ขอบเขตข้อมูล และความเป็นส่วนตัว')
-    screen.getByText('ผู้สำรวจยืนยันว่าจะเก็บผลการสำรวจนี้เป็นความลับ และไม่นำไปเผยแพร่ทางสื่อใด ๆ')
+    screen.getByText(/ผู้สำรวจยืนยันว่าจะเก็บผลการสำรวจนี้เป็นความลับ และไม่นำไปเผยแพร่ทางสื่อใด ๆ/)
     start()
     expect(inserts()).toHaveLength(0)
 
@@ -56,14 +56,16 @@ describe('room game: full play', () => {
     finish('23–29')
     await waitFor(() => screen.getByText('บ้านของคุณ'))
     screen.getByText('ลำโพงในบ้านของคุณ')
+    expect(document.querySelector('[data-home-mbti]')).toBeTruthy()
+    expect(document.querySelector('[data-mbti-type]')?.textContent).toMatch(/^[EI][SN][TF][JP]$/)
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
     expect(row.app_version).toBe('3.6.0')
-    // the 3 questions before the game: one answer per speaker kind A, B, C
-    expect(row.type_uses.portable).toMatchObject({ uses: ['music', 'party'], own: 'have' })
-    expect(row.type_uses.desktop).toMatchObject({ uses: ['work'], own: 'want' })
-    expect(row.type_uses.theater).toMatchObject({ uses: ['movie'], own: 'no' })
+    // the 3 questions before the game: one answer per TALLRec speaker type A (compact), B (theater), C (pa)
+    expect(row.type_uses.compact).toMatchObject({ uses: ['music', 'party'], own: 'have' })
+    expect(row.type_uses.theater).toMatchObject({ uses: ['work'], own: 'want' })
+    expect(row.type_uses.pa).toMatchObject({ uses: ['movie'], own: 'no' })
     expect(row.catalog_version).toBe('real-v3')
     // personality profile: 12 answers, 3 per dichotomy, and a 4-letter type
     expect(row.quiz_answers).toHaveLength(12)

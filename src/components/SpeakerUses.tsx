@@ -4,7 +4,7 @@ import { NO_USE, OWN, USES, USE_KINDS, type KindUse, type TypeUses } from '../ga
 import { photoOf } from '../game/photos'
 import { REAL_SPEAKER_BY_ID } from '../game/products'
 
-/** Three short questions before the game: what would you use speaker kind A, B and C for, and do you have one. */
+/** Three short questions before the game: what would you use TALLRec speaker types A, B and C for, and do you have one. */
 export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void }) {
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<TypeUses>({})
@@ -45,7 +45,7 @@ export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void })
       </div>
 
       <fieldset className="mt-6">
-        <legend className="font-semibold">คุณจะเอาลำโพงแบบ {k.letter} ไปใช้ทำอะไร (เลือกได้หลายข้อ)</legend>
+        <legend className="font-semibold">คุณจะเอาลำโพงแบบ {k.letter} ({k.title}) ไปใช้ทำอะไร (เลือกได้หลายข้อ)</legend>
         <div className="mt-3 flex flex-wrap gap-2">
           {[...USES, NO_USE].map(([code, th]) => (
             <button key={code} type="button" data-use={code} aria-pressed={uses.includes(code)} onClick={() => toggle(code)}
@@ -55,7 +55,7 @@ export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void })
       </fieldset>
 
       <fieldset className="mt-6">
-        <legend className="font-semibold">คุณมีลำโพงแบบ {k.letter} ไหม</legend>
+        <legend className="font-semibold">คุณมีลำโพงแบบ {k.letter} ({k.title}) ไหม</legend>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup">
           {OWN.map(([code, th]) => (
             <button key={code} type="button" role="radio" data-own={code} aria-checked={own === code} onClick={() => setOwn(code)}
