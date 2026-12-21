@@ -30,7 +30,7 @@ describe('room game: full play', () => {
     expect((screen.getByRole('button', { name: 'เริ่มเล่น' }) as HTMLButtonElement).disabled).toBe(true)
     // the purpose and privacy statement is on the first page, word for word
     screen.getByText('คำชี้แจงวัตถุประสงค์'); screen.getByText('ขอบเขตข้อมูล และความเป็นส่วนตัว')
-    screen.getByText('ผู้สำรวจยืนยันว่าจะเก็บผลการสำรวจนี้เป็นความลับ และไม่นำไปเผยแพร่ทางสื่อใด ๆ')
+    screen.getByText(/ผู้สำรวจยืนยันว่าจะเก็บผลการสำรวจนี้เป็นความลับ และไม่นำไปเผยแพร่ทางสื่อใด ๆ/)
     start()
     expect(inserts()).toHaveLength(0)
 
@@ -56,6 +56,8 @@ describe('room game: full play', () => {
     finish('23–29')
     await waitFor(() => screen.getByText('บ้านของคุณ'))
     screen.getByText('ลำโพงในบ้านของคุณ')
+    expect(document.querySelector('[data-home-mbti]')).toBeTruthy()
+    expect(document.querySelector('[data-mbti-type]')?.textContent).toMatch(/^[EI][SN][TF][JP]$/)
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body

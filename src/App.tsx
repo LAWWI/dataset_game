@@ -28,8 +28,8 @@ export default function App() {
   const startedAt = useRef(0)
   const [rid] = useState(respondentId)
   const [shops, setShops] = useState(buildShops)
-  const typeUses = useRef<TypeUses>({})
-  const quiz = useRef<QuizAnswer[]>([])
+  const [typeUses, setTypeUses] = useState<TypeUses>({})
+  const [quiz, setQuiz] = useState<QuizAnswer[]>([])
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function App() {
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
     const labels = fitLabels(buildGameLabels(state, index))
-    const { type, scores } = scoreQuiz(quiz.current)
+    const { type, scores } = scoreQuiz(quiz)
     const fav = mainSpeaker(state, labels)
     const duration_sec = Math.round((performance.now() - startedAt.current) / 1000)
     const row = {
@@ -54,12 +54,12 @@ export default function App() {
       // short personality profile (12 items, back in 3.6.0)
       mbti_type: type,
       axis_scores: scores,
-      quiz_answers: quiz.current,
+      quiz_answers: quiz,
       product_picks: fitPicks(toPicks(state.visits, index)),
       placed: state.placed,
       speaker_labels: labels,
       // what the person would use speaker kinds A, B and C for, asked before the game
-      type_uses: typeUses.current,
+      type_uses: typeUses,
       // answers to the recommendation cards during the game
       rec_feedback: state.recs ?? [],
       speaker_type: fav?.type ?? null,
@@ -100,9 +100,9 @@ export default function App() {
     startedAt.current = performance.now()
     setStage('profile')
   }} />
-  if (stage === 'profile') return <Profile onDone={a => { quiz.current = a; setStage('uses') }} />
-  if (stage === 'uses') return <SpeakerUses onDone={a => { typeUses.current = a; setStage('game') }} />
+  if (stage === 'profile') return <Profile onDone={a => { setQuiz(a); setStage('uses') }} />
+  if (stage === 'uses') return <SpeakerUses onDone={a => { setTypeUses(a); setStage('game') }} />
   if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
-  return <Result state={game} index={index} respondent={rid}
-    onRestart={() => { setShops(buildShops()); typeUses.current = {}; quiz.current = []; setGame(null); setStage('consent') }} />
+  return <Result state={game} index={index} respondent={rid} quiz={quiz} typeUses={typeUses}
+    onRestart={() => { setShops(buildShops()); setTypeUses({}); setQuiz([]); setGame(null); setStage('consent') }} />
 }

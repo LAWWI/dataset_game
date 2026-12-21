@@ -220,3 +220,35 @@ describe('product details', () => {
     }
   })
 })
+
+describe('home MBTI result', () => {
+  it('blends 60% quiz, 20% items/uses, and 20% home layout with all 16 personas defined and bounded scores', async () => {
+    const { computeHomeMbti, HOME_PERSONAS } = await import('../src/game/home-mbti')
+    const { MBTI_ITEMS, leanOf } = await import('../src/game/mbti')
+    expect(Object.keys(HOME_PERSONAS)).toHaveLength(16)
+    const shops = buildShops(), index = productIndex(shops)
+    // Neutral quiz (all 3s -> 50% each axis) lets gameplay decide the type cleanly
+    const neutral = MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: 3, left: i.left.pole, lean: leanOf(i.left.pole, i.right.pole, 3), ms: 1000 }))
+    const partyState: GameState = {
+      placed: { o_party: 'P-JBL-PARTYBOX710', o_patio: 'P-BOSE-S1PROPLUS', o_garden: DECOR.find(d => d.cat === 'chair')!.id },
+      visits: [visitOf({ spot: 'o_party', bought: 'P-JBL-PARTYBOX710', removed: 'P-JBL-FLIP4' })],
+    }
+    const r = computeHomeMbti(neutral, { pa: { uses: ['party', 'karaoke', 'outdoor'], own: 'have', ms: 1000 } }, partyState, index)
+    expect(r.type).toMatch(/^[EI][SN][TF][JP]$/)
+    expect(r.type[0]).toBe('E')
+    expect(r.type[3]).toBe('P')
+    expect(r.scores.E + r.scores.I).toBe(100)
+    expect(r.scores.S + r.scores.N).toBe(100)
+    expect(r.scores.T + r.scores.F).toBe(100)
+    expect(r.scores.J + r.scores.P).toBe(100)
+    for (const v of Object.values(r.scores)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100) }
+    expect(r.reasons.length).toBeGreaterThan(0)
+    // Strong quiz (all 1s toward E/S/T/J) stays anchored by the 60% weight
+    const estjQuiz = MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: 'ESTJ'.includes(i.left.pole) ? 1 : 5, left: i.left.pole, lean: '-' as const, ms: 1000 }))
+    const anchored = computeHomeMbti(estjQuiz, {}, { placed: {}, visits: [] }, index)
+    expect(anchored.quizType).toBe('ESTJ')
+    expect(anchored.type).toBe('ESTJ')
+    expect(anchored.shifted).toBe(false)
+    expect(anchored.scores.E).toBe(80) // 0.6 * 100 + 0.2 * 50 + 0.2 * 50
+  })
+})
