@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v5'
+export const GAME_CATALOG = 'real-v6'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -119,6 +119,13 @@ const PHOTO_DECOR: Product[] = [
   R('plant_schefflera', 'plant', NO_BRAND, "หนวดปลาหมึก 'Gold Capella' กระถางเซรามิก", 450, 'plant', '#4f7a3a', 'ไม้ใบในกระถางเซรามิกลายใบไม้', 'ดูแลง่าย', 'ชอบแสงรำไร'),
   R('plant_silver_monstera', 'plant', NO_BRAND, 'มอนสเตอร่าซิลเวอร์ (Monstera siltepecana) ต้นเล็ก', 350, 'plant', '#9cb39a', 'มอนสเตอร่าใบเงินต้นเล็กในกระถางดินเผา', 'ต้นเล็ก', 'ชอบความชื้น'),
   R('plant_haworthia', 'plant', NO_BRAND, 'ฮาโวร์เทีย ในแก้วทรงมาร์ตินี', 250, 'plant', '#2fbf9b', 'ไม้อวบน้ำตัวเล็กในแก้วขาสูง', 'แทบไม่ต้องรดน้ำ'),
+  R('plant_peperomia_flamingo', 'plant', NO_BRAND, 'เปเปอโรเมีย ในกระถางดินเผารูปนกฟลามิงโก', 350, 'plant', '#c4683f', 'ไม้ใบตัวเล็กสีเขียวแดง ในกระถางรูปนก', 'ปลูกในร่ม', 'ชอบแสงรำไร'),
+  R('plant_aloe_vera', 'plant', NO_BRAND, 'ว่านหางจระเข้ ในกระถาง', 150, 'plant', '#2fbf9b', 'ไม้อวบน้ำใบหนา ดูแลง่าย', 'แทบไม่ต้องรดน้ำ', 'ชอบแดด'),
+  R('plant_sansevieria', 'plant', NO_BRAND, 'ลิ้นมังกร ในกระถางสีแดง', 290, 'plant', '#6fa35a', 'ไม้ใบตั้งตรงขอบเหลือง ทนทานมาก', 'ทนแสงน้อย', 'รดน้ำน้อย'),
+  R('plant_pothos_variegated', 'plant', NO_BRAND, 'พลูด่าง ในกระถางโลหะ', 250, 'plant', '#2fbf9b', 'ไม้เลื้อยใบเขียวลายขาว วางบนโต๊ะได้', 'ปลูกในร่ม', 'โตเร็ว'),
+  R('plant_spider_plant', 'plant', NO_BRAND, 'เศรษฐีเรือนใน ในกระถาง', 190, 'plant', '#6fa35a', 'ไม้ใบเรียวลายเขียวขาว ห้อยระย้าสวย', 'ทนแสงน้อย', 'ดูแลง่าย'),
+  R('plant_fiddle_leaf', 'plant', NO_BRAND, 'ไทรใบสัก ต้นสูง', 1290, 'plant', '#2c7a4b', 'ไม้ใบใหญ่ทรงไวโอลิน วางมุมห้อง', 'ชอบแสงสว่าง ไม่โดนแดดจัด', 'ต้นสูง'),
+  R('plant_peace_lily', 'plant', NO_BRAND, 'เดหลี ในกระถาง', 390, 'plant', '#2c7a4b', 'ไม้ใบเขียวเข้ม มีดอกสีขาว', 'ทนแสงน้อย', 'มีดอกสีขาว'),
   R('vase_carnival', 'vase', NO_BRAND, 'แจกันแก้วคาร์นิวัล ปากหยัก', 1200, 'vase', '#c4683f', 'แจกันแก้วสีรุ้งเหลือบ ปากระบายแบบวินเทจ', 'แก้วเหลือบสี', 'ของวินเทจ'),
   R('vase_green_vintage', 'vase', NO_BRAND, 'แจกันแก้วสีเขียวลายหินอ่อน (ไม่รวมผลไม้แก้ว)', 890, 'vase', '#6fa35a', 'แจกันแก้วเป่าสีเขียวทรงคอดสองชั้น', 'แก้วเป่า', 'ของวินเทจ'),
   R('vase_hay_juice', 'vase', 'HAY', 'Juice แจกันแก้วลายทาง', 2900, 'vase', '#2c9ad6', 'แจกันแก้วลายทางสีสด ออกแบบโดย Kristine Five Melvær', 'มีสีเหลืองและฟ้า', 'งานดีไซน์'),
@@ -130,6 +137,9 @@ const PHOTO_DECOR: Product[] = [
   R('clock_seiko_travel', 'clock', 'Seiko', 'นาฬิกาปลุกพับได้ มีไฟส่องหน้าปัด', 1290, 'clock', '#b9bfc6', 'นาฬิกาปลุกเข็มตัวเรือนโลหะ พับเก็บได้', 'ปุ่ม Snooze/Light', 'พกเดินทางได้'),
   R('clock_casio_dqd851j', 'clock', 'Casio', 'DQD-851J นาฬิกาดิจิทัล บอกอุณหภูมิ/ความชื้น', 1990, 'clock', '#2c5aa0', 'นาฬิกาดิจิทัลจอใหญ่ ตั้งโต๊ะหรือแขวนผนังได้', 'วัดอุณหภูมิและความชื้น', 'มีไฟ LED และนาฬิกาปลุก'),
   R('clock_vitra_ceramic', 'clock', 'Vitra', 'Ceramic Clock Model 1 นาฬิกาตั้งโต๊ะ', 9900, 'clock', '#e8eef5', 'นาฬิกาเซรามิกทรงกลมบนฐาน ดีไซน์ยุคกลางศตวรรษ', 'ตัวเรือนเซรามิก', 'งานดีไซน์'),
+  R('clock_junghans_maxbill', 'clock', 'Junghans', 'max bill นาฬิกาแขวนห้องครัว มีตัวจับเวลา', 7900, 'clock', '#e8eef5', 'นาฬิกาแขวนผนังดีไซน์ Max Bill มีปุ่มจับเวลาด้านล่าง', 'แขวนผนัง', 'งานดีไซน์เยอรมัน'),
+  R('clock_valmet_pendulum', 'clock', 'Valmet', 'นาฬิกาแขวนผนังแบบลูกตุ้ม ตัวเรือนไม้', 3900, 'clock', '#8a5a2b', 'นาฬิกาแขวนตัวเรือนไม้ มีลูกตุ้มแกว่ง', 'แขวนผนัง', 'ของวินเทจ'),
+  R('clock_cutlery', 'clock', NO_BRAND, 'นาฬิกาแขวนผนังรูปช้อนส้อม', 590, 'clock', '#3a3a44', 'นาฬิกาแขวนห้องครัว มีช้อนส้อมโลหะรอบหน้าปัด', 'แขวนผนัง'),
   R('lights_led_rope', 'lights', NO_BRAND, 'ไฟเส้น LED แบบสายยาง สีฟ้า', 290, 'bulb', '#2c5aa0', 'ไฟเส้นในท่อใส ดัดไปตามขอบระเบียงได้', 'ดัดโค้งได้'),
   R('lights_hue_filament', 'lights', 'Philips Hue', 'หลอดไส้ฟิลาเมนต์ทรงกลม (Globe)', 1290, 'bulb', '#ffc845', 'หลอดไฟอัจฉริยะไส้เกลียวแบบวินเทจ', 'สั่งผ่านแอป', 'แสงวอร์ม'),
   R('lights_fairy_warm', 'lights', NO_BRAND, 'ไฟประดับ LED วอร์มไวท์ พันต้นไม้', 350, 'bulb', '#ffc845', 'ไฟดวงเล็กแสงอุ่น พันกิ่งไม้หรือรั้วได้', 'ใช้นอกบ้านได้'),

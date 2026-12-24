@@ -39,7 +39,7 @@ describe('real product photos', () => {
   it('the Wikimedia Commons photos belong to real speakers, come from Commons with an open licence, and reach the shop', () => {
     const open = ['CC0', 'Public domain', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY 3.0', 'CC BY-SA 3.0', 'CC BY 2.0', 'CC BY-SA 2.0']
     const entries = Object.entries(COMMONS_PHOTOS)
-    expect(entries.length).toBeGreaterThanOrEqual(87)
+    expect(entries.length).toBeGreaterThanOrEqual(131)
     const shop = buildShops().l_tv.speaker!
     for (const [id, c] of entries) {
       expect(REAL_SPEAKERS.some(s => s.id === id), id).toBe(true)

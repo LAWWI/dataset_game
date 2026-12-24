@@ -1,6 +1,6 @@
 // Edit these before you share the site.
 export const CONSENT_VERSION = 'v7-2026-12-20'
-export const APP_VERSION = '3.8.0'
+export const APP_VERSION = '3.9.0'
 export const PROJECT_LABEL = 'โครงงานภาควิชาวิศวกรรมคอมพิวเตอร์'
 // Put a contact (e.g. a team email or LINE OA) here so people can ask to delete their answers. Leave '' to hide.
 export const CONTACT = ''

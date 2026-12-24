@@ -39,4 +39,15 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_chair_adirondack_cedar': p('9/95', 'Modern_Adirondack_Chair.jpg', 'GoldPace', 'CC BY-SA 4.0'),
   'd_chair_hanging_stripe': p('c/ce', 'Hanging_chair.jpg', 'Carlos Galisteo', 'CC BY-SA 4.0'),
   'd_chair_cast_iron': p('b/b9', 'Cast_iron_garden_chair_at_Boreham%2C_Essex%2C_England.jpg', 'Acabashi', 'CC BY-SA 4.0'),
+  // Added 2026-12-24 (catalog real-v6, app 3.9.0): 7 potted plants and 3 wall clocks, each photo checked by eye.
+  'd_plant_peperomia_flamingo': p('b/b7', 'Peperomia_Caperata_Cultivar_Plant_Flamingo_Pot_Aug25_A7CR_07079.jpg', 'Timothy A. Gonsalves', 'CC BY-SA 4.0'),
+  'd_plant_aloe_vera': p('0/07', 'Aloe_vera_plant_in_flower_pot.jpg', 'Praneethpjv', 'CC BY-SA 4.0'),
+  'd_plant_sansevieria': p('b/bc', 'Sansevieria_in_pot.jpg', 'Mokkie', 'Public domain'),
+  'd_plant_pothos_variegated': p('6/63', 'Variegated_Epipremnum_aureum_%28pothos%29_indoor_potted_plant.jpg', 'Gkm563', 'CC0'),
+  'd_plant_spider_plant': p('9/99', 'Chlorophytum_comosum_in_a_pot.jpg', 'Nithyashree Balasupramaniyan', 'CC0'),
+  'd_plant_fiddle_leaf': p('d/dc', 'Ficus_lyrata_indoor_house_second_floor_-_July_2026.jpg', 'Ranch9613', 'CC0'),
+  'd_plant_peace_lily': p('1/16', 'Starr-080117-2216-Spathiphyllum_sp-flowering_habit-Home_Depot_Nursery_Kahului-Maui_%2824275815623%29.jpg', 'Forest and Kim Starr', 'CC BY 3.0'),
+  'd_clock_junghans_maxbill': p('9/9c', 'Junghans-max-bill.jpg', 'Christos Vittoratos', 'CC BY-SA 3.0'),
+  'd_clock_valmet_pendulum': p('e/e8', 'Valmet_wall_clock.jpg', 'Kompak', 'CC BY-SA 3.0'),
+  'd_clock_cutlery': p('a/a2', 'Kitchen_clock.IMG_20200501_184244.jpg', 'Ave Maria Mõistlik', 'CC BY-SA 4.0'),
 }

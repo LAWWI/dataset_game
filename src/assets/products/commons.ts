@@ -1,6 +1,6 @@
 // Real product photos from Wikimedia Commons, shown straight from Wikimedia (not copied into this repo).
 // Only exact-model photos with an open licence; each keeps its author, licence and file page for the credit line.
-// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). 30 more added 2026-12-24 (real-v5): 87 in all. Models not listed here have no exact-model photo on Commons and keep their drawing.
+// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). 30 more added 2026-12-24 (real-v5) and 44 more (real-v6): 131 in all. Models not listed here have no exact-model photo on Commons and keep their drawing.
 import type { PhotoCredit } from './credits'
 
 export interface RemotePhoto extends PhotoCredit { src: string }
@@ -101,4 +101,49 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'T-BOSE-LIFESTYLE11': p('8/88', 'Bose_Lifestyle_11.jpg', 'UKPhoenix79', 'CC BY 3.0'),
   'T-YAMAHA-YSP2200': p('3/31', 'Yamaha_YSP-2200--G_Digital_Sound_Projector.jpg', 'Yamaha Corporation (derivative work: Clusternote)', 'CC BY-SA 3.0', 500),
   'T-KLIPSCH-AW525': p('7/78', 'Klipsch_AW-525_Outdoor_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  // Added 2026-12-24 (catalog real-v6, app 3.9.0): 44 more models, each photo opened and checked by eye.
+  'P-JBL-CHARGE3': p('c/ce', 'JBL_CHARGE3_%E3%81%A8%E3%81%84%E3%81%86_Portable_Bluetooth_Speaker_%E3%80%81%E7%96%B2%E3%82%8C%E3%81%AA%E3%81%84%E9%9F%B3%E3%81%A7%E3%81%99%E3%81%AD%E3%80%82%E8%BB%8A%E8%BC%89%E3%81%99%E3%82%8B%E3%82%88%EF%BC%81_%2828494681635%29.jpg', 'Masahiko OHKUBO', 'CC BY 2.0'),
+  'P-JBL-GO': p('a/ac', 'JBL_GO_1st_generation.jpg', 'Apiiroja', 'CC BY-SA 4.0'),
+  'P-CREATIVE-MUVO20': p('b/bd', 'Creative_MUVO_20_Black.jpg', 'Dinopkk', 'CC BY-SA 3.0'),
+  'P-ANKERSOUNDCORE-ICONMINI': p('a/ad', 'Anker_Soundcore_Icon_Mini_-_1.jpg', 'KKPCW', 'CC BY-SA 4.0'),
+  'P-ANKERSOUNDCORE-SELECT4GO': p('e/ec', 'Anker_Soundcore_Select_4_Go.jpg', 'Kyu3a', 'CC BY-SA 4.0'),
+  'P-HP-ROARWIRELESSSPEAKER': p('6/63', 'HP_Roar_Wireless_Speaker.jpg', 'Kskhh', 'CC BY-SA 4.0'),
+  'P-IONAUDIO-BLOCKROCKER': p('f/f9', 'ION_Block_Rocker_Bluetooth_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-IONAUDIO-PATHFINDERGO': p('4/4a', 'ION_Audio_Pathfinder_Go_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-JAWBONE-JAMBOX': p('3/34', 'JAMBOX.JPG', 'Chwoody4', 'Public domain'),
+  'P-CREATIVE-SOUNDBLASTERFREE': p('5/54', 'Sound_Blaster_FRee_Black.jpg', 'Dinopkk', 'CC BY-SA 3.0'),
+  'P-GENIUS-SP906BT': p('6/63', 'Genius-SP-906BT.jpg', 'Raul464', 'CC BY-SA 4.0'),
+  'P-TEAC-FREESTYLERJUNIORPBT500B': p('5/58', 'Teac_Freestyler_Junior_PBT500B_boombox_1666554.jpg', 'Agnali', 'CC0'),
+  'P-KLEINTOOLS-WIRELESSJOBSITESPEAKER': p('f/fd', 'Wireless_Jobsite_Speaker_Klein_Tools.jpg', 'Klein Tools', 'CC BY-SA 4.0'),
+  'P-ELECOM-LBTSPPCPSL': p('d/d3', 'ELECOM_LBT-SPPCPSL_01.JPG', 'Kansai explorer', 'CC BY-SA 4.0'),
+  'P-PHILIPS-BT6000A': p('9/90', 'Philips_BT6000A-12-8369.jpg', 'Raimond Spekking', 'CC BY-SA 4.0'),
+  'P-VOONI-SPLASHSPEAKERHR686': p('3/39', 'Vooni_Splash_Speaker_HR686-2182.jpg', 'Raimond Spekking', 'CC BY-SA 4.0'),
+  'P-CALVINKLEIN-CKONESPEAKER': p('a/a6', 'Calvin_Klein_-_Ck_One_Speaker-5858.jpg', 'Raimond Spekking', 'CC BY-SA 4.0'),
+  'P-QFX-R40': p('2/2e', 'QFX_R-40_Portable_Bluetooth_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-SYITREN-N100': p('f/f5', 'Syitren_N100_Mini_Retro_Bluetooth_Speaker_%2852532762626%29.jpg', 'Wutthichai Charoenburi', 'CC BY 2.0'),
+  'P-URBANISTA-SYDNEY': p('a/ad', 'Urbanista_Sydney.jpg', 'Qurren', 'CC BY-SA 4.0'),
+  'D-APPLE-IPODHIFI': p('b/b0', 'IPod_Hi-Fi.jpg', 'Teófilo Ruiz Suárez', 'CC BY-SA 2.0'),
+  'D-BOSE-COMPUTERMUSICMONITOR': p('c/cf', 'Bose_Computer_MusicMonitor.jpg', 'Ben Stassen', 'CC BY 2.0'),
+  'D-ADAMAUDIO-A5': p('f/f1', 'ADAM_A5_active_monitor_IBC_2008.jpg', 'CLI', 'CC BY-SA 4.0'),
+  'D-YAMAHA-MSP7STUDIO': p('1/10', 'Yamaha_MSP7_Studio_Monitor.jpg', 'ligia diniz', 'CC BY 2.0'),
+  'D-CREATIVE-GIGAWORKST40SERIESII': p('a/a9', 'CREATIVE_GIGAWORKS_T40_ii.jpg', 'Minseong Kim', 'CC BY-SA 4.0'),
+  'D-CREATIVE-T4WIRELESS': p('6/6f', 'Creative_T4_Wireless_2.1_Speakers.jpg', 'Dinopkk', 'CC BY-SA 3.0'),
+  'D-BOSE-MEDIAMATE': p('7/7b', 'Bose_MediaMate_computer_speakers.jpg', 'Davidbspalding', 'CC BY-SA 3.0'),
+  'D-SCANDYNA-MINIPOD': p('1/1f', 'Scandyna_Minipod.jpg', 'mdornseif', 'CC BY-SA 2.0', 500),
+  'D-CANTON-PLUSXL': p('a/a9', 'Canton_Plus_XL_Lautsprecher_00.jpg', 'Banffy', 'CC BY-SA 4.0', 500),
+  'D-BOSTONACOUSTICS-MICRO90X': p('c/c0', 'Boston_Micro_90x_%289268380833%29.jpg', 'Jacques', 'CC BY 2.0'),
+  'D-PARADIGM-MONITOR3V3': p('7/74', 'Paradigm_Monitor_3_v.3_-_front_%288531152502%29.jpg', 'Jacques', 'CC BY 2.0'),
+  'D-TECHNICS-SBC700': p('4/44', 'Technics_SB-C700_loudspeakers_at_the_little_audio_company_%2839979372774%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'D-MONITORAUDIO-STUDIO': p('7/7a', 'Monitor_Audio_Studio_loudspeakers_%2840294827810%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'D-VK-KAPSULA': p('f/fb', '%D0%9A%D0%B0%D0%BF%D1%81%D1%83%D0%BB%D0%B0.jpg', 'CynicalBear', 'CC BY-SA 4.0'),
+  'D-NAVER-CLOVAWAVE': p('0/02', '%EB%84%A4%EC%9D%B4%EB%B2%84_AI_%EC%8A%A4%ED%94%BC%EC%BB%A4_%EC%9B%A8%EC%9D%B4%EB%B8%8C.jpg', 'Cassiday', 'CC BY 4.0'),
+  'D-YANDEX-STATIONMIDI': p('c/c0', 'Yandex_station_midi.jpg', 'Alothav', 'CC0'),
+  'D-BOSE-ROOMMATE': p('6/68', 'Bose_Roommate_-_Rainbow_Badge.jpg', 'ThisDoesNotComp', 'CC BY-SA 4.0'),
+  'T-BOSTONACOUSTICS-CR57': p('9/9b', 'Boston_CR57_-_Front_%289347822877%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-INFINITY-REFERENCE20': p('b/b0', 'Infinity_Reference_20_-_Front_%289350494542%29.jpg', 'Jacques', 'CC BY 2.0'),
+  'T-TECHNICS-SB2310': p('a/ab', 'Technics_SB_2310_%288584082463%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-PARADIGM-MONITOR9V3': p('f/f2', 'Paradigm_Monitor_9_v.3_-_front_%288531148808%29.jpg', 'Jacques', 'CC BY 2.0'),
+  'T-TECHNICS-SB7': p('c/cc', 'Technics_SB-7_%288188406507%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-SVS-PRIMESATELLITE51': p('1/1f', 'SVS_Prime_sub_sat_speaker_package_%2842920852301%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'T-SONY-SSGZR5D': p('d/d9', 'Sony_SS_GZR5D_Speaker_System_%282011%29.jpg', 'Gpkp', 'CC BY-SA 4.0'),
 }

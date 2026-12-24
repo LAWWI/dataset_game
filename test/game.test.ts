@@ -14,7 +14,7 @@ describe('shops', () => {
     expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(REAL_SPEAKERS.length)
     expect(REAL_SPEAKERS.every(s => s.color && s.brand && s.model && s.thb > 0)).toBe(true)
     // the shop sells only models with a real photo (catalog real-v3), still all 3 kinds
-    expect(SHOP_SPEAKERS.length).toBeGreaterThanOrEqual(87)
+    expect(SHOP_SPEAKERS.length).toBeGreaterThanOrEqual(131)
     expect(SHOP_SPEAKERS.every(s => photoOf(s.id))).toBe(true)
     for (const k of ['portable', 'desktop', 'theater']) expect(SHOP_SPEAKERS.filter(s => s.kind === k).length, k).toBeGreaterThanOrEqual(8)
     // every decor category has at least 10 real products
@@ -122,9 +122,12 @@ describe('records', () => {
     const { fitLabels, LABELS_LIMIT } = await import('../src/game/record')
     const st: GameState = { placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv, views: [{ item: tv[3], ms: 5000, t: 1 }], checkouts: [tv[5]], bought: tv[9] })] }
     const one = buildGameLabels(st, index)
-    // the shop now lists fewer speakers, so make an oversized list from copies of the listed-only labels
+    // a visit that pages through four pages of the shop (48 cards) fits whole; with 131 speakers (3.9.0) a visit that
+    // pages through every card can pass the limit, and then only listed-only (No) labels are dropped
+    const fourPages = buildGameLabels({ placed: {}, visits: [visitOf({ spot: 'l_tv', shown: tv.slice(0, 48), views: [{ item: tv[3], ms: 5000, t: 1 }], checkouts: [tv[5]], bought: tv[9] })] }, index)
+    expect(fitLabels(fourPages)).toEqual(fourPages)
+    // make an oversized list from copies of the listed-only labels
     const all = [...one, ...Array.from({ length: 6 }, (_, n) => one.filter(l => l.basis === 'listed').map(l => ({ ...l, item: `${l.item}-${n}` }))).flat()]
-    expect(fitLabels(one)).toEqual(one)
     const fit = fitLabels(all)
     expect(new TextEncoder().encode(JSON.stringify(fit)).length).toBeLessThanOrEqual(LABELS_LIMIT)
     for (const id of [tv[3], tv[5], tv[9]]) expect(fit.some(l => l.item === id)).toBe(true)
