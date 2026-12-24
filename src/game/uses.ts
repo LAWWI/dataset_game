@@ -1,11 +1,11 @@
-// Before the game (app 3.5.0): for each of the 3 speaker kinds (A portable, B desktop, C home theater), what the
-// person would use it for and whether they have one. Stored in type_uses; one entry per kind.
-import type { SpeakerKind } from './products'
+// Before the game: for each of the 3 TALLRec speaker categories (A compact/portable/desktop, B home theater, C PA/party),
+// what the person would use it for and whether they have one. Stored in type_uses (unconstrained jsonb); one entry per kind.
+export type UseKind = 'compact' | 'theater' | 'pa'
 
-export const USE_KINDS: { kind: SpeakerKind; letter: 'A' | 'B' | 'C'; title: string; blurb: string; examples: string[] }[] = [
-  { kind: 'portable', letter: 'A', title: 'ลำโพงพกพา', blurb: 'ลำโพงบลูทูธมีแบตในตัว หยิบไปได้ทุกที่ เช่น JBL Flip, Bose SoundLink', examples: ['P-JBL-FLIP4', 'P-BOSE-SOUNDLINKFLEX'] },
-  { kind: 'desktop', letter: 'B', title: 'ลำโพงตั้งโต๊ะ', blurb: 'ลำโพงวางประจำที่บนโต๊ะหรือชั้น รวมลำโพงคอมและลำโพงอัจฉริยะ เช่น Sonos One, KEF LSX, Echo Dot', examples: ['D-SONOS-ONE', 'D-KEF-LSX'] },
-  { kind: 'theater', letter: 'C', title: 'ลำโพงโฮมเธียเตอร์', blurb: 'ชุดลำโพงใหญ่สำหรับทีวี เช่น ซาวด์บาร์ ชุด 5.1 และลำโพงตั้งพื้น', examples: ['T-SAMSUNG-HWJ250', 'T-LOGITECH-Z5500DIGITAL'] },
+export const USE_KINDS: { kind: UseKind; letter: 'A' | 'B' | 'C'; title: string; blurb: string; examples: string[] }[] = [
+  { kind: 'compact', letter: 'A', title: 'ลำโพงพกพา / ตั้งโต๊ะ', blurb: 'ลำโพงขนาดเล็กและส่วนตัว ทั้งพกพา ลำโพงคอม และลำโพงอัจฉริยะ เช่น JBL Flip 4, Sonos One', examples: ['P-JBL-FLIP4', 'D-SONOS-ONE'] },
+  { kind: 'theater', letter: 'B', title: 'ลำโพงโฮมเธียเตอร์', blurb: 'ชุดลำโพงใหญ่สำหรับทีวี เช่น ซาวด์บาร์ ชุด 5.1 และลำโพงตั้งพื้น เช่น Samsung HW-J250, Logitech Z-5500', examples: ['T-SAMSUNG-HWJ250', 'T-LOGITECH-Z5500DIGITAL'] },
+  { kind: 'pa', letter: 'C', title: 'ลำโพง PA / ปาร์ตี้', blurb: 'ลำโพงกำลังขับสูงสำหรับงานปาร์ตี้ งานกลางแจ้ง หรือต่อไมค์/เครื่องดนตรี เช่น JBL PartyBox 710, Bose S1 Pro+', examples: ['P-JBL-PARTYBOX710', 'P-BOSE-S1PROPLUS'] },
 ]
 
 export const USES: [code: string, th: string][] = [
@@ -32,4 +32,4 @@ export const OWN: [code: 'have' | 'want' | 'no', th: string][] = [
 export const OWN_TH: Record<string, string> = Object.fromEntries(OWN)
 
 export interface KindUse { uses: string[]; own: 'have' | 'want' | 'no'; ms: number }
-export type TypeUses = Partial<Record<SpeakerKind, KindUse>>
+export type TypeUses = Partial<Record<UseKind, KindUse>>

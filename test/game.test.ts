@@ -3,7 +3,7 @@ import { buildShops, productIndex, DECOR, SPOTS, SPEAKER_SPOTS, CAT_TH, SHOP_SPE
 import { photoOf } from '../src/game/photos'
 import { REAL_SPEAKERS, REAL_SPEAKER_BY_ID } from '../src/game/products'
 import { buildGameLabels, toPicks, fitPicks, assessGame, PICKS_LIMIT, type GameState, type Visit } from '../src/game/record'
-import { labelRows, toJsonl, cleanRows, LABEL_COLUMNS } from '../src/lib/labels'
+import { labelRows, toTallRecJson, cleanRows, LABEL_COLUMNS } from '../src/lib/labels'
 import { flatten } from '../src/lib/flatten'
 import { computeStats } from '../src/lib/stats'
 
@@ -77,22 +77,24 @@ describe('records', () => {
     expect(csv.find(c => c.item_id === tv[3])).toMatchObject({ label: 'No', like: 0, history: 0, basis: 'listed', viewed: 0 })
     for (const c of csv) expect(c.brand).toBe(REAL_SPEAKER_BY_ID[c.item_id as string].brand)
     expect(csv.find(c => c.item_id === party[1])).toMatchObject({ label: 'Yes', basis: 'bought', room: 'outdoor', position: 2 })
-    // fine-tuning file: bought = Yes., opened and not bought (History) = No., speakers only listed are left out
-    const lines = toJsonl(cleanRows([row])).trim().split('\n').map(x => JSON.parse(x))
-    expect(lines).toHaveLength(3)
-    expect(lines.filter(j => j.output === 'Yes.').map(j => j.meta.item_id).sort()).toEqual([tv[0], party[1]].sort())
-    expect(lines.find(j => j.meta.item_id === tv[2])).toMatchObject({ output: 'No.', meta: { basis: 'viewed' } })
-    expect(lines.some(j => j.meta.basis === 'listed')).toBe(false)
-    const t0 = lines.find(j => j.meta.item_id === tv[0])
+    // fine-tuning file: bought = Yes, opened and not bought (History) = No, speakers only listed are left out
+    const items = JSON.parse(toTallRecJson(cleanRows([row]))) as any[]
+    expect(items).toHaveLength(3)
+    expect(items.filter(j => j.output === 'Yes').map(j => j.meta.item_id).sort()).toEqual([tv[0], party[1]].sort())
+    expect(items.find(j => j.meta.item_id === tv[2])).toMatchObject({ output: 'No', meta: { basis: 'viewed' } })
+    expect(items.some(j => j.meta.basis === 'listed')).toBe(false)
+    const cleanName = (id: string) => index[id].name.replace(/\s*\([^)]*[\u0E00-\u0E7F][^)]*\)\s*/g, '').trim()
+    const t0 = items.find(j => j.meta.item_id === tv[0])
     // the TV speaker's own spot (where tv[2] was opened) stays out of its input; the party purchase is in it
-    expect(t0.input).toContain(`User Preference: "${index[party[1]].name}`)
-    expect(t0.input).toContain('User Unpreference: none')
-    expect(t0.input).not.toContain(index[tv[2]].name)
+    expect(t0.input).toContain(`Context items:\n- ${cleanName(party[1])} (Score: 0.90, Type: `)
+    expect(t0.input).toContain(`\n\nTarget Product: ${cleanName(tv[0])}`)
+    expect(t0.input).not.toContain(cleanName(tv[2]))
     expect(t0.input).not.toMatch(/MBTI|personality|History/)
-    // the party purchase gets the TV purchase as preference and the speaker opened at the TV as unpreference
-    const tp = lines.find(j => j.meta.item_id === party[1])
-    expect(tp.input).toContain(`User Preference: "${index[tv[0]].name}`)
-    expect(tp.input).toContain(`User Unpreference: "${index[tv[2]].name}`)
+    // the party purchase gets the TV purchase (0.90) above the speaker opened at the TV (2000ms -> 0.30)
+    const tp = items.find(j => j.meta.item_id === party[1])
+    expect(tp.input).toContain(`- ${cleanName(tv[0])} (Score: 0.90, Type: `)
+    expect(tp.input).toContain(`- ${cleanName(tv[2])} (Score: 0.30, Type: `)
+    expect(tp.input.indexOf(cleanName(tv[0]))).toBeLessThan(tp.input.indexOf(cleanName(tv[2])))
     const flat = flatten(row)
     expect(flat.placed_l_tv).toBe(tv[0])
     expect(flat.speakers_history).toBe(tv[2])
@@ -216,5 +218,37 @@ describe('product details', () => {
       expect(t.some(([, v]) => v.startsWith('สเปกย่อ'))).toBe(false)
       expect(new Set(t.map(([k]) => k)).size, s.id).toBe(t.length)
     }
+  })
+})
+
+describe('home MBTI result', () => {
+  it('blends 60% quiz, 20% items/uses, and 20% home layout with all 16 personas defined and bounded scores', async () => {
+    const { computeHomeMbti, HOME_PERSONAS } = await import('../src/game/home-mbti')
+    const { MBTI_ITEMS, leanOf } = await import('../src/game/mbti')
+    expect(Object.keys(HOME_PERSONAS)).toHaveLength(16)
+    const shops = buildShops(), index = productIndex(shops)
+    // Neutral quiz (all 3s -> 50% each axis) lets gameplay decide the type cleanly
+    const neutral = MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: 3, left: i.left.pole, lean: leanOf(i.left.pole, i.right.pole, 3), ms: 1000 }))
+    const partyState: GameState = {
+      placed: { o_party: 'P-JBL-PARTYBOX710', o_patio: 'P-BOSE-S1PROPLUS', o_garden: DECOR.find(d => d.cat === 'chair')!.id },
+      visits: [visitOf({ spot: 'o_party', bought: 'P-JBL-PARTYBOX710', removed: 'P-JBL-FLIP4' })],
+    }
+    const r = computeHomeMbti(neutral, { pa: { uses: ['party', 'karaoke', 'outdoor'], own: 'have', ms: 1000 } }, partyState, index)
+    expect(r.type).toMatch(/^[EI][SN][TF][JP]$/)
+    expect(r.type[0]).toBe('E')
+    expect(r.type[3]).toBe('P')
+    expect(r.scores.E + r.scores.I).toBe(100)
+    expect(r.scores.S + r.scores.N).toBe(100)
+    expect(r.scores.T + r.scores.F).toBe(100)
+    expect(r.scores.J + r.scores.P).toBe(100)
+    for (const v of Object.values(r.scores)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100) }
+    expect(r.reasons.length).toBeGreaterThan(0)
+    // Strong quiz (all 1s toward E/S/T/J) stays anchored by the 60% weight
+    const estjQuiz = MBTI_ITEMS.map(i => ({ q: i.id, axis: i.axis, value: 'ESTJ'.includes(i.left.pole) ? 1 : 5, left: i.left.pole, lean: '-' as const, ms: 1000 }))
+    const anchored = computeHomeMbti(estjQuiz, {}, { placed: {}, visits: [] }, index)
+    expect(anchored.quizType).toBe('ESTJ')
+    expect(anchored.type).toBe('ESTJ')
+    expect(anchored.shifted).toBe(false)
+    expect(anchored.scores.E).toBe(80) // 0.6 * 100 + 0.2 * 50 + 0.2 * 50
   })
 })
