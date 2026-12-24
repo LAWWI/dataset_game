@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v3'
+export const GAME_CATALOG = 'real-v5'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -31,12 +31,12 @@ export interface Spot {
 export const SPOTS: Spot[] = [
   { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'] },
   { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'] },
-  { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['art', 'clock'] },
+  { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['clock'] },
   { id: 'l_sofa', room: 'living', name: 'โต๊ะข้างโซฟา', cats: ['lamp', 'plant'] },
-  { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['rug', 'vase', 'scent'] },
+  { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['vase', 'scent'] },
   { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'] },
   { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'] },
-  { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['art', 'clock'] },
+  { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['clock'] },
   { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', cats: ['plant', 'scent', 'vase'] },
   { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'] },
   { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'] },
@@ -96,6 +96,49 @@ function speakerTable(s: RealSpeaker): [string, string][] {
 const D = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product =>
   ({ id: `d_${id}`, cat, brand, name: `${brand} ${model}`, thb, icon, tone, specs, blurb, isSpeaker: false, img: photoOf(`d_${id}`),
     table: [['หมวด', CAT_TH[cat]], ['แบรนด์', brand], ['สินค้า', model], ...specs.map((x, i): [string, string] => [i === 0 ? 'จุดเด่น' : 'รายละเอียด', x])] })
+
+/** Brand shown for a real product whose photo shows no maker (app 3.7.0): no made-up brand. */
+export const NO_BRAND = 'ไม่ระบุแบรนด์'
+/** A product with a real Commons photo (app 3.7.0); with NO_BRAND its name is the description alone. */
+const R = (id: string, cat: Category, brand: string, model: string, thb: number, icon: string, tone: string, blurb: string, ...specs: string[]): Product => {
+  const p = D(id, cat, brand, model, thb, icon, tone, blurb, ...specs)
+  return brand === NO_BRAND ? { ...p, name: model, table: p.table.map(([k, v]): [string, string] => [k, k === 'แบรนด์' ? 'ไม่ระบุ (ในรูปไม่มีชื่อผู้ผลิต)' : v]) } : p
+}
+
+/**
+ * Home decor with a real photo (catalog real-v4, app 3.7.0). Each was picked because an open-licence photo of it exists on
+ * Wikimedia Commons (src/assets/products/commons-decor.ts); names say only what the photo shows. Prices are approximate.
+ */
+const PHOTO_DECOR: Product[] = [
+  R('lamp_anglepoise90', 'lamp', 'Anglepoise', 'Model 90 โคมไฟตั้งโต๊ะ สีขาว', 6900, 'lamp', '#e8eef5', 'โคมไฟแขนสปริงทรงคลาสสิกจากอังกฤษ', 'ปรับแขนและหัวโคมได้', 'ฐานตั้งโต๊ะ'),
+  R('lamp_artemide_nessino', 'lamp', 'Artemide', 'Nessino โคมไฟตั้งโต๊ะ สีส้ม', 9900, 'lamp', '#f08a24', 'โคมไฟทรงเห็ดดีไซน์อิตาลีจากยุค 60', 'โคมพลาสติกโปร่งแสง', 'แสงนวลทั่วห้อง'),
+  R('lamp_flos_mayday', 'lamp', 'Flos', 'Mayday โคมไฟอเนกประสงค์', 5900, 'lamp', '#e8eef5', 'โคมไฟมีหูแขวน ยกไปแขวนหรือวางได้ทุกที่', 'แขวนหรือตั้งก็ได้', 'สายไฟยาว'),
+  R('lamp_yeelight_atmosphere', 'lamp', 'Xiaomi Yeelight', 'Atmosphere Lamp โคมไฟบรรยากาศ', 1290, 'bulb', '#ffc845', 'โคมไฟแก้วทรงกระบอก แสงอุ่นแบบเปลวเทียน', 'แสงวอร์ม', 'วางหัวเตียงได้'),
+  R('lamp_bedside_shade', 'lamp', NO_BRAND, 'โคมไฟหัวเตียง โป๊ะผ้า ฐานลูกบอลโครเมียม', 990, 'lamp', '#3a3a44', 'โคมไฟหัวเตียงโป๊ะผ้าสีเข้ม แสงอุ่น', 'โป๊ะผ้า', 'ฐานโลหะ'),
+  R('plant_lucky_bamboo', 'plant', NO_BRAND, 'ไผ่กวนอิมเกลียว ในแจกันแก้ว', 390, 'plant', '#6fa35a', 'ไผ่กวนอิมลำเกลียว ปลูกในน้ำ', 'เลี้ยงในน้ำ', 'ทนร่ม'),
+  R('plant_schefflera', 'plant', NO_BRAND, "หนวดปลาหมึก 'Gold Capella' กระถางเซรามิก", 450, 'plant', '#4f7a3a', 'ไม้ใบในกระถางเซรามิกลายใบไม้', 'ดูแลง่าย', 'ชอบแสงรำไร'),
+  R('plant_silver_monstera', 'plant', NO_BRAND, 'มอนสเตอร่าซิลเวอร์ (Monstera siltepecana) ต้นเล็ก', 350, 'plant', '#9cb39a', 'มอนสเตอร่าใบเงินต้นเล็กในกระถางดินเผา', 'ต้นเล็ก', 'ชอบความชื้น'),
+  R('plant_haworthia', 'plant', NO_BRAND, 'ฮาโวร์เทีย ในแก้วทรงมาร์ตินี', 250, 'plant', '#2fbf9b', 'ไม้อวบน้ำตัวเล็กในแก้วขาสูง', 'แทบไม่ต้องรดน้ำ'),
+  R('vase_carnival', 'vase', NO_BRAND, 'แจกันแก้วคาร์นิวัล ปากหยัก', 1200, 'vase', '#c4683f', 'แจกันแก้วสีรุ้งเหลือบ ปากระบายแบบวินเทจ', 'แก้วเหลือบสี', 'ของวินเทจ'),
+  R('vase_green_vintage', 'vase', NO_BRAND, 'แจกันแก้วสีเขียวลายหินอ่อน (ไม่รวมผลไม้แก้ว)', 890, 'vase', '#6fa35a', 'แจกันแก้วเป่าสีเขียวทรงคอดสองชั้น', 'แก้วเป่า', 'ของวินเทจ'),
+  R('vase_hay_juice', 'vase', 'HAY', 'Juice แจกันแก้วลายทาง', 2900, 'vase', '#2c9ad6', 'แจกันแก้วลายทางสีสด ออกแบบโดย Kristine Five Melvær', 'มีสีเหลืองและฟ้า', 'งานดีไซน์'),
+  R('vase_malachite', 'vase', NO_BRAND, 'แจกันแก้วสีมาลาไคต์ ลายลูกสน', 1500, 'vase', '#2f6b3a', 'แจกันแก้วสีเขียวเข้มทรงเหลี่ยม ลายนูนลูกสน', 'แก้วหล่อลายนูน'),
+  R('scent_yankee_seasun', 'scent', 'Yankee Candle', "เทียนหอม Large Jar กลิ่น 'Tis the Sea-Sun in Sydney", 1290, 'candle', '#f08a24', 'เทียนหอมโถแก้วใหญ่ กลิ่นทะเลฤดูร้อน', 'โถแก้วมีฝา', 'จุดได้นาน'),
+  R('scent_whitebarn_teakwood', 'scent', 'White Barn', 'เทียนหอม Mahogany Teakwood', 890, 'candle', '#8a5a2b', 'เทียนหอมกลิ่นไม้ในแก้วสีชา', 'กลิ่นไม้'),
+  R('scent_reed_glass', 'scent', NO_BRAND, 'ก้านไม้หอม ขวดแก้วเหลี่ยม', 390, 'vase', '#e8dcc4', 'ก้านไม้หอมปรับอากาศในขวดแก้วใส', 'ไม่ใช้ไฟ'),
+  R('scent_ultrasonic', 'scent', NO_BRAND, 'เครื่องพ่นไอน้ำอโรมา ไฟ LED เปลี่ยนสี', 590, 'diffuser', '#e8eef5', 'เครื่องพ่นไอน้ำหอม มีไฟเปลี่ยนสีที่ตัวเครื่อง', 'ไฟเปลี่ยนสี', 'ใช้กับน้ำมันหอมระเหย'),
+  R('clock_seiko_travel', 'clock', 'Seiko', 'นาฬิกาปลุกพับได้ มีไฟส่องหน้าปัด', 1290, 'clock', '#b9bfc6', 'นาฬิกาปลุกเข็มตัวเรือนโลหะ พับเก็บได้', 'ปุ่ม Snooze/Light', 'พกเดินทางได้'),
+  R('clock_casio_dqd851j', 'clock', 'Casio', 'DQD-851J นาฬิกาดิจิทัล บอกอุณหภูมิ/ความชื้น', 1990, 'clock', '#2c5aa0', 'นาฬิกาดิจิทัลจอใหญ่ ตั้งโต๊ะหรือแขวนผนังได้', 'วัดอุณหภูมิและความชื้น', 'มีไฟ LED และนาฬิกาปลุก'),
+  R('clock_vitra_ceramic', 'clock', 'Vitra', 'Ceramic Clock Model 1 นาฬิกาตั้งโต๊ะ', 9900, 'clock', '#e8eef5', 'นาฬิกาเซรามิกทรงกลมบนฐาน ดีไซน์ยุคกลางศตวรรษ', 'ตัวเรือนเซรามิก', 'งานดีไซน์'),
+  R('lights_led_rope', 'lights', NO_BRAND, 'ไฟเส้น LED แบบสายยาง สีฟ้า', 290, 'bulb', '#2c5aa0', 'ไฟเส้นในท่อใส ดัดไปตามขอบระเบียงได้', 'ดัดโค้งได้'),
+  R('lights_hue_filament', 'lights', 'Philips Hue', 'หลอดไส้ฟิลาเมนต์ทรงกลม (Globe)', 1290, 'bulb', '#ffc845', 'หลอดไฟอัจฉริยะไส้เกลียวแบบวินเทจ', 'สั่งผ่านแอป', 'แสงวอร์ม'),
+  R('lights_fairy_warm', 'lights', NO_BRAND, 'ไฟประดับ LED วอร์มไวท์ พันต้นไม้', 350, 'bulb', '#ffc845', 'ไฟดวงเล็กแสงอุ่น พันกิ่งไม้หรือรั้วได้', 'ใช้นอกบ้านได้'),
+  R('lights_enbrighten_lantern', 'lights', 'Enbrighten', 'ตะเกียง LED แคมปิ้ง', 990, 'lantern', '#3a3a44', 'ตะเกียงไฟ LED มีหูหิ้ว แขวนหรือวางได้', 'มีหูหิ้ว', 'ใช้นอกบ้านได้'),
+  R('chair_adirondack_grey', 'chair', NO_BRAND, 'เก้าอี้ Adirondack ไม้ สีเทาธรรมชาติ', 3500, 'chair', '#7d8794', 'เก้าอี้สนามทรงคลาสสิกพนักพิงสูง วางบนหญ้าได้', 'ไม้'),
+  R('chair_adirondack_cedar', 'chair', NO_BRAND, 'เก้าอี้ Adirondack ไม้ซีดาร์', 5900, 'chair', '#c4683f', 'เก้าอี้ระเบียงไม้สีน้ำตาลแดง ที่วางแขนกว้าง', 'ไม้ซีดาร์'),
+  R('chair_hanging_stripe', 'chair', NO_BRAND, 'เก้าอี้เปลแขวน ผ้าลายทางชมพู-ขาว', 790, 'chair', '#e0337a', 'เก้าอี้ผ้าแขวนกับคาน นั่งแกว่งเล่นได้', 'ต้องมีที่แขวน'),
+  R('chair_cast_iron', 'chair', NO_BRAND, 'เก้าอี้สวนเหล็กหล่อ พร้อมเบาะ', 2500, 'chair', '#4f8a7a', 'เก้าอี้สวนเหล็กหล่อลายฉลุ พร้อมเบาะลายใบไม้', 'เหล็กหล่อ', 'มีเบาะ'),
+]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
 const decorSlug = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
@@ -206,6 +249,7 @@ export const DECOR: Product[] = [
   D('chair_lounger', 'chair', 'Decathlon', 'Quechua เก้าอี้ปรับนอน', 1790, 'chair', '#2c5aa0', 'เก้าอี้พับปรับนอนได้หลายระดับ', 'ปรับได้ 3 ระดับ'),
   D('chair_poang', 'chair', 'IKEA', 'SJÄLLAND เก้าอี้สนามพร้อมเบาะ', 2490, 'chair', '#7d8794', 'เก้าอี้อะลูมิเนียมกับเบาะกันน้ำ', 'น้ำหนักเบา'),
   ...moreDecor(),
+  ...PHOTO_DECOR,
 ]
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map(d => [d.id, d])) as Record<string, Product>
 
@@ -225,6 +269,12 @@ const shuffle = <T,>(a: T[]): T[] => {
 export const SHOP_SPEAKERS: RealSpeaker[] = REAL_SPEAKERS.filter(s => photoOf(s.id))
 
 /**
+ * Home decor the shop sells (catalog real-v4, app 3.7.0): only things with a real photo, like the speakers. The rest stays
+ * in DECOR so older rows keep their names. Rugs and wall art have no usable open-licence photo yet, so no spot sells them.
+ */
+export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img)
+
+/**
  * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker with a photo (all 3 kinds); the person can
  * filter by kind, brand and price like in a real store. The order is shuffled per person and per spot, never from an answer.
  */
@@ -233,7 +283,7 @@ export function buildShops(): Shops {
   for (const spot of SPOTS) {
     const tabs: Partial<Record<Category, Product[]>> = {}
     for (const cat of spot.cats) {
-      tabs[cat] = cat === 'speaker' ? shuffle(SHOP_SPEAKERS.map(speakerProduct)) : shuffle(DECOR.filter(d => d.cat === cat))
+      tabs[cat] = cat === 'speaker' ? shuffle(SHOP_SPEAKERS.map(speakerProduct)) : shuffle(SHOP_DECOR.filter(d => d.cat === cat))
     }
     shops[spot.id] = tabs
   }

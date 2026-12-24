@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { render, fireEvent, cleanup } from '@testing-library/react'
 import { PHOTO_IDS, CREDIT_LIST, photoOf, creditOf, REAL_PHOTO_IDS } from '../src/game/photos'
 import { COMMONS_PHOTOS } from '../src/assets/products/commons'
-import { buildShops } from '../src/game/catalog'
+import { COMMONS_DECOR_PHOTOS } from '../src/assets/products/commons-decor'
+import { buildShops, SPOTS, SHOP_DECOR, NO_BRAND } from '../src/game/catalog'
 import { DECOR, speakerProduct } from '../src/game/catalog'
 import { REAL_SPEAKERS } from '../src/game/products'
 import { ProductArt } from '../src/components/ProductArt'
@@ -36,9 +37,9 @@ describe('real product photos', () => {
     expect(p.img).toBe(photoOf(p.id))
   })
   it('the Wikimedia Commons photos belong to real speakers, come from Commons with an open licence, and reach the shop', () => {
-    const open = ['CC0', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY 3.0', 'CC BY-SA 3.0', 'CC BY 2.0', 'CC BY-SA 2.0']
+    const open = ['CC0', 'Public domain', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY 3.0', 'CC BY-SA 3.0', 'CC BY 2.0', 'CC BY-SA 2.0']
     const entries = Object.entries(COMMONS_PHOTOS)
-    expect(entries.length).toBeGreaterThanOrEqual(57)
+    expect(entries.length).toBeGreaterThanOrEqual(87)
     const shop = buildShops().l_tv.speaker!
     for (const [id, c] of entries) {
       expect(REAL_SPEAKERS.some(s => s.id === id), id).toBe(true)
@@ -49,6 +50,26 @@ describe('real product photos', () => {
       expect(creditOf(id)).toMatchObject({ author: c.author, license: c.license })
       expect(shop.find(p => p.id === id)!.img).toBe(c.src)
     }
-    expect(REAL_PHOTO_IDS.length).toBe(new Set([...PHOTO_IDS, ...entries.map(([k]) => k.toLowerCase())]).size)
+    expect(REAL_PHOTO_IDS.length).toBe(new Set([...PHOTO_IDS, ...entries.map(([k]) => k.toLowerCase()), ...Object.keys(COMMONS_DECOR_PHOTOS).map(k => k.toLowerCase())]).size)
+  })
+  it('the shop sells only home decor with a real Commons photo (3.7.0), with an open licence and a credit', () => {
+    const open = ['CC0', 'Public domain', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY 3.0', 'CC BY-SA 3.0', 'CC BY 2.0', 'CC BY-SA 2.0']
+    for (const [id, c] of Object.entries(COMMONS_DECOR_PHOTOS)) {
+      const d = DECOR.find(x => x.id === id)
+      expect(d, id).toBeTruthy()
+      expect(d!.img).toBe(c.src)
+      expect(c.src.startsWith('https://thumb.wikimedia.org/wikipedia/commons/thumb/'), id).toBe(true)
+      expect(c.source.startsWith('https://commons.wikimedia.org/wiki/File:'), id).toBe(true)
+      expect(open, `${id}: ${c.license}`).toContain(c.license)
+      expect(creditOf(id)).toMatchObject({ author: c.author, license: c.license })
+    }
+    expect(SHOP_DECOR.every(d => d.img)).toBe(true)
+    expect(SHOP_DECOR.filter(d => d.brand === NO_BRAND).every(d => !d.name.startsWith(NO_BRAND))).toBe(true)
+    const shops = buildShops()
+    for (const spot of SPOTS) for (const [cat, items] of Object.entries(shops[spot.id])) {
+      if (cat === 'speaker') continue
+      for (const p of items!) expect(p.img, `${spot.id} ${p.id}`).toBeTruthy()
+    }
+    for (const spot of SPOTS) expect(spot.cats.some(c => c === 'rug' || c === 'art'), spot.id).toBe(false)
   })
 })

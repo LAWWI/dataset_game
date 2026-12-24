@@ -1,14 +1,15 @@
 // Real product photos from Wikimedia Commons, shown straight from Wikimedia (not copied into this repo).
 // Only exact-model photos with an open licence; each keeps its author, licence and file page for the credit line.
-// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). Models not listed here have no exact-model photo on Commons and keep their drawing.
+// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). 30 more added 2026-12-24 (real-v5): 87 in all. Models not listed here have no exact-model photo on Commons and keep their drawing.
 import type { PhotoCredit } from './credits'
 
 export interface RemotePhoto extends PhotoCredit { src: string }
 
 const T = 'https://thumb.wikimedia.org/wikipedia/commons/thumb'
 const C = 'https://commons.wikimedia.org/wiki/File:'
-const p = (path: string, file: string, author: string, license: string): RemotePhoto =>
-  ({ src: `${T}/${path}/${file}/960px-${file}`, author, license, source: `${C}${file}` })
+// w: the thumbnail width; a photo narrower than 960 px uses a smaller standard size (Wikimedia makes no thumbnail wider than the file).
+const p = (path: string, file: string, author: string, license: string, w = 960): RemotePhoto =>
+  ({ src: `${T}/${path}/${file}/${w}px-${file}`, author, license, source: `${C}${file}` })
 
 export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'P-JBL-CHARGE4': p('3/33', 'JBL_Charge_4_1v2.jpg', 'Singlespeedfahrer', 'CC0'),
@@ -69,4 +70,35 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'T-KEF-R5': p('3/37', 'KEF_R5_loudspeakers_%2848013931176%29.jpg', 'david falkner', 'CC BY 2.0'),
   'T-KEF-Q550': p('d/de', 'KEF_Q550_and_Q50a_Atmos_module_%2838879013750%29.jpg', 'david falkner', 'CC BY 2.0'),
   'T-KLIPSCH-HERESYIII': p('d/db', 'Heresy_III_%2822017727095%29.jpg', 'Jan Hammershaug', 'CC BY 2.0'),
+  // Added 2026-12-24 (catalog real-v5, app 3.8.0): 30 more models, each picked because an exact-model open-licence photo exists.
+  'P-JBL-CHARGE': p('e/ed', 'JBL_Charge_taken_with_my_iPhone_6._%2815127642289%29.jpg', 'Yanki01', 'CC BY 2.0'),
+  'P-ULTIMATEEARS-BOOM': p('b/b5', 'UE_Boom_speakers.jpg', 'Sinchen.Lin', 'CC BY 2.0', 500),
+  'P-JBL-PULSE3': p('d/d2', 'JBL_Pulse_3_the_view_from_the_top.jpg', 'Beroza2002', 'CC BY-SA 4.0'),
+  'P-JBL-MICROWIRELESS': p('9/9d', 'JBL_Micro_Wireless_%28001%29.jpg', 'Nord794ub', 'CC BY-SA 4.0'),
+  'P-JBL-LINK10': p('6/6b', 'JBL_Link_10_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-ULTIMATEEARS-MEGABOOM4': p('a/a0', 'Ultimate_Ears_Megaboom_4_SE.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-MARSHALL-STOCKWELLIII': p('a/a7', 'Marshall_Stockwell_III.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-SONY-SRSX5': p('0/07', 'Sony_SRS-X5_20140303.jpg', 'machu.', 'CC BY-SA 2.0'),
+  'P-SONY-SRSX55': p('b/b3', 'Sony_SRS_X55_Personal_Audio_System.jpeg', 'Hrbrhauntr', 'CC BY-SA 4.0'),
+  'P-SONY-SRSXB2': p('9/9a', 'SONY_SRS-XB2_01.JPG', 'Kansai explorer', 'CC BY-SA 4.0'),
+  'D-BOSE-SOUNDLINKAIR': p('e/ed', 'Bose_SoundLink_Air.jpg', 'Compudemano', 'CC BY 2.0', 500),
+  'D-BOSE-SOUNDLINKWIRELESSMUSICSYSTEM': p('5/58', 'Bose_SoundLink_Wireless_music_system.jpg', 'Harold Kuepers', 'CC BY 2.0'),
+  'D-BOSE-WAVERADIOCD': p('c/ce', 'Bose_Wave_Radio-CD.jpg', 'Swillbob', 'CC BY-SA 4.0'),
+  'D-AMAZON-ECHOSPOT': p('1/1a', 'Amazon_Echo_Spot_%2839990028841%29.jpg', 'R4vi', 'CC BY-SA 2.0'),
+  'D-AMAZON-ECHOSHOW5': p('2/22', 'Echo_Show_5.jpg', 'SammyZimmermanns', 'CC BY-SA 4.0'),
+  'D-HARMANKARDON-INVOKE': p('4/47', 'Harman_Kardon_Invoke_Speaker_-_aerial.jpg', 'Jdubman', 'CC BY-SA 4.0'),
+  'D-GENELEC-8010A': p('4/49', 'Genelec_8010A_Studio_Monitor_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'D-GENELEC-8020A': p('f/f4', 'Genelec_8020A.jpg', 'Ximonic (Simo Räsänen)', 'CC BY-SA 3.0'),
+  'D-GENELEC-8040A': p('c/ce', 'Genelec_8040A%27s_at_NPS.jpg', 'Hens Zimmerman', 'CC BY 2.0'),
+  'D-KRK-ROKIT5': p('4/4c', 'KRK_Rokit_5.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'D-YAMAHA-NS10': p('e/e5', 'Yamaha_NS10.jpg', 'CJ Sorg', 'CC BY-SA 2.0', 500),
+  'D-TANNOY-LITTLEGOLDMONITOR': p('f/f6', 'Tannoy_Little_Gold_monitor_-_professional_studio_loudspeaker_box.jpg', 'Pittigrilli', 'CC BY-SA 4.0'),
+  'D-TANNOY-MERCURYMX1': p('8/82', 'Tannoy_Mercury_MX1_-_Front_%289101740653%29.jpg', 'Jacques', 'CC BY 2.0'),
+  'D-TANNOY-MX25': p('6/64', 'Tannoy_mx2.5_%2810536363143%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-BOSE-901': p('6/67', 'Bose_901_on_stand.jpg', 'Lambtron', 'CC BY-SA 4.0'),
+  'T-BOSE-ACOUSTIMASS5': p('b/b0', 'Bose_Acoustimass_5_Series_1.jpg', 'Binksternet', 'Public domain', 500),
+  'T-YAMAHA-NS2000': p('e/e4', 'Yamaha_NS-2000_Speaker_-front_cover-_%28edited%2C_white_BG%29.jpg', 'Twy2008', 'Public domain'),
+  'T-BOSE-LIFESTYLE11': p('8/88', 'Bose_Lifestyle_11.jpg', 'UKPhoenix79', 'CC BY 3.0'),
+  'T-YAMAHA-YSP2200': p('3/31', 'Yamaha_YSP-2200--G_Digital_Sound_Projector.jpg', 'Yamaha Corporation (derivative work: Clusternote)', 'CC BY-SA 3.0', 500),
+  'T-KLIPSCH-AW525': p('7/78', 'Klipsch_AW-525_Outdoor_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
 }

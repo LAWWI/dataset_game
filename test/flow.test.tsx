@@ -61,12 +61,12 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.6.0')
+    expect(row.app_version).toBe('3.8.0')
     // the 3 questions before the game: one answer per TALLRec speaker type A (compact), B (theater), C (pa)
     expect(row.type_uses.compact).toMatchObject({ uses: ['music', 'party'], own: 'have' })
     expect(row.type_uses.theater).toMatchObject({ uses: ['work'], own: 'want' })
     expect(row.type_uses.pa).toMatchObject({ uses: ['movie'], own: 'no' })
-    expect(row.catalog_version).toBe('real-v3')
+    expect(row.catalog_version).toBe('real-v5')
     // personality profile: 12 answers, 3 per dichotomy, and a 4-letter type
     expect(row.quiz_answers).toHaveLength(12)
     expect(row.mbti_type).toMatch(/^[EI][SN][TF][JP]$/)
@@ -126,7 +126,7 @@ describe('room game: full play', () => {
     expect(row.spent_thb).toBe(Object.values(row.placed as Record<string, string>).reduce((n, id) => n + (REAL_SPEAKER_BY_ID[id]?.thb ?? DECOR_BY_ID[id].thb), 0))
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
-    expect(row.catalog_version).toBe('real-v3')
+    expect(row.catalog_version).toBe('real-v5')
     expect(row).not.toHaveProperty('name'); expect(row).not.toHaveProperty('email')
     // picks: the visit that bought the TV speaker, with the pages opened, the checkout and the brand
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')

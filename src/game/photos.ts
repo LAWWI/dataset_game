@@ -2,7 +2,11 @@
 // openly licensed Wikimedia Commons photo of the exact model (src/assets/products/commons.ts). Products with neither
 // keep their drawing. Every photo has a credit (author, licence, source).
 import { PHOTO_CREDITS, type PhotoCredit } from '../assets/products/credits'
-import { COMMONS_PHOTOS } from '../assets/products/commons'
+import { COMMONS_PHOTOS as SPEAKER_PHOTOS } from '../assets/products/commons'
+import { COMMONS_DECOR_PHOTOS } from '../assets/products/commons-decor'
+
+/** Every Commons photo: speakers (commons.ts) and home decor (commons-decor.ts, app 3.7.0). */
+const COMMONS_PHOTOS = { ...SPEAKER_PHOTOS, ...COMMONS_DECOR_PHOTOS }
 
 const files = import.meta.glob('../assets/products/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const byId: Record<string, string> = {}

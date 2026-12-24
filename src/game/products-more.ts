@@ -137,5 +137,35 @@ Philips|HTS9140|theater|24990|minimal|surround|surround|large|black|ดำ|bar|�
 KEF|R5 (คู่)|theater|89900|minimal|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นคู่ระดับสูง
 KEF|Q550 (คู่)|theater|29900|minimal|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นคู่ ต้องต่อแอมป์
 Klipsch|Heresy III (คู่)|theater|99900|retro|bass|wired|large|wood|ลายไม้|tower|ลำโพงตั้งพื้นตู้ไม้คลาสสิก ต้องต่อแอมป์
+JBL|Charge (รุ่นแรก)|portable|3990|rugged|bass|battery|medium|black|ดำ|tube|ลำโพงพกพารุ่นแรกของตระกูล Charge ชาร์จมือถือได้
+Ultimate Ears|Boom (รุ่นแรก)|portable|3990|rugged|surround|battery|compact|orange|ส้ม|tube|ลำโพงทรงกระบอกเสียงรอบทิศรุ่นแรกของ UE
+JBL|Pulse 3|portable|5990|rgb|bass|waterproof|medium|black|ดำ ไฟ LED|tube|ลำโพงพกพามีไฟ LED รอบตัว กันน้ำ
+JBL|Micro Wireless|portable|990|minimal|balanced|battery|compact|green|เขียว|mini|ลำโพงจิ๋วทรงกลม พกใส่กระเป๋าได้
+JBL|Link 10|portable|4990|minimal|balanced|assistant|compact|black|ดำ|tube|ลำโพงอัจฉริยะแบบพกพา สั่งงานด้วยเสียงได้
+Ultimate Ears|Megaboom 4|portable|7990|rugged|surround|waterproof|medium|navy|น้ำเงินเข้ม|tube|ลำโพงทรงกระบอกตัวใหญ่ของ UE เสียงรอบทิศ
+Marshall|Stockwell III|portable|8990|retro|balanced|battery|compact|black|ดำ|retro|ลำโพงพกพาสไตล์แอมป์กีตาร์ มีสายสะพาย
+Sony|SRS-X5|portable|7990|minimal|balanced|battery|medium|black|ดำ|box|ลำโพงพกพาทรงแท่งรุ่นเก่าของ Sony เสียงใส
+Sony|SRS-X55|portable|6990|minimal|balanced|battery|medium|black|ดำ|box|ลำโพงพกพาทรงแท่ง วางโต๊ะหรือพกไปได้
+Sony|SRS-XB2|portable|2990|rugged|bass|waterproof|compact|black|ดำ|box|ลำโพงพกพาเบสหนัก โหมด Extra Bass
+Bose|SoundLink Air|desktop|9990|minimal|balanced|multiroom|medium|black|ดำ|box|ลำโพงไร้สาย AirPlay วางบ้าน พร้อมรีโมต
+Bose|SoundLink Wireless Music System|desktop|14990|minimal|bass|wired|medium|black|ดำ|box|ลำโพงวางบ้านไร้สายตัวใหญ่ พร้อมรีโมต
+Bose|Wave Radio/CD|desktop|19990|retro|balanced|wired|medium|white|ขาว|box|วิทยุพร้อมเครื่องเล่น CD เสียงแน่นในเครื่องเดียว
+Amazon|Echo Spot|desktop|3990|minimal|vocal|assistant|compact|black|ดำ|pebble|ลำโพงอัจฉริยะทรงกลมมีจอเล็ก วางหัวเตียงได้
+Amazon|Echo Show 5|desktop|2990|minimal|vocal|assistant|compact|white|ขาว|box|ลำโพงอัจฉริยะมีจอ 5.5 นิ้ว
+Harman Kardon|Invoke|desktop|6990|minimal|surround|assistant|medium|grey|เทา|tube|ลำโพงอัจฉริยะทรงกระบอก เสียงรอบทิศ
+Genelec|8010A|desktop|14900|minimal|balanced|wired|compact|grey|เทา|pair|ลำโพงมอนิเตอร์สตูดิโอตัวเล็ก เสียงตรง
+Genelec|8020A|desktop|19900|minimal|balanced|wired|compact|grey|เทา|pair|ลำโพงมอนิเตอร์สตูดิโอตัวกะทัดรัด ตู้อะลูมิเนียม
+Genelec|8040A|desktop|39900|minimal|balanced|wired|medium|grey|เทา|pair|ลำโพงมอนิเตอร์สตูดิโอขนาดกลาง เบสลึกขึ้น
+KRK|Rokit 5|desktop|6990|minimal|bass|wired|medium|black|ดำ ดอกเหลือง|pair|ลำโพงมอนิเตอร์ดอกสีเหลือง ยอดนิยมของคนทำเพลง
+Yamaha|NS-10|desktop|9990|retro|vocal|wired|medium|black|ดำ กรวยขาว|pair|ลำโพงมอนิเตอร์ในตำนานของห้องอัดเสียง
+Tannoy|Little Gold Monitor|desktop|29900|retro|balanced|wired|medium|wood|ลายไม้|woodpair|ลำโพงมอนิเตอร์ตู้ไม้คลาสสิกของ Tannoy
+Tannoy|Mercury MX1|desktop|4990|minimal|balanced|wired|compact|wood|ลายไม้|woodpair|ลำโพงวางหิ้งคู่เล็ก ราคาเข้าถึงง่าย
+Tannoy|mX2.5|desktop|7990|minimal|balanced|wired|medium|wood|ลายไม้|woodpair|ลำโพงวางหิ้งตู้ลายไม้ ต้องต่อแอมป์
+Bose|901 (คู่)|theater|29900|retro|surround|wired|large|wood|ลายไม้|tower|ลำโพงตำนานตู้ไม้ ดอก 9 ดอกต่อข้าง ตั้งบนขา
+Bose|Acoustimass 5|theater|14990|minimal|bass|wired|medium|black|ดำ|pair|ชุดลำโพงลูกเต๋าเล็กพร้อมเบสโมดูล ซ่อนได้ทั้งห้อง
+Yamaha|NS-2000|theater|59900|retro|balanced|wired|large|black|ดำ|tower|ลำโพงไฮไฟ 3 ทางรุ่นคลาสสิก ตู้ใหญ่
+Bose|Lifestyle 11|theater|39900|minimal|surround|surround|large|silver|เงิน|pair|ชุดโฮมเธียเตอร์ลำโพงคิวบ์พร้อมเบสโมดูลและเครื่องเล่น
+Yamaha|YSP-2200|theater|29900|minimal|surround|surround|large|black|ดำ|barsub|ซาวด์บาร์ยิงเสียงสะท้อนผนังให้รอบทิศ พร้อมซับวูฟเฟอร์
+Klipsch|AW-525|theater|8990|rugged|balanced|wired|medium|black|ดำ|box|ลำโพงติดผนังกลางแจ้ง ทนแดดทนฝน
 `
 export const MORE_SPEAKER_COLORS = C
