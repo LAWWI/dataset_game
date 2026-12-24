@@ -167,5 +167,49 @@ Yamaha|NS-2000|theater|59900|retro|balanced|wired|large|black|ดำ|tower|ล�
 Bose|Lifestyle 11|theater|39900|minimal|surround|surround|large|silver|เงิน|pair|ชุดโฮมเธียเตอร์ลำโพงคิวบ์พร้อมเบสโมดูลและเครื่องเล่น
 Yamaha|YSP-2200|theater|29900|minimal|surround|surround|large|black|ดำ|barsub|ซาวด์บาร์ยิงเสียงสะท้อนผนังให้รอบทิศ พร้อมซับวูฟเฟอร์
 Klipsch|AW-525|theater|8990|rugged|balanced|wired|medium|black|ดำ|box|ลำโพงติดผนังกลางแจ้ง ทนแดดทนฝน
+JBL|Charge 3|portable|4990|rugged|bass|waterproof|medium|grey|เทา|tube|ลำโพงทรงกระบอกกันน้ำ แบตอึด ชาร์จมือถือได้
+JBL|GO (รุ่นแรก)|portable|990|minimal|balanced|battery|compact|orange|แดง|mini|ลำโพงจิ๋วทรงสี่เหลี่ยม พกใส่กระเป๋าได้
+Creative|MUVO 20|portable|1490|minimal|balanced|battery|compact|black|ดำ|box|ลำโพงพกพาทรงแท่ง ลายสามเหลี่ยม
+Anker Soundcore|Icon Mini|portable|990|rugged|balanced|waterproof|compact|black|ดำ|mini|ลำโพงจิ๋วกันน้ำ มีสายคล้อง
+Anker Soundcore|Select 4 Go|portable|790|rugged|balanced|waterproof|compact|blue|ฟ้า|mini|ลำโพงจิ๋วมีห่วงแขวน กันน้ำ
+HP|Roar Wireless Speaker|portable|1990|minimal|balanced|battery|medium|white|ขาวฟ้า|tube|ลำโพงพกพาทรงสามเหลี่ยม สีขาวขอบฟ้า
+ION Audio|Block Rocker|portable|8990|rugged|bass|battery|large|black|ดำ|party|ลำโพงล้อลากตัวใหญ่ มีช่องเสียบไมค์
+ION Audio|Pathfinder Go|portable|3990|rgb|bass|battery|medium|black|ดำ ไฟ|party|ลำโพงปาร์ตี้หูหิ้ว มีไฟรอบดอกลำโพง
+Jawbone|JAMBOX|portable|3990|minimal|balanced|battery|compact|blue|ฟ้า|box|ลำโพงพกพาลายคลื่น ลำโพงบลูทูธยุคแรกที่ดัง
+Creative|Sound Blaster FRee|portable|2490|rugged|bass|waterproof|compact|black|ดำแดง|tube|ลำโพงทรงกระบอกกันน้ำ เล่นเพลงจากการ์ดได้
+Genius|SP-906BT|portable|690|rugged|balanced|battery|compact|green|เขียว|mini|ลำโพงจิ๋วทรงกลม มีตะขอเกี่ยวกระเป๋า
+TEAC|Freestyler Junior PBT500B|portable|3990|retro|bass|battery|large|black|ดำ|retro|วิทยุบูมบ็อกซ์ทรงเรโทร มีบลูทูธ
+Klein Tools|Wireless Jobsite Speaker|portable|2990|rugged|balanced|waterproof|compact|orange|ส้ม|box|ลำโพงไซต์งาน ทนกระแทก กันน้ำ
+ELECOM|LBT-SPPCPSL|portable|1290|minimal|balanced|battery|compact|navy|กรมท่าและเงิน|pair|ลำโพงจิ๋วทรงแคปซูล 2 ตัว
+Philips|BT6000A|portable|1990|rugged|bass|waterproof|medium|blue|ฟ้า|tube|ลำโพงทรงกระบอกกันน้ำ
+Vooni|Splash Speaker HR686|portable|990|rugged|balanced|waterproof|compact|grey|เทาขอบฟ้า|box|ลำโพงพกพากันน้ำ ขอบยางกันกระแทก
+Calvin Klein|CK One Speaker|portable|1990|minimal|balanced|battery|compact|white|ขาว|box|ลำโพงพกพาทรงกล่องสีขาว ดีไซน์มินิมอล
+QFX|R-40|portable|1490|rgb|bass|battery|medium|orange|แดง|retro|ลำโพงพกพาสีแดงทรงโค้ง หน้าตาสะดุดตา
+Syitren|N100|portable|890|retro|balanced|battery|compact|white|ขาวแดง|retro|ลำโพงจิ๋วทรงวิทยุย้อนยุค
+Urbanista|Sydney|portable|1990|minimal|balanced|battery|compact|white|ขาว|box|ลำโพงพกพาหุ้มผ้า ทรงสี่เหลี่ยมเรียบ
+Apple|iPod Hi-Fi|desktop|11900|minimal|balanced|wired|medium|white|ขาว|box|ลำโพงแท่นวาง iPod ตัวยาว เสียงเต็มห้อง
+Bose|Computer MusicMonitor|desktop|12900|minimal|balanced|wired|compact|silver|เงิน|pair|ลำโพงคอมพิวเตอร์คู่จิ๋ว ตัวโลหะ
+ADAM Audio|A5|desktop|14900|minimal|balanced|wired|compact|black|ดำ|box|ลำโพงมอนิเตอร์สตูดิโอตัวเล็ก ทวีตเตอร์ริบบอน
+Yamaha|MSP7 Studio|desktop|24900|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงมอนิเตอร์สตูดิโอ เสียงตรง
+Creative|GigaWorks T40 Series II|desktop|3990|minimal|balanced|wired|medium|black|ดำ|pair|ลำโพงคอมคู่ทรงสูง เสียงใส
+Creative|T4 Wireless|desktop|6990|minimal|bass|wired|medium|black|ดำ|pair|ชุดลำโพงคอม 2.1 พร้อมซับวูฟเฟอร์ ต่อบลูทูธได้
+Bose|MediaMate|desktop|5990|minimal|balanced|wired|compact|black|ดำ|pair|ลำโพงคอมพิวเตอร์คู่ ปุ่มปรับเสียงหน้าเครื่อง
+Scandyna|Minipod|desktop|9900|retro|balanced|wired|compact|orange|แดง|pebble|ลำโพงทรงไข่บนขาตั้งสามขา
+Canton|Plus XL|desktop|5990|minimal|balanced|wired|compact|silver|เงิน|box|ลำโพงตัวเล็กตัวถังอะลูมิเนียม ติดผนังได้
+Boston Acoustics|Micro 90x|desktop|7900|minimal|balanced|wired|compact|black|ดำ|pair|ลำโพงจิ๋วคู่ ติดผนังหรือวางชั้นได้
+Paradigm|Monitor 3 v.3|desktop|9900|minimal|balanced|wired|medium|wood|ลายไม้อ่อน|woodpair|ลำโพงวางหิ้งคู่ หน้าไม้อ่อน
+Technics|SB-C700|desktop|59900|minimal|balanced|wired|medium|white|ขาว|box|ลำโพงวางหิ้งไฮไฟ ดอกลำโพงโคแอกเชียล
+Monitor Audio|Studio|desktop|49900|minimal|balanced|wired|compact|white|ขาว|box|ลำโพงวางขาตั้ง ดีไซน์ทันสมัย
+VK|Kapsula|desktop|3990|minimal|balanced|assistant|compact|grey|เทา|pebble|ลำโพงอัจฉริยะทรงแคปซูล สั่งด้วยเสียง
+Naver|Clova WAVE|desktop|4990|minimal|balanced|assistant|compact|navy|น้ำเงินเข้ม|tube|ลำโพงอัจฉริยะทรงกรวย สั่งด้วยเสียง
+Yandex|Station Midi|desktop|5990|minimal|bass|assistant|compact|black|ดำ|box|ลำโพงอัจฉริยะมีนาฬิกาหน้าเครื่อง สั่งด้วยเสียง
+Bose|Roommate|desktop|7900|retro|balanced|wired|compact|white|ขาว|pair|ลำโพงคู่ยุค 80 ทรงเหลี่ยมมุมมน
+Boston Acoustics|CR57|theater|4900|minimal|vocal|wired|medium|wood|ลายไม้เข้ม|box|ลำโพงเซ็นเตอร์วางบนทีวี เสียงพูดชัด
+Infinity|Reference 20|theater|7900|minimal|balanced|wired|medium|black|ดำ|pair|ลำโพงวางหิ้งคู่ ใช้เป็นลำโพงหน้าหรือหลังได้
+Technics|SB-2310|theater|9900|retro|bass|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นยุค 80 สามทาง เบสหนัก
+Paradigm|Monitor 9 v.3|theater|24900|minimal|balanced|wired|large|wood|ลายไม้อ่อน|tower|ลำโพงตั้งพื้นคู่ หน้าไม้อ่อน
+Technics|SB-7|theater|14900|retro|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นยุค 70 ดอกลำโพงสามดอก
+SVS|Prime Satellite 5.1|theater|39900|minimal|surround|surround|large|black|ดำ|pair|ชุดลำโพงแซทเทลไลต์พร้อมซับวูฟเฟอร์ สำหรับดูหนัง
+Sony|SS-GZR5D|theater|8990|rgb|bass|wired|large|black|ดำเงิน|pair|ลำโพงคู่ตัวใหญ่ของชุดเครื่องเสียง เบสหนัก
 `
 export const MORE_SPEAKER_COLORS = C
