@@ -14,7 +14,7 @@ describe('shops', () => {
     expect(new Set(REAL_SPEAKERS.map(s => s.id)).size).toBe(REAL_SPEAKERS.length)
     expect(REAL_SPEAKERS.every(s => s.color && s.brand && s.model && s.thb > 0)).toBe(true)
     // the shop sells only models with a real photo (catalog real-v3), still all 3 kinds
-    expect(SHOP_SPEAKERS.length).toBeGreaterThanOrEqual(57)
+    expect(SHOP_SPEAKERS.length).toBeGreaterThanOrEqual(87)
     expect(SHOP_SPEAKERS.every(s => photoOf(s.id))).toBe(true)
     for (const k of ['portable', 'desktop', 'theater']) expect(SHOP_SPEAKERS.filter(s => s.kind === k).length, k).toBeGreaterThanOrEqual(8)
     // every decor category has at least 10 real products
