@@ -6,7 +6,7 @@ Every product page opened and every purchase is logged; a speaker bought for the
 Built for the Verdict senior project (CE69-30). React 19 + TypeScript + Tailwind CSS v4 + Vite, data in Supabase.
 This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.7.0), which stays as it is with its own database.
 
-## เกมแต่งบ้าน (app 3.9.0)
+## เกมแต่งบ้าน (app 3.10.0)
 1. **ยินยอม** หน้าแรกมีคำชี้แจงวัตถุประสงค์ และขอบเขตข้อมูลและความเป็นส่วนตัว (ข้อความจากทีม 20 ธ.ค. 2026) แล้วตอบ **แบบสอบถามบุคลิกภาพ 12 ข้อ** (กลับมาใน 3.6.0, `src/game/mbti.ts`, `src/components/Profile.tsx`) ข้อละ 5 ระดับระหว่าง 2 ฝั่ง แกนละ 3 ข้อ (E–I, S–N, T–F, J–P) ไม่ใช่แบบทดสอบ MBTI® ทางการ
    แล้วตอบ **3 ข้อก่อนแต่งบ้าน** (`src/components/SpeakerUses.tsx`, `src/game/uses.ts`): ลำโพงแบบ A พกพา · B ตั้งโต๊ะ · C โฮมเธียเตอร์
    แต่ละแบบมีรูปจริงตัวอย่าง 2 รุ่น ถามว่า "จะเอาไปใช้ทำอะไร" (เลือกได้หลายข้อ หรือ "ไม่ใช้ลำโพงแบบนี้") และ "มีลำโพงแบบนี้ไหม" (มีอยู่แล้ว / ยังไม่มีแต่สนใจ / ไม่มีและไม่สนใจ)
@@ -37,6 +37,7 @@ This repository took over from `LAWWI/Data_set_web` (the MBTI quiz, app 1.x–2.
      ถ้าจะไม่ติดโควตา สมัครคีย์ฟรีของ Openverse แล้วตั้ง `OPENVERSE_CLIENT_ID` กับ `OPENVERSE_CLIENT_SECRET` เป็น environment variable ในเครื่อง (ห้าม commit)
      รูปจากเว็บผู้ผลิตหรือร้านค้ามีลิขสิทธิ์ ต้องขออนุญาตก่อนใช้
    - **ลำโพงเพิ่ม 30 รุ่น (3.8.0, catalog `real-v5`)**: เพิ่มรุ่นจริงใหม่ 30 รุ่นที่มีรูปตรงรุ่นบน Wikimedia Commons (สัญญาอนุญาตเปิดทุกรูป เปิดดูทีละรูปแล้ว) ของเดิมอยู่ครบไม่ได้แก้
+   - **ของแต่งบ้านรูปจริงเพิ่ม 9 ชิ้น (3.10.0, catalog `real-v7`)**: ใส่รูปจริงให้ของแต่งบ้านที่มีอยู่แล้ว 9 ชิ้น (Artemide Tizio · Vitra Panton Chair · IKEA POÄNG · Yamaha F310 · Nanoleaf Shapes Hexagons · Nanoleaf Lines · Braun BC02 · Yankee Candle Large Jar · Iittala Aalto Vase) จาก Wikimedia Commons สัญญาอนุญาตเปิด เปิดดูทีละรูปแล้ว ไม่ได้แก้ชื่อหรือข้อมูลของเดิม ของแต่งบ้านรูปจริงในร้านจึงเป็น 48 ชิ้น (จาก 342) อีก 294 ชิ้นยังไม่มีรูปฟรีที่ตรงรุ่น (ส่วนใหญ่เป็น IKEA, Index Living Mall, HomePro, Muji และแบรนด์กลิ่นหอม) จึงยังไม่ขึ้นในร้าน
    - **ลำโพงเพิ่ม 44 รุ่น + ของแต่งบ้านรูปจริง 10 ชิ้น (3.9.0, catalog `real-v6`)**: ลำโพงรุ่นจริงใหม่ 44 รุ่น (พกพา 20 · ตั้งโต๊ะ 17 · โฮมเธียเตอร์ 7) ต้นไม้ในกระถาง 7 แบบ และนาฬิกาแขวนผนัง 3 แบบ ทุกรูปมาจาก Wikimedia Commons สัญญาอนุญาตเปิด เปิดดูทีละรูปแล้ว ของเดิมอยู่ครบไม่ได้แก้ ถ้าผู้เล่นเปิดดูร้านครบทุกหน้าในรอบเดียว ป้าย listed (No) บางส่วนอาจถูกตัดให้ไม่เกินขนาดคอลัมน์ ส่วนป้ายซื้อ (Yes) และเปิดดู (History) เก็บครบ
      พกพา 10 (เช่น JBL Pulse 3, UE Megaboom 4, Sony SRS-XB2) · ตั้งโต๊ะ 14 (เช่น Genelec 8010A, KRK Rokit 5, Amazon Echo Spot) · โฮมเธียเตอร์ 6 (เช่น Bose 901, Yamaha YSP-2200)
      แถวอยู่ท้าย `src/game/products-more.ts` รูปอยู่ท้าย `src/assets/products/commons.ts` รายละเอียดอยู่ท้าย `src/game/speaker-details.ts` (ใส่เฉพาะที่มั่นใจ ราคาเป็นราคาเล่น)

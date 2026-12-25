@@ -50,4 +50,14 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_clock_junghans_maxbill': p('9/9c', 'Junghans-max-bill.jpg', 'Christos Vittoratos', 'CC BY-SA 3.0'),
   'd_clock_valmet_pendulum': p('e/e8', 'Valmet_wall_clock.jpg', 'Kompak', 'CC BY-SA 3.0'),
   'd_clock_cutlery': p('a/a2', 'Kitchen_clock.IMG_20200501_184244.jpg', 'Ave Maria Mõistlik', 'CC BY-SA 4.0'),
+  // Added 2026-12-25 (catalog real-v7, app 3.10.0): 9 more decor items, each photo checked by eye.
+  'd_lamp_artemide_tizio': p('3/32', 'Lampe_Tizio_von_Richard_Sapper.jpg', 'Richard Sapper', 'CC BY 3.0'),
+  'd_chair_vitra_panton_chair': p('7/79', 'Panton_Chair_by_Verner_Panton.JPG', 'Tokumeigakarinoaoshima', 'CC0'),
+  'd_chair_ikea_poa_ng': p('a/a2', 'PO%C3%84NG_in_%E2%80%9CKnisa_Beige%E2%80%9D_%2845144076894%29.jpg', 'Paulo O', 'CC BY 2.0'),
+  'd_art_guitar': p('2/2d', 'Yamaha_F310.jpg', 'Glama1', 'CC BY-SA 4.0'),
+  'd_art_nanoleaf_shapes_hexagons': p('f/fa', 'Nanoleaf_Shapes.jpg', 'Serenaswiki', 'CC BY-SA 4.0'),
+  'd_art_nanoleaf_lines': p('5/55', 'Nanoleaf_Lines.jpg', 'Serenaswiki', 'CC BY-SA 4.0'),
+  'd_clock_braun_bc02': p('8/8c', 'BC02_-_Braun_-_01.jpg', 'Quercus acuta', 'CC BY-SA 4.0'),
+  'd_scent_yankee': p('8/83', '%E2%80%9C%E2%80%98Tis_the_Sea-Sun_in_Sydney%E2%80%9D_Yankee_Candle_scent.jpg', 'DannonCool', 'CC0'),
+  'd_vase_iittala': p('3/32', 'Aalto-maljakko%2C_Iittala._Alvar_Aalto._1956_-_n.1970-luku.jpg', 'Unknown author', 'CC BY 4.0'),
 }
