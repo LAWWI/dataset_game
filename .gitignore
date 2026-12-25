@@ -12,3 +12,9 @@ test-results
 *.tsbuildinfo
 .vercel
 photo-candidates.csv
+
+# Local dashboard and AI agent files (fork-friendly layout)
+AGENTS.md
+dashboard/
+.agents/
+.graphifyignore
