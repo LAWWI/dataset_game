@@ -211,5 +211,19 @@ Paradigm|Monitor 9 v.3|theater|24900|minimal|balanced|wired|large|wood|ลาย
 Technics|SB-7|theater|14900|retro|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นยุค 70 ดอกลำโพงสามดอก
 SVS|Prime Satellite 5.1|theater|39900|minimal|surround|surround|large|black|ดำ|pair|ชุดลำโพงแซทเทลไลต์พร้อมซับวูฟเฟอร์ สำหรับดูหนัง
 Sony|SS-GZR5D|theater|8990|rgb|bass|wired|large|black|ดำเงิน|pair|ลำโพงคู่ตัวใหญ่ของชุดเครื่องเสียง เบสหนัก
+Amazon|Tap|portable|3490|minimal|balanced|assistant|medium|black|ดำ|tube|ลำโพงอัจฉริยะพกพาได้ แตะปุ่มแล้วสั่งด้วยเสียง
+Bose|SoundLink Mini|portable|6990|minimal|bass|battery|compact|silver|เทาเงิน|box|ลำโพงพกพาตัวอะลูมิเนียม เบสแน่นเกินตัว มีแท่นชาร์จ
+Amazon|Echo Flex|desktop|990|minimal|vocal|assistant|compact|white|ขาว|mini|ลำโพงอัจฉริยะเสียบปลั๊กผนังได้เลย ตัวเล็กมาก
+Amazon|Echo Dot Max|desktop|3990|minimal|bass|assistant|compact|navy|กรมท่า|pebble|ลำโพงอัจฉริยะทรงกลม เสียงใหญ่กว่ารุ่นจิ๋ว
+Amazon|Echo Show (รุ่นแรก)|desktop|6990|minimal|balanced|assistant|medium|white|ขาว|box|จออัจฉริยะทรงเหลี่ยม ลำโพงอยู่ใต้จอ
+Amazon|Echo Show 2nd Gen|desktop|7990|minimal|balanced|assistant|medium|black|ดำ|box|จออัจฉริยะ 10 นิ้ว ลำโพงหลังจอ เสียงเต็มห้อง
+Google|Nest Hub|desktop|2990|minimal|vocal|assistant|compact|white|ขาวเทา|box|จออัจฉริยะ 7 นิ้ว มีลำโพงในตัว สั่งด้วยเสียง
+Sony|LSPX-S2|desktop|29900|minimal|vocal|battery|medium|gold|ทองอ่อน|tube|ลำโพงแก้วใส มีไฟแบบเทียนในตัว เสียงกระจายรอบตัว
+KEF|iQ1|desktop|9900|minimal|balanced|wired|compact|wood|ลายไม้อ่อน|box|ลำโพงวางหิ้งตัวเล็ก ดอกลำโพงโคแอกเชียล
+Bowers & Wilkins|DM5|desktop|9900|retro|balanced|wired|medium|wood|ลายไม้เข้ม|box|ลำโพงวางขาตั้งยุค 70 ตัวไม้ ของวินเทจ
+ADAM Audio|S3A|desktop|59900|minimal|balanced|wired|large|black|ดำ|box|ลำโพงมอนิเตอร์สตูดิโอวางแนวนอน ทวีตเตอร์ริบบอน
+Bowers & Wilkins|805S|theater|79900|minimal|balanced|wired|medium|black|ดำ|pair|ลำโพงวางขาตั้งคู่ ทวีตเตอร์ทรงกลมบนหัว ใช้เป็นลำโพงหน้าได้
+Bowers & Wilkins|604|theater|29900|minimal|bass|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นคู่ ดอกลำโพงสี่ดอก เบสแน่น
+KEF|Q50a|theater|9900|minimal|surround|surround|compact|black|ดำ|box|ลำโพงยิงเสียงขึ้นเพดาน วางบนลำโพงหลัก ให้เสียงจากด้านบน
 `
 export const MORE_SPEAKER_COLORS = C
