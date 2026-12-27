@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ROOM_BY_ID, SPOTS, type Product } from '../game/catalog'
 import {
   INK_D,
@@ -30,7 +30,13 @@ import {
 } from '../game/pixel/plans'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
 import { buildItemSprite } from '../game/pixel/itemSprites'
-import { collectLightSources, renderFloorLightLayer, renderTopLightLayer } from '../game/pixel/lighting'
+import {
+  applyLightingTuning,
+  collectLightSources,
+  renderFloorLightLayer,
+  renderTopLightLayer,
+  type LightingTuning,
+} from '../game/pixel/lighting'
 import { buildPlayerSprite, buildSprite } from '../game/pixel/sprites'
 
 export interface DollhouseProps {
@@ -40,6 +46,8 @@ export interface DollhouseProps {
   theme?: ThemeStyle
   itemColors?: Record<string, string>
   lightsOn?: boolean
+  lightingTuning?: LightingTuning
+  lightingOverlay?: ReactNode
   focusedRoom: string | null
   onFocusRoom: (room: string | null) => void
   placed: Record<string, string>
@@ -624,6 +632,8 @@ export function Dollhouse({
   theme = 'japandi',
   itemColors,
   lightsOn = true,
+  lightingTuning,
+  lightingOverlay,
   focusedRoom,
   onFocusRoom,
   placed,
@@ -1159,28 +1169,27 @@ export function Dollhouse({
   }
 
   // Dedicated dynamic lighting loop: carved destination-out darkness + 1px fine shaped stipple (45%) w/ calm glitter
-  const lightSources = useMemo(
-    () =>
-      collectLightSources({
-        plan,
-        homeType,
-        fixtures,
-        placed,
-        index,
-        itemColors,
-        resolveSpot: spotId => {
-          const base = coords[spotId]
-          if (!base) return null
-          const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
-          const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
-          if (!linked) return base
-          const fp = itemFootprint(linked)
-          return { ...base, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
-        },
-        mood,
-      }),
-    [plan, homeType, fixtures, placed, index, itemColors, coords, mood],
-  )
+  const lightSources = useMemo(() => {
+    const base = collectLightSources({
+      plan,
+      homeType,
+      fixtures,
+      placed,
+      index,
+      itemColors,
+      resolveSpot: spotId => {
+        const baseSpot = coords[spotId]
+        if (!baseSpot) return null
+        const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
+        const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
+        if (!linked) return baseSpot
+        const fp = itemFootprint(linked)
+        return { ...baseSpot, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
+      },
+      mood,
+    })
+    return applyLightingTuning(base, lightingTuning, homeType)
+  }, [plan, homeType, fixtures, placed, index, itemColors, coords, mood, lightingTuning])
 
   useEffect(() => {
     const floorCv = floorLightRef.current
@@ -1215,6 +1224,7 @@ export function Dollhouse({
         lightsOn,
         timeSec,
         animate: !reduced,
+        tuning: lightingTuning,
       })
       renderTopLightLayer(topCtx, darkCv, silhouetteRef.current, lightSources, {
         mood,
@@ -1222,6 +1232,7 @@ export function Dollhouse({
         timeSec,
         animate: !reduced,
         excludeDarkPoly,
+        tuning: lightingTuning,
       })
     }
 
@@ -1239,7 +1250,7 @@ export function Dollhouse({
     }
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [lightSources, mood, lightsOn, isRoomFocused, focusedRoom, plan, palette, theme, showGrid, fixtures, moveMode, interactive])
+  }, [lightSources, mood, lightsOn, lightingTuning, isRoomFocused, focusedRoom, plan, palette, theme, showGrid, fixtures, moveMode, interactive])
 
   // Smooth zoom transform toward focused room
   const zoomStyle = useMemo(() => {
@@ -1699,6 +1710,7 @@ export function Dollhouse({
                 </div>
               )
             })}
+        {lightingOverlay}
       </div>
     </div>
   )

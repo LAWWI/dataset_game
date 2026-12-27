@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildShops, productIndex } from '../src/game/catalog'
 import {
+  DEFAULT_LIGHTING_TUNING,
   LIGHT_DOT_DENSITY,
+  applyLightingTuning,
   collectLightSources,
+  defaultLayerForSource,
   renderFloorLightLayer,
   renderTopLightLayer,
 } from '../src/game/pixel/lighting'
@@ -142,5 +145,59 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
       { mood: 'night', lightsOn: false, timeSec: 1.2, animate: false },
     )
     expect(topOff.ops.rects).toBeLessThan(topOn.ops.rects)
+  })
+
+  it('applies LightingTuning overrides (disable, shift, shape, layer, colors, custom lights)', () => {
+    const plan = HOUSE_PLANS.house
+    const base = collectLightSources({
+      plan,
+      homeType: 'house',
+      fixtures: defaultFixtures('house'),
+      placed: {},
+      index,
+      resolveSpot: sid => SPOT_COORDS.house[sid] ?? null,
+      mood: 'night',
+    })
+    const tuned = applyLightingTuning(
+      base,
+      {
+        ...DEFAULT_LIGHTING_TUNING,
+        sources: {
+          ceil_bath: { enabled: false },
+          fx_h_tv: { dx: 12, dy: -8, shape: 'square', layer: 'top', outerHex: '#ff88cc', useClip: false },
+        },
+        custom: {
+          house: [
+            {
+              id: 'custom_1',
+              label: 'Custom 1',
+              shape: 'round',
+              layer: 'top',
+              cx: 480,
+              cy: 280,
+              rx: 32,
+              ry: 24,
+              innerHex: '#fff9c4',
+              outerHex: '#ffaa33',
+              cutAlpha: 0.9,
+              tintAlpha: 0.2,
+              dotScale: 1,
+            },
+          ],
+          apartment: [],
+        },
+      },
+      'house',
+    )
+    expect(tuned.some(s => s.id === 'ceil_bath')).toBe(false)
+    const tv = tuned.find(s => s.id === 'fx_h_tv')!
+    const baseTv = base.find(s => s.id === 'fx_h_tv')!
+    expect(tv.cx).toBe(baseTv.cx + 12)
+    expect(tv.cy).toBe(baseTv.cy - 8)
+    expect(tv.shape).toBe('square')
+    expect(defaultLayerForSource(tv)).toBe('top')
+    expect(tv.clipPoly).toBeUndefined()
+    expect(tv.outerHex).toBe('#ff88cc')
+    expect(tuned.some(s => s.id === 'custom_1')).toBe(true)
   })
 })

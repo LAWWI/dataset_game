@@ -8,6 +8,8 @@ export interface LightSource {
   id: string
   kind: 'window' | 'aquarium' | 'tv' | 'monitor' | 'stove' | 'ceiling' | 'item'
   shape: LightShape
+  /** Whether stipple/glow renders behind furniture/half-walls ('floor') or above ('top'). */
+  layer?: 'floor' | 'top'
   /** Center point in screen space (used by round/square cutouts & stipple). */
   cx: number
   cy: number
@@ -33,13 +35,145 @@ export interface LightSource {
   tintAlpha: number
   /** Darkness cutout alpha (0–1). */
   cutAlpha: number
-  /** Multiplier applied to base 45% Bayer dot density. */
+  /** Multiplier applied to base Bayer dot density. */
   dotScale: number
   /** Natural lights (windows) remain active even when room lights are toggled OFF. */
   alwaysOn?: boolean
 }
 
+export interface LightSourceOverride {
+  enabled?: boolean
+  shape?: LightShape
+  layer?: 'floor' | 'top'
+  dx?: number
+  dy?: number
+  rx?: number
+  ry?: number
+  cutAlpha?: number
+  tintAlpha?: number
+  dotScale?: number
+  innerHex?: string
+  outerHex?: string
+  useClip?: boolean
+}
+
+export interface CustomLightSpec {
+  id: string
+  label: string
+  shape: LightShape
+  layer: 'floor' | 'top'
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+  innerHex: string
+  outerHex: string
+  cutAlpha: number
+  tintAlpha: number
+  dotScale: number
+}
+
+export interface LightingTuning {
+  darkAlphaNight: number
+  darkAlphaGolden: number
+  dotDensity: number
+  animSpeed: number
+  /** 0 = no white sparkle glints, 1 = frequent glints (default 0.28 matches sparse calm sparkle). */
+  glitterAmt: number
+  sources: Record<string, LightSourceOverride>
+  custom: Record<HomeType, CustomLightSpec[]>
+}
+
 export const LIGHT_DOT_DENSITY = 0.45
+
+export const DEFAULT_LIGHTING_TUNING: LightingTuning = {
+  darkAlphaNight: 0.58,
+  darkAlphaGolden: 0.28,
+  dotDensity: LIGHT_DOT_DENSITY,
+  animSpeed: 1.0,
+  glitterAmt: 0.28,
+  sources: {},
+  custom: { house: [], apartment: [] },
+}
+
+export function applyLightingTuning(base: LightSource[], tuning: LightingTuning | undefined, homeType: HomeType): LightSource[] {
+  if (!tuning) return base
+  const out: LightSource[] = []
+  for (const s of base) {
+    const ov = tuning.sources[s.id]
+    if (ov?.enabled === false) continue
+    if (!ov) {
+      out.push(s)
+      continue
+    }
+    const dx = ov.dx ?? 0
+    const dy = ov.dy ?? 0
+    const nextOuter = normHex(ov.outerHex, s.outerHex)
+    const nextInner = normHex(ov.innerHex, s.innerHex)
+    const shiftPt = (p?: Pt): Pt | undefined => (p ? [p[0] + dx, p[1] + dy] : undefined)
+    const quad = s.quad ? (s.quad.map(p => [p[0] + dx, p[1] + dy] as Pt) as [Pt, Pt, Pt, Pt]) : undefined
+    out.push({
+      ...s,
+      shape: ov.shape ?? s.shape,
+      layer: ov.layer ?? s.layer,
+      cx: s.cx + dx,
+      cy: s.cy + dy,
+      rx: ov.rx ?? s.rx,
+      ry: ov.ry ?? s.ry,
+      quad,
+      edgeA: shiftPt(s.edgeA),
+      edgeB: shiftPt(s.edgeB),
+      edgeC: shiftPt(s.edgeC),
+      edgeD: shiftPt(s.edgeD),
+      innerHex: nextInner,
+      outerHex: nextOuter,
+      tintRgb: ov.outerHex ? hexRgb(nextOuter) : s.tintRgb,
+      tintAlpha: ov.tintAlpha ?? s.tintAlpha,
+      cutAlpha: ov.cutAlpha ?? s.cutAlpha,
+      dotScale: ov.dotScale ?? s.dotScale,
+      clipPoly: ov.useClip === false ? undefined : s.clipPoly,
+      wallClip: ov.useClip === false ? undefined : s.wallClip,
+    })
+  }
+  for (const c of tuning.custom[homeType] ?? []) {
+    const outer = normHex(c.outerHex, '#ffaa33')
+    const inner = normHex(c.innerHex, '#fff9c4')
+    const hw = Math.max(8, c.rx)
+    const hh = Math.max(8, c.ry)
+    const quad: [Pt, Pt, Pt, Pt] | undefined =
+      c.shape === 'quad'
+        ? [
+            [c.cx - hw, c.cy - hh],
+            [c.cx + hw, c.cy - hh],
+            [c.cx + hw, c.cy + hh],
+            [c.cx - hw, c.cy + hh],
+          ]
+        : undefined
+    out.push({
+      id: c.id,
+      kind: 'item',
+      shape: c.shape,
+      layer: c.layer,
+      cx: c.cx,
+      cy: c.cy,
+      rx: hw,
+      ry: hh,
+      quad,
+      innerHex: inner,
+      outerHex: outer,
+      tintRgb: hexRgb(outer),
+      tintAlpha: c.tintAlpha,
+      cutAlpha: c.cutAlpha,
+      dotScale: c.dotScale,
+    })
+  }
+  return out
+}
+
+export function defaultLayerForSource(s: LightSource): 'floor' | 'top' {
+  if (s.layer) return s.layer
+  return s.kind === 'item' || s.kind === 'aquarium' || s.kind === 'stove' ? 'top' : 'floor'
+}
 
 function normHex(h: string | undefined, fallback: string): string {
   if (!h) return fallback
@@ -490,6 +624,7 @@ function drawStippleDot(
   baseAlpha: number,
   timeSec: number,
   animate: boolean,
+  glitterAmt = 0.28,
 ) {
   const h = cellHash(x, y)
   if (!animate) {
@@ -499,13 +634,21 @@ function drawStippleDot(
     return
   }
   const tw = 0.5 + 0.5 * Math.sin(timeSec * (0.65 + h * 0.72) + h * 29)
-  const spark = h > 0.965 && tw > 0.91
+  const sparkHash = 1 - Math.max(0, Math.min(1, glitterAmt)) * 0.14
+  const spark = glitterAmt > 0.01 && h > sparkHash && tw > 0.91
   ctx.fillStyle = spark ? '#ffffff' : isInner ? innerHex : outerHex
   ctx.globalAlpha = spark ? 0.95 : baseAlpha * (0.76 + tw * 0.24)
   ctx.fillRect(x, y, 1, 1)
 }
 
-function drawRoundStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDensity: number, timeSec: number, animate: boolean) {
+function drawRoundStipple(
+  ctx: CanvasRenderingContext2D,
+  s: LightSource,
+  airDensity: number,
+  timeSec: number,
+  animate: boolean,
+  glitterAmt = 0.28,
+) {
   const gx0 = Math.round(s.cx)
   const gy0 = Math.round(s.cy)
   const rx = Math.round(s.rx)
@@ -523,13 +666,20 @@ function drawRoundStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDens
       const f = 1 - dist
       if (f * airDensity <= bayer(px, py)) continue
       const isInner = f > 0.55
-      drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.78 : 0.34 + f * 0.58, timeSec, animate)
+      drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.78 : 0.34 + f * 0.58, timeSec, animate, glitterAmt)
     }
   }
   ctx.globalAlpha = 1
 }
 
-function drawSquareStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDensity: number, timeSec: number, animate: boolean) {
+function drawSquareStipple(
+  ctx: CanvasRenderingContext2D,
+  s: LightSource,
+  airDensity: number,
+  timeSec: number,
+  animate: boolean,
+  glitterAmt = 0.28,
+) {
   const gx0 = Math.round(s.cx)
   const gy0 = Math.round(s.cy)
   const rx = Math.round(s.rx)
@@ -547,13 +697,20 @@ function drawSquareStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDen
       const f = 1 - dBox
       if (f * airDensity <= bayer(px, py)) continue
       const isInner = f > 0.52
-      drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.8 : 0.34 + f * 0.6, timeSec, animate)
+      drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.8 : 0.34 + f * 0.6, timeSec, animate, glitterAmt)
     }
   }
   ctx.globalAlpha = 1
 }
 
-function drawQuadStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDensity: number, timeSec: number, animate: boolean) {
+function drawQuadStipple(
+  ctx: CanvasRenderingContext2D,
+  s: LightSource,
+  airDensity: number,
+  timeSec: number,
+  animate: boolean,
+  glitterAmt = 0.28,
+) {
   if (!s.quad) return
   const [a, b, c, d] = s.quad
   const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0], d[0])))
@@ -581,7 +738,7 @@ function drawQuadStipple(ctx: CanvasRenderingContext2D, s: LightSource, airDensi
       const prog = Math.max(0, Math.min(1, ((x - mx0) * vx + (y - my0) * vy) / denom))
       const f = (1 - prog * 0.86) * airDensity
       if (f <= bayer(x, y)) continue
-      drawStippleDot(ctx, x, y, s.innerHex, s.outerHex, prog < 0.35, 0.62 * (1 - prog * 0.52), timeSec, animate)
+      drawStippleDot(ctx, x, y, s.innerHex, s.outerHex, prog < 0.35, 0.62 * (1 - prog * 0.52), timeSec, animate, glitterAmt)
     }
   }
   ctx.globalAlpha = 1
@@ -606,22 +763,25 @@ function drawPlusGlint(ctx: CanvasRenderingContext2D, x: number, y: number, colo
 export function renderFloorLightLayer(
   ctx: CanvasRenderingContext2D,
   sources: LightSource[],
-  opts: { mood: Mood; lightsOn: boolean; timeSec: number; animate: boolean },
+  opts: { mood: Mood; lightsOn: boolean; timeSec: number; animate: boolean; tuning?: LightingTuning },
 ) {
-  const { mood, lightsOn, timeSec, animate } = opts
+  const { mood, lightsOn, timeSec, animate, tuning } = opts
   const active = sources.filter(s => lightsOn || s.alwaysOn)
+  const tEff = timeSec * (tuning?.animSpeed ?? 1.0)
+  const baseDensity = tuning?.dotDensity ?? LIGHT_DOT_DENSITY
+  const glitterAmt = tuning?.glitterAmt ?? 0.28
 
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, WORLD_W, WORLD_H)
 
   const k = mood === 'night' ? 1.0 : mood === 'golden' ? 0.72 : 0.36
-  const moodDensity = LIGHT_DOT_DENSITY * (mood === 'day' ? 0.42 : mood === 'golden' ? 0.85 : 1.0)
+  const moodDensity = baseDensity * (mood === 'day' ? 0.42 : mood === 'golden' ? 0.85 : 1.0)
 
   // Soft floor/wall bounce tint (room-clipped so nothing spills across walls!)
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
   for (const s of active) {
-    if (s.kind === 'item') continue // placed items float above furniture & glow in top air layer
+    if (defaultLayerForSource(s) !== 'floor') continue
     withClipPoly(
       ctx,
       s.clipPoly,
@@ -641,17 +801,19 @@ export function renderFloorLightLayer(
   }
   ctx.restore()
 
-  // Room-clipped 1px shaped stipple behind furniture/half-walls (45% density!)
+  // Room-clipped 1px shaped stipple behind furniture/half-walls
   for (const s of active) {
-    if (s.kind === 'ceiling' || s.kind === 'item' || s.kind === 'aquarium' || s.kind === 'stove') continue
+    if (s.kind === 'ceiling' && s.dotScale <= 0) continue
+    if (defaultLayerForSource(s) !== 'floor') continue
     const d = moodDensity * s.dotScale
+    if (d <= 0.005) continue
     withClipPoly(
       ctx,
       s.clipPoly,
       () => {
-        if (s.shape === 'quad') drawQuadStipple(ctx, s, d, timeSec, animate)
-        else if (s.shape === 'square') drawSquareStipple(ctx, s, d, timeSec, animate)
-        else drawRoundStipple(ctx, s, d, timeSec, animate)
+        if (s.shape === 'quad') drawQuadStipple(ctx, s, d, tEff, animate, glitterAmt)
+        else if (s.shape === 'square') drawSquareStipple(ctx, s, d, tEff, animate, glitterAmt)
+        else drawRoundStipple(ctx, s, d, tEff, animate, glitterAmt)
       },
       s.wallClip,
     )
@@ -674,20 +836,26 @@ export function renderTopLightLayer(
     timeSec: number
     animate: boolean
     excludeDarkPoly?: Pt[]
+    tuning?: LightingTuning
   },
 ) {
-  const { mood, lightsOn, timeSec, animate, excludeDarkPoly } = opts
+  const { mood, lightsOn, timeSec, animate, excludeDarkPoly, tuning } = opts
   const active = sources.filter(s => lightsOn || s.alwaysOn)
+  const tEff = timeSec * (tuning?.animSpeed ?? 1.0)
+  const baseDensity = tuning?.dotDensity ?? LIGHT_DOT_DENSITY
+  const glitterAmt = tuning?.glitterAmt ?? 0.28
 
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, WORLD_W, WORLD_H)
 
   // 1) Carved darkness mask (destination-out!) clipped strictly to the diorama silhouette (sky/yard/city untouched!)
+  const nightA = tuning?.darkAlphaNight ?? 0.58
+  const goldenA = tuning?.darkAlphaGolden ?? 0.28
   const maskTint =
-    mood === 'night'
-      ? ('rgba(14, 9, 34, 0.58)' as const)
-      : mood === 'golden'
-        ? ('rgba(76, 26, 28, 0.28)' as const)
+    mood === 'night' && nightA > 0.005
+      ? `rgba(14, 9, 34, ${nightA.toFixed(3)})`
+      : mood === 'golden' && goldenA > 0.005
+        ? `rgba(76, 26, 28, ${goldenA.toFixed(3)})`
         : null
 
   if (maskTint) {
@@ -710,6 +878,7 @@ export function renderTopLightLayer(
         fillPoly(dctx, excludeDarkPoly, 'rgba(0,0,0,1)')
       }
       for (const s of active) {
+        if (s.cutAlpha <= 0.005) continue
         withClipPoly(
           dctx,
           s.clipPoly,
@@ -734,15 +903,46 @@ export function renderTopLightLayer(
     }
   }
 
-  // 2) Foreground emissive stipple ONLY for items sitting ON furniture (lamps/lights/candles/speaker LED),
-  //    aquarium surface shimmer, and stove embers — floor/window/TV stipple stays cleanly UNDER furniture!
-  const moodDensity = LIGHT_DOT_DENSITY * (mood === 'day' ? 0.42 : mood === 'golden' ? 0.85 : 1.0)
+  // 2) Foreground soft tint & stipple for any light whose layer === 'top'
+  const k = mood === 'night' ? 1.0 : mood === 'golden' ? 0.72 : 0.36
+  const moodDensity = baseDensity * (mood === 'day' ? 0.42 : mood === 'golden' ? 0.85 : 1.0)
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
   for (const s of active) {
-    if (s.kind !== 'item' && s.kind !== 'aquarium' && s.kind !== 'stove') continue
+    if (defaultLayerForSource(s) !== 'top' || s.tintAlpha <= 0.005) continue
+    withClipPoly(
+      ctx,
+      s.clipPoly,
+      () => {
+        if (s.shape === 'quad' && s.quad) {
+          const [a, b, c, d] = s.quad
+          const g = ctx.createLinearGradient((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (c[0] + d[0]) * 0.5, (c[1] + d[1]) * 0.5)
+          g.addColorStop(0, `rgba(${s.tintRgb[0]},${s.tintRgb[1]},${s.tintRgb[2]},${(s.tintAlpha * k * 0.7).toFixed(3)})`)
+          g.addColorStop(1, 'rgba(0,0,0,0)')
+          fillPoly(ctx, s.quad, g)
+        } else {
+          softGlow(ctx, s.cx, s.cy, s.rx * 1.05, s.ry * 1.05, s.tintRgb, s.tintAlpha * k * 0.7)
+        }
+      },
+      s.wallClip,
+    )
+  }
+  ctx.restore()
+
+  for (const s of active) {
+    if (defaultLayerForSource(s) !== 'top') continue
     const d = moodDensity * s.dotScale
-    if (s.shape === 'quad') drawQuadStipple(ctx, s, d * 0.72, timeSec, animate)
-    else if (s.shape === 'square') drawSquareStipple(ctx, s, d, timeSec, animate)
-    else drawRoundStipple(ctx, s, d, timeSec, animate)
+    if (d <= 0.005) continue
+    withClipPoly(
+      ctx,
+      s.clipPoly,
+      () => {
+        if (s.shape === 'quad') drawQuadStipple(ctx, s, d * 0.72, tEff, animate, glitterAmt)
+        else if (s.shape === 'square') drawSquareStipple(ctx, s, d, tEff, animate, glitterAmt)
+        else drawRoundStipple(ctx, s, d, tEff, animate, glitterAmt)
+      },
+      s.wallClip,
+    )
   }
 
   // 3) Subtle ray-of-light beam edges + slow calm dust motes + aquarium bubbles + rare '+' glints
@@ -772,12 +972,12 @@ export function renderTopLightLayer(
 
           for (let i = 0; i < 4; i++) {
             const u = ((i * 0.27 + 0.14) % 0.8) + 0.1
-            const prog = animate ? (i * 0.25 + timeSec * (0.022 + (i % 2) * 0.008)) % 1 : 0.25 + i * 0.18
+            const prog = animate ? (i * 0.25 + tEff * (0.022 + (i % 2) * 0.008)) % 1 : 0.25 + i * 0.18
             const ax = a[0] + (b[0] - a[0]) * u
             const ay = a[1] + (b[1] - a[1]) * u
             const bx = d[0] + (c[0] - d[0]) * u
             const by = d[1] + (c[1] - d[1]) * u
-            const sway = animate ? Math.sin(timeSec * 0.45 + i * 2.1) * 2.4 : 0
+            const sway = animate ? Math.sin(tEff * 0.45 + i * 2.1) * 2.4 : 0
             drawPlusGlint(
               ctx,
               Math.round(ax + (bx - ax) * prog + sway),
@@ -791,16 +991,16 @@ export function renderTopLightLayer(
       )
     } else if (s.kind === 'aquarium') {
       for (let i = 0; i < 3; i++) {
-        const prog = animate ? (i * 0.33 + timeSec * 0.09) % 1 : 0.3 + i * 0.2
-        const bx = Math.round(s.cx - 12 + i * 12 + (animate ? Math.sin(timeSec * 0.8 + i) * 1.4 : 0))
+        const prog = animate ? (i * 0.33 + tEff * 0.09) % 1 : 0.3 + i * 0.2
+        const bx = Math.round(s.cx - 12 + i * 12 + (animate ? Math.sin(tEff * 0.8 + i) * 1.4 : 0))
         const by = Math.round(s.cy - 6 - prog * 16)
         ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.82
         ctx.fillStyle = '#c8fff5'
         ctx.fillRect(bx, by, 1, 1)
       }
       ctx.globalAlpha = 1
-    } else if (s.kind === 'item' && animate) {
-      const pulse = Math.sin(timeSec * 0.9 + s.cx * 0.07)
+    } else if (s.kind === 'item' && animate && glitterAmt > 0.05) {
+      const pulse = Math.sin(tEff * 0.9 + s.cx * 0.07)
       if (pulse > 0.78) {
         drawPlusGlint(ctx, Math.round(s.cx + 8), Math.round(s.cy - 12), '#ffffff', (pulse - 0.78) / 0.22)
       }

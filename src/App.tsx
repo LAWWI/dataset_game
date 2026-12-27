@@ -15,11 +15,16 @@ import { DEMO, demoSave } from './lib/demo'
 
 // the admin page (exports, charts) loads only when #admin is opened, so players download less
 const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
+const LightingEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/LightingEditor').then(m => ({ default: m.LightingEditor })))
+  : null
 
 type Stage = 'consent' | 'profile' | 'uses' | 'game' | 'result'
 
 export default function App() {
-  const [isAdmin, setIsAdmin] = useState(location.hash === '#admin')
+  const [hash, setHash] = useState(location.hash)
+  const isAdmin = hash === '#admin'
+  const isLightingEditor = Boolean(LightingEditor && hash === '#lighting')
   const [stage, setStage] = useState<Stage>('consent')
   const [game, setGame] = useState<GameState | null>(null)
   const [saving, setSaving] = useState(false)
@@ -34,13 +39,20 @@ export default function App() {
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
-    const on = () => setIsAdmin(location.hash === '#admin')
+    const on = () => setHash(location.hash)
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [stage])
 
   if (isAdmin) return <Suspense fallback={<p className="p-6 text-ink/70" role="status">กำลังโหลดหน้าผู้ดูแล…</p>}><Admin /></Suspense>
+  if (isLightingEditor && LightingEditor) {
+    return (
+      <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Lighting Editor…</p>}>
+        <LightingEditor />
+      </Suspense>
+    )
+  }
 
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
