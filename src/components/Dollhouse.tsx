@@ -386,9 +386,16 @@ export function Dollhouse({
     fuCtx.clearRect(0, 0, WORLD_W, WORLD_H)
     const wallAlpha = focusedRoom ? 0.28 : 1.0
 
+    // Reuse one scratch pixel buffer + one offscreen canvas across the entire loop!
+    const scratch = createPxCore(WORLD_W, WORLD_H)
+    const tmpCv = document.createElement('canvas')
+    tmpCv.width = WORLD_W
+    tmpCv.height = WORLD_H
+    const tctx = tmpCv.getContext('2d')
+
     for (const node of sorted) {
+      scratch.buf.fill(null)
       if (node.kind === 'wall') {
-        const wp = createPxCore(WORLD_W, WORLD_H)
         if (node.style === 'door') {
           const dPts: [number, number][] = [
             I(node.gx, node.gy, 0),
@@ -396,8 +403,8 @@ export function Dollhouse({
             I(node.gx + node.w, node.gy + node.d, 0),
             I(node.gx, node.gy + node.d, 0),
           ]
-          wp.polyRamp(dPts, pal.accT, 'x')
-          wp.strokePoly(dPts, INK_D)
+          scratch.polyRamp(dPts, pal.accT, 'x')
+          scratch.strokePoly(dPts, INK_D)
         } else if (node.style === 'glass') {
           const gPts: [number, number][] = [
             I(node.gx, node.gy, 0),
@@ -405,85 +412,80 @@ export function Dollhouse({
             I(node.gx + node.w, node.gy, node.h),
             I(node.gx, node.gy, node.h),
           ]
-          wp.polyRamp(gPts, rp.glass, 'diag')
-          wp.line(...gPts[0], ...gPts[1], INK_D)
-          wp.line(...gPts[2], ...gPts[3], INK_D)
-          if (!node.hasPrev) wp.line(...gPts[3], ...gPts[0], INK_D)
-          if (!node.hasNext) wp.line(...gPts[1], ...gPts[2], INK_D)
+          scratch.polyRamp(gPts, rp.glass, 'diag')
+          scratch.line(...gPts[0], ...gPts[1], INK_D)
+          scratch.line(...gPts[2], ...gPts[3], INK_D)
+          if (!node.hasPrev) scratch.line(...gPts[3], ...gPts[0], INK_D)
+          if (!node.hasNext) scratch.line(...gPts[1], ...gPts[2], INK_D)
         } else if (node.style === 'railWood') {
           const horiz = node.w > node.d
           const p0 = I(node.gx, node.gy, 0)
           const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
           const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
           const p3 = I(node.gx, node.gy, node.h)
-          wp.polyRamp([p0, p1, p2, p3], [rp.deck[0], rp.deck[1]], 'y')
-          wp.line(...p0, ...p1, INK_D)
-          wp.line(...p2, ...p3, INK_D)
-          if (!node.hasPrev) wp.line(...p3, ...p0, INK_D)
-          if (!node.hasNext) wp.line(...p1, ...p2, INK_D)
+          scratch.polyRamp([p0, p1, p2, p3], [rp.deck[0], rp.deck[1]], 'y')
+          scratch.line(...p0, ...p1, INK_D)
+          scratch.line(...p2, ...p3, INK_D)
+          if (!node.hasPrev) scratch.line(...p3, ...p0, INK_D)
+          if (!node.hasNext) scratch.line(...p1, ...p2, INK_D)
         } else {
-          drawWallSeg(wp, I, rp, node.gx, node.gy, node.w, node.d, node.h, node.hasPrev, node.hasNext)
+          drawWallSeg(scratch, I, rp, node.gx, node.gy, node.w, node.d, node.h, node.hasPrev, node.hasNext)
         }
-        const tmp = document.createElement('canvas')
-        tmp.width = WORLD_W
-        tmp.height = WORLD_H
-        const tctx = tmp.getContext('2d')
         if (tctx) {
-          blitFast(tctx, wp.buf, WORLD_W, WORLD_H, wallAlpha)
-          fuCtx.drawImage(tmp, 0, 0)
+          tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+          blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+          fuCtx.globalAlpha = wallAlpha
+          fuCtx.drawImage(tmpCv, 0, 0)
+          fuCtx.globalAlpha = 1
         }
         continue
       }
 
       const it = node.it
       const def = FIXTURE_DEFS[it.def]
-      const lp = createPxCore(WORLD_W, WORLD_H)
       const [fx, fy] = I(it.gx + def.w * 0.5, it.gy + def.d * 0.5, 0)
       const Iw = (u: number, v: number, z = 0): [number, number] => I(it.gx + u, it.gy + v, z)
 
       if (def.kind === 'sprite' && def.sprKey && def.ax !== undefined && def.ay !== undefined) {
-        lp.stamp1to1(spriteCache[def.sprKey], Math.round(fx + def.ax), Math.round(fy + def.ay))
+        scratch.stamp1to1(spriteCache[def.sprKey], Math.round(fx + def.ax), Math.round(fy + def.ay))
       } else if (it.def === 'bed') {
-        lp.isoBoxD(Iw, 0.1, 0.1, 2.8, 0.35, 36, pal.woodD, pal.woodM, pal.woodL, INK_D)
-        lp.isoBoxD(Iw, 0.1, 0.45, 2.8, 2.35, 16, pal.secD, pal.secM, ['#fff8eb', '#e6d5bf'], INK_D)
-        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.2, 1.4, 2.6, 1.3, 5, pal.secD, pal.secM, pal.secT, INK_IN)
-        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.3, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 1.6, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
+        scratch.isoBoxD(Iw, 0.1, 0.1, 2.8, 0.35, 36, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        scratch.isoBoxD(Iw, 0.1, 0.45, 2.8, 2.35, 16, pal.secD, pal.secM, ['#fff8eb', '#e6d5bf'], INK_D)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.2, 1.4, 2.6, 1.3, 5, pal.secD, pal.secM, pal.secT, INK_IN)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.3, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 1.6, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
       } else if (it.def === 'desk') {
-        lp.isoBoxD(Iw, 0.2, 0.15, 1.5, 1.7, 19, pal.woodD, pal.woodM, pal.woodL, INK_D)
-        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.45, 0.45, 1.1, 13, '#181c2b', '#313d57', '#66d9ed', INK_D)
+        scratch.isoBoxD(Iw, 0.2, 0.15, 1.5, 1.7, 19, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.45, 0.45, 1.1, 13, '#181c2b', '#313d57', '#66d9ed', INK_D)
       } else if (it.def === 'table') {
-        lp.isoBoxD(Iw, 0.3, 0.3, 1.4, 1.4, 16, pal.woodD, '#fff4e0', '#fffcf2', INK_D)
+        scratch.isoBoxD(Iw, 0.3, 0.3, 1.4, 1.4, 16, pal.woodD, '#fff4e0', '#fffcf2', INK_D)
       } else if (it.def === 'kitchenCounter') {
-        lp.isoBoxD(Iw, 0.05, 0.1, 2.9, 0.85, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
-        lp.polyRamp([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], ['#6e8496', '#425263'])
-        lp.strokePoly([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], INK_IN)
-        lp.polyRamp([Iw(1.7, 0.25, 20), Iw(2.6, 0.25, 20), Iw(2.6, 0.8, 20), Iw(1.7, 0.8, 20)], '#2a2d3d')
-        lp.discD(...Iw(1.95, 0.52, 20), 2.8, 1.6, '#ef6351', INK_D)
-        lp.discD(...Iw(2.38, 0.52, 20), 2.4, 1.4, '#ffca3d', INK_D)
+        scratch.isoBoxD(Iw, 0.05, 0.1, 2.9, 0.85, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
+        scratch.polyRamp([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], ['#6e8496', '#425263'])
+        scratch.strokePoly([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], INK_IN)
+        scratch.polyRamp([Iw(1.7, 0.25, 20), Iw(2.6, 0.25, 20), Iw(2.6, 0.8, 20), Iw(1.7, 0.8, 20)], '#2a2d3d')
+        scratch.discD(...Iw(1.95, 0.52, 20), 2.8, 1.6, '#ef6351', INK_D)
+        scratch.discD(...Iw(2.38, 0.52, 20), 2.4, 1.4, '#ffca3d', INK_D)
       } else if (it.def === 'fridge') {
-        lp.isoBoxD(Iw, 0.1, 0.1, 0.85, 0.85, 42, ['#c4e3e3', '#9bc2c9'], ['#eefaf7', '#c4e3e3'], '#ffffff', INK_D)
-        lp.line(...Iw(0.1, 0.95, 24), ...Iw(0.95, 0.95, 24), INK_IN)
-        lp.line(...Iw(0.8, 0.95, 29), ...Iw(0.8, 0.95, 35), '#8c6b54')
-        lp.line(...Iw(0.8, 0.95, 12), ...Iw(0.8, 0.95, 19), '#8c6b54')
+        scratch.isoBoxD(Iw, 0.1, 0.1, 0.85, 0.85, 42, ['#c4e3e3', '#9bc2c9'], ['#eefaf7', '#c4e3e3'], '#ffffff', INK_D)
+        scratch.line(...Iw(0.1, 0.95, 24), ...Iw(0.95, 0.95, 24), INK_IN)
+        scratch.line(...Iw(0.8, 0.95, 29), ...Iw(0.8, 0.95, 35), '#8c6b54')
+        scratch.line(...Iw(0.8, 0.95, 12), ...Iw(0.8, 0.95, 19), '#8c6b54')
       } else if (it.def === 'tub') {
-        lp.isoBoxD(Iw, 0.05, 0.1, 1.9, 0.85, 16, '#cfd9de', '#f2f7fa', '#ffffff', INK_D)
-        lp.polyRamp([Iw(0.2, 0.25, 16), Iw(1.8, 0.25, 16), Iw(1.8, 0.82, 16), Iw(0.2, 0.82, 16)], ['#78dbe8', '#3db3c9'], 'diag')
+        scratch.isoBoxD(Iw, 0.05, 0.1, 1.9, 0.85, 16, '#cfd9de', '#f2f7fa', '#ffffff', INK_D)
+        scratch.polyRamp([Iw(0.2, 0.25, 16), Iw(1.8, 0.25, 16), Iw(1.8, 0.82, 16), Iw(0.2, 0.82, 16)], ['#78dbe8', '#3db3c9'], 'diag')
       } else if (it.def === 'toilet') {
-        lp.isoBoxD(Iw, 0.25, 0.12, 0.52, 0.28, 22, '#d4dde3', '#ffffff', '#ffffff', INK_D)
-        lp.isoBoxD(Iw, 0.25, 0.38, 0.52, 0.48, 12, '#cfd9de', '#f0f5f7', '#ffffff', INK_D)
+        scratch.isoBoxD(Iw, 0.25, 0.12, 0.52, 0.28, 22, '#d4dde3', '#ffffff', '#ffffff', INK_D)
+        scratch.isoBoxD(Iw, 0.25, 0.38, 0.52, 0.48, 12, '#cfd9de', '#f0f5f7', '#ffffff', INK_D)
       } else if (it.def === 'vanity') {
-        lp.isoBoxD(Iw, 0.1, 0.15, 0.85, 0.72, 18, pal.woodD, pal.woodM, '#ffffff', INK_D)
-        lp.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
+        scratch.isoBoxD(Iw, 0.1, 0.15, 0.85, 0.72, 18, pal.woodD, pal.woodM, '#ffffff', INK_D)
+        scratch.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
       }
 
-      const tmp = document.createElement('canvas')
-      tmp.width = WORLD_W
-      tmp.height = WORLD_H
-      const tctx = tmp.getContext('2d')
       if (tctx) {
-        blitFast(tctx, lp.buf, WORLD_W, WORLD_H, 1.0)
-        fuCtx.drawImage(tmp, 0, 0)
+        tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+        blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+        fuCtx.drawImage(tmpCv, 0, 0)
       }
     }
 
@@ -493,25 +495,28 @@ export function Dollhouse({
       frontW.set(lx, ly, pal.lampOn ? '#fff3ad' : '#ffe694')
       if (pal.lampOn) frontW.ditherGlow(lx, ly, 12, '#ffe899', '#ff9d42', 0.25)
     }
-    if (mood === 'golden') {
-      const beam = createPxCore(WORLD_W, WORLD_H)
-      beam.ditherBeam(80, 320, 280, 760, '#ffe099', null)
-      const tmp = document.createElement('canvas')
-      tmp.width = WORLD_W
-      tmp.height = WORLD_H
-      const tctx = tmp.getContext('2d')
-      if (tctx) {
-        blitFast(tctx, beam.buf, WORLD_W, WORLD_H, 0.32)
-        fuCtx.drawImage(tmp, 0, 0)
-      }
+    if (mood === 'golden' && tctx) {
+      scratch.buf.fill(null)
+      scratch.ditherBeam(80, 320, 280, 760, '#ffe099', '#ffe099')
+      tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+      blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+      fuCtx.globalAlpha = 0.28
+      fuCtx.drawImage(tmpCv, 0, 0)
+      fuCtx.globalAlpha = 1
     }
 
-    backCv.width = WORLD_W
-    backCv.height = WORLD_H
-    floorCv.width = WORLD_W
-    floorCv.height = WORLD_H
-    frontCv.width = WORLD_W
-    frontCv.height = WORLD_H
+    if (backCv.width !== WORLD_W || backCv.height !== WORLD_H) {
+      backCv.width = WORLD_W
+      backCv.height = WORLD_H
+    }
+    if (floorCv.width !== WORLD_W || floorCv.height !== WORLD_H) {
+      floorCv.width = WORLD_W
+      floorCv.height = WORLD_H
+    }
+    if (frontCv.width !== WORLD_W || frontCv.height !== WORLD_H) {
+      frontCv.width = WORLD_W
+      frontCv.height = WORLD_H
+    }
 
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
@@ -575,7 +580,7 @@ export function Dollhouse({
                       onFocusRoom(rid)
                     }
                   }}
-                  className="cursor-pointer transition-opacity outline-none"
+                  className="cursor-pointer transition-opacity focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
                   fill={isFocus ? '#ffc845' : '#ffffff'}
                   fillOpacity={isFocus ? 0.14 : 0}
                   stroke={isFocus ? '#ffc845' : '#1f121d'}

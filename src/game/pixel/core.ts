@@ -424,10 +424,11 @@ export function topoSortBoxes<T extends SortBox>(
       const [ax0, ax1] = span(a)
       const [bx0, bx1] = span(b)
       if (ax1 <= bx0 + 0.5 || bx1 <= ax0 + 0.5) continue
-      const aBX = a.gx + a.w <= b.gx + 0.05
-      const bBX = b.gx + b.w <= a.gx + 0.05
-      const aBY = a.gy + a.d <= b.gy + 0.05
-      const bBY = b.gy + b.d <= a.gy + 0.05
+      const tol = a.kind !== b.kind ? 0.13 : 0.05
+      const aBX = a.gx + a.w <= b.gx + tol
+      const bBX = b.gx + b.w <= a.gx + tol
+      const aBY = a.gy + a.d <= b.gy + tol
+      const bBY = b.gy + b.d <= a.gy + tol
       if ((aBX && !bBY) || (aBY && !bBX)) {
         before[i].push(j)
         indeg[j]++

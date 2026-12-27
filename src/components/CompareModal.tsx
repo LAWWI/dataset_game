@@ -29,7 +29,7 @@ export function CompareModal({ items, onClose, onRemove }: {
           <h3 id="cmp-title" className="font-display text-xl">เปรียบเทียบสินค้า</h3>
           <button
             type="button"
-            className="px-btn flex size-10 items-center justify-center text-base font-bold"
+            className="px-btn flex size-11 items-center justify-center text-base font-bold"
             onClick={onClose}
             aria-label="ปิดหน้าเปรียบเทียบ"
           >
@@ -39,16 +39,16 @@ export function CompareModal({ items, onClose, onRemove }: {
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           {items.map(p => (
-            <div key={p.id} className="border-2 border-[var(--px-ink)] bg-white p-3">
+            <div key={p.id} className="border-2 border-[var(--px-ink)] bg-white p-3 text-ink">
               <div className="aspect-square overflow-hidden bg-[#f6f3ee] p-3">
                 <ProductArt p={p} big />
               </div>
               <p className="mt-2 text-xs font-bold uppercase tracking-wide text-[#24315e]">{p.brand}</p>
-              <p className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</p>
+              <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{p.name}</p>
               <p className="mt-1 font-display text-lg text-coral">{baht(p.thb)}</p>
               <button
                 type="button"
-                className="mt-2 min-h-9 w-full border-2 border-[var(--px-ink)] bg-[#f6f3ee] px-2 text-xs font-semibold hover:bg-sun/30"
+                className="mt-2 min-h-11 w-full border-2 border-[var(--px-ink)] bg-[#f6f3ee] px-2 text-xs font-semibold text-ink hover:bg-sun/30"
                 onClick={() => onRemove(p.id)}
               >
                 เอาออกจากการเทียบ
@@ -57,13 +57,13 @@ export function CompareModal({ items, onClose, onRemove }: {
           ))}
         </div>
 
-        <table className="mt-4 w-full border-2 border-[var(--px-ink)] bg-white text-sm">
+        <table className="mt-4 w-full border-2 border-[var(--px-ink)] bg-white text-sm text-ink">
           <tbody>
             {rows.map(([label, ...vals]) => (
               <tr key={label} className="border-t-2 border-[var(--px-ink)] first:border-t-0">
-                <th scope="row" className="w-24 bg-[#f3e4cd] p-2 text-left text-xs font-bold">{label}</th>
+                <th scope="row" className="w-24 bg-[#f3e4cd] p-2 text-left text-xs font-bold text-ink">{label}</th>
                 {vals.map((v, i) => (
-                  <td key={i} className="border-l border-[var(--px-ink)]/20 p-2 text-xs sm:text-sm">{v}</td>
+                  <td key={i} className="border-l border-[var(--px-ink)]/20 p-2 text-xs text-ink sm:text-sm">{v}</td>
                 ))}
               </tr>
             ))}

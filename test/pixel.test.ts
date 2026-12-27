@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { SPOTS } from '../src/game/catalog'
 import { createPxCore, topoSortBoxes, type Mood, type PaletteName, type SortBox } from '../src/game/pixel/core'
 import { getPalette, roomPal } from '../src/game/pixel/palettes'
-import { HOUSE_PLANS, SPOT_COORDS, canPlaceItem, defaultFixtures } from '../src/game/pixel/plans'
+import { HOUSE_PLANS, SPOT_COORDS, canPlaceItem, defaultFixtures, tileToScreen } from '../src/game/pixel/plans'
 import { buildSprite, type SpriteKey } from '../src/game/pixel/sprites'
 
 const HEX6 = /^#[0-9a-f]{6}$/i
@@ -103,5 +103,28 @@ describe('floorplans & Style B sprites', () => {
       expect(maxX, k).toBeLessThan(spr.w)
       expect(maxY, k).toBeLessThan(spr.h)
     }
+  })
+
+  it('orders flush furniture and interior half-walls without Z-order inversion', () => {
+    const house = HOUSE_PLANS.house
+    const toH = (gx: number, gy: number, z = 0) => tileToScreen(house, gx, gy, z)
+    const tub = { id: 'h_tub', kind: 'item' as const, gx: 13, gy: 4, w: 2, d: 1 }
+    const wallBehindTub = { id: 'w_tub', kind: 'wall' as const, gx: 14, gy: 4 - 0.125, w: 1, d: 0.25 }
+    expect(topoSortBoxes([wallBehindTub, tub], toH).map(x => x.id)).toEqual(['w_tub', 'h_tub'])
+
+    const spk = { id: 'h_spk', kind: 'item' as const, gx: 1, gy: 11, w: 3, d: 2 }
+    const doorBehindSpk = { id: 'w_door', kind: 'wall' as const, gx: 3, gy: 11 - 0.125, w: 1, d: 0.25 }
+    expect(topoSortBoxes([doorBehindSpk, spk], toH).map(x => x.id)).toEqual(['w_door', 'h_spk'])
+
+    const apt = HOUSE_PLANS.apartment
+    const toA = (gx: number, gy: number, z = 0) => tileToScreen(apt, gx, gy, z)
+    const cntr = { id: 'a_cntr', kind: 'item' as const, gx: 2, gy: 11, w: 3, d: 1 }
+    const bathWall = { id: 'w_bath', kind: 'wall' as const, gx: 2, gy: 12 - 0.125, w: 1, d: 0.25 }
+    expect(topoSortBoxes([bathWall, cntr], toA).map(x => x.id)).toEqual(['a_cntr', 'w_bath'])
+  })
+
+  it('does not bake a static duplicate avatar into defaultFixtures', () => {
+    expect(defaultFixtures('house').some(f => f.def === 'avatar')).toBe(false)
+    expect(defaultFixtures('apartment').some(f => f.def === 'avatar')).toBe(false)
   })
 })

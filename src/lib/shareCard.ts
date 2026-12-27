@@ -22,14 +22,22 @@ function kindLetter(kind?: Product['kind']): string {
   return 'A'
 }
 
-/** Loads an external image with CORS enabled; resolves null on error so canvas export never throws SecurityError. */
-export function loadImageCorsSafe(url: string): Promise<HTMLImageElement | null> {
+/** Loads an external image with CORS enabled and timeout; resolves null on error so export never hangs or throws. */
+export function loadImageCorsSafe(url: string, timeoutMs = 5000): Promise<HTMLImageElement | null> {
   if (typeof Image === 'undefined' || !url) return Promise.resolve(null)
   return new Promise(resolve => {
+    let settled = false
+    const done = (val: HTMLImageElement | null) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(val)
+    }
+    const timer = setTimeout(() => done(null), timeoutMs)
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
+    img.onload = () => done(img)
+    img.onerror = () => done(null)
     img.src = url
   })
 }
@@ -43,7 +51,7 @@ export async function renderShareCard(opts: {
   index: Record<string, Product>
   totalSpent: number
   sourceCanvases?: HTMLCanvasElement[]
-}): Promise<string> {
+}, allowPhotos = true): Promise<string> {
   const W = 1080
   const H = 1350
   const cv = document.createElement('canvas')
@@ -122,11 +130,11 @@ export async function renderShareCard(opts: {
     ctx.strokeRect(bx, by + 12, bw, 22)
   })
 
-  // Whole-house snapshot frame
-  const hx = 86
-  const hy = 526
-  const hw = W - 172
-  const hh = 516
+  // Whole-house snapshot frame (exact 960×560 1:1 centered inside 1080px card!)
+  const hx = 60
+  const hy = 516
+  const hw = 960
+  const hh = 560
   ctx.fillStyle = isNight ? '#1c122e' : opts.mood === 'golden' ? '#e8b38c' : '#edd9be'
   ctx.fillRect(hx, hy, hw, hh)
 
@@ -134,7 +142,7 @@ export async function renderShareCard(opts: {
     ctx.imageSmoothingEnabled = false
     for (const src of opts.sourceCanvases) {
       try {
-        ctx.drawImage(src, hx + 8, hy + 8, hw - 16, hh - 16)
+        ctx.drawImage(src, hx, hy, hw, hh)
       } catch {
         // ignore tainted/unavailable source canvas
       }
@@ -171,59 +179,69 @@ export async function renderShareCard(opts: {
   ctx.strokeRect(hx, hy, hw, hh)
 
   // Speakers strip (CORS-safe photo or Type A/B/C badge fallback)
-  const speakers = Object.values(opts.placed)
+  const allSpeakers = Object.values(opts.placed)
     .map(id => opts.index[id])
     .filter((p): p is Product => Boolean(p?.isSpeaker))
-    .slice(0, 4)
+  const speakers = allSpeakers.slice(0, 4)
 
   ctx.fillStyle = textCol
   ctx.font = 'bold 26px "Prompt", "IBM Plex Sans Thai", sans-serif'
-  ctx.fillText(`ลำโพงในบ้าน (${speakers.length} รุ่น) · ยอดรวม ${baht(opts.totalSpent)}`, 86, 1094)
+  ctx.fillText(`ลำโพงในบ้าน (${allSpeakers.length} รุ่น) · ยอดรวม ${baht(opts.totalSpent)}`, 86, 1110)
 
-  for (let i = 0; i < speakers.length; i++) {
-    const p = speakers[i]
-    const cx = 86 + i * 232
-    const cy = 1118
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(cx, cy, 212, 134)
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 4
-    ctx.strokeRect(cx, cy, 212, 134)
+  const paintSpeakers = async (allowPhotos: boolean) => {
+    for (let i = 0; i < speakers.length; i++) {
+      const p = speakers[i]
+      const cx = 86 + i * 232
+      const cy = 1126
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(cx, cy, 212, 134)
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 4
+      ctx.strokeRect(cx, cy, 212, 134)
 
-    const loaded = p.img ? await loadImageCorsSafe(p.img) : null
-    if (loaded) {
-      try {
-        ctx.drawImage(loaded, cx + 14, cy + 12, 76, 76)
-      } catch {
+      const loaded = allowPhotos && p.img ? await loadImageCorsSafe(p.img) : null
+      if (loaded) {
+        try {
+          ctx.drawImage(loaded, cx + 14, cy + 12, 76, 76)
+        } catch {
+          ctx.fillStyle = '#24315e'
+          ctx.fillRect(cx + 14, cy + 12, 76, 76)
+          ctx.fillStyle = '#ffc845'
+          ctx.font = 'bold 34px "Prompt", sans-serif'
+          ctx.fillText(kindLetter(p.kind), cx + 40, cy + 62)
+        }
+      } else {
         ctx.fillStyle = '#24315e'
         ctx.fillRect(cx + 14, cy + 12, 76, 76)
         ctx.fillStyle = '#ffc845'
         ctx.font = 'bold 34px "Prompt", sans-serif'
         ctx.fillText(kindLetter(p.kind), cx + 40, cy + 62)
       }
-    } else {
-      ctx.fillStyle = '#24315e'
-      ctx.fillRect(cx + 14, cy + 12, 76, 76)
-      ctx.fillStyle = '#ffc845'
-      ctx.font = 'bold 34px "Prompt", sans-serif'
-      ctx.fillText(kindLetter(p.kind), cx + 40, cy + 62)
-    }
 
-    ctx.fillStyle = '#24315e'
-    ctx.font = 'bold 16px "IBM Plex Sans Thai", sans-serif'
-    ctx.fillText(p.brand.slice(0, 12), cx + 100, cy + 40)
-    ctx.fillStyle = '#1f121d'
-    ctx.font = 'bold 17px "IBM Plex Sans Thai", sans-serif'
-    ctx.fillText(p.name.slice(0, 12), cx + 100, cy + 66)
-    ctx.fillStyle = '#ff6b4a'
-    ctx.font = 'bold 18px "IBM Plex Sans Thai", sans-serif'
-    ctx.fillText(baht(p.thb), cx + 14, cy + 116)
+      ctx.fillStyle = '#24315e'
+      ctx.font = 'bold 16px "IBM Plex Sans Thai", sans-serif'
+      ctx.fillText(p.brand.slice(0, 12), cx + 100, cy + 40)
+      ctx.fillStyle = '#1f121d'
+      ctx.font = 'bold 17px "IBM Plex Sans Thai", sans-serif'
+      ctx.fillText(p.name.slice(0, 12), cx + 100, cy + 66)
+      ctx.fillStyle = '#ff6b4a'
+      ctx.font = 'bold 18px "IBM Plex Sans Thai", sans-serif'
+      ctx.fillText(baht(p.thb), cx + 14, cy + 116)
+    }
   }
+
+  await paintSpeakers(allowPhotos)
 
   // Footer
   ctx.fillStyle = mutedCol
   ctx.font = '18px "IBM Plex Sans Thai", sans-serif'
-  ctx.fillText('KMITL CE69-30 · Verdict Mall (เพื่อความสนุกในเกม ไม่ใช่แบบทดสอบ MBTI® ทางการ)', 86, 1288)
+  ctx.fillText('KMITL CE69-30 · Verdict Mall (เพื่อความสนุกในเกม ไม่ใช่แบบทดสอบ MBTI® ทางการ)', 86, 1292)
 
-  return cv.toDataURL('image/png')
+  try {
+    return cv.toDataURL('image/png')
+  } catch (err) {
+    if (!allowPhotos) throw err
+    // External image tainted this canvas; retry once on a fresh untainted canvas without external photos
+    return renderShareCard(opts, false)
+  }
 }

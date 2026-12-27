@@ -58,6 +58,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
 
   return (
     <Shell>
+      <div data-mood={prefs.mood}>
       <section className="overflow-hidden border-2 border-[var(--px-ink)] bg-plum text-white shadow-[4px_4px_0_#1f121d]">
         <div className="p-6 sm:p-10">
           <p className="text-white/80">ฉลองขึ้นบ้านใหม่แล้ว</p>
@@ -153,6 +154,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
         </details>
       ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-3"><Button variant="ghost" onClick={onRestart}>เล่นอีกครั้ง</Button>{DEMO ? <a className="min-h-11 content-center px-2 underline" href="#admin">ดูหน้าผู้ดูแล (เดโม)</a> : null}</div>
+      </div>
     </Shell>
   )
 }

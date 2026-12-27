@@ -364,7 +364,6 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
       { id: 'a_sink', def: 'vanity', gx: 3, gy: 15 },
       { id: 'a_wc', def: 'toilet', gx: 2, gy: 15 },
       { id: 'a_tub', def: 'tub', gx: 0, gy: 15 },
-      { id: 'a_avatar', def: 'avatar', gx: 4, gy: 4 },
     ]
   }
   return [
@@ -374,7 +373,6 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
     { id: 'h_shelf', def: 'shelf', gx: 0, gy: 6 },
     { id: 'h_sofa', def: 'sofa', gx: 2, gy: 6 },
     { id: 'h_tv', def: 'tv', gx: 6, gy: 7 },
-    { id: 'h_avatar', def: 'avatar', gx: 5, gy: 9 },
     { id: 'h_sink', def: 'vanity', gx: 13, gy: 1 },
     { id: 'h_tub', def: 'tub', gx: 13, gy: 4 },
     { id: 'h_wc', def: 'toilet', gx: 12, gy: 5 },

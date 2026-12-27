@@ -43,4 +43,26 @@ describe('shareCard CORS safety', () => {
       vi.stubGlobal('Image', orig)
     }
   })
+
+  it('times out and resolves null if an external image hangs indefinitely', async () => {
+    vi.useFakeTimers()
+    const orig = globalThis.Image
+    class HangingImage {
+      crossOrigin = ''
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_v: string) {
+        // intentionally never fires onload or onerror
+      }
+    }
+    vi.stubGlobal('Image', HangingImage)
+    try {
+      const p = loadImageCorsSafe('https://upload.wikimedia.org/hang.jpg', 500)
+      vi.advanceTimersByTime(600)
+      await expect(p).resolves.toBeNull()
+    } finally {
+      vi.stubGlobal('Image', orig)
+      vi.useRealTimers()
+    }
+  })
 })

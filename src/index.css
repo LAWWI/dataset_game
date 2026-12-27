@@ -49,8 +49,9 @@ button { cursor: pointer; }
   --px-muted: #5e4453;
   --px-bevel-hi: #ffffff;
   --px-bevel-lo: #d6c0a2;
-  --px-accent: #ff6b4a;
-  --px-accent-lo: #c2452a;
+  --px-accent: #d9482a;
+  --px-accent-lo: #9b2e17;
+  --px-accent-text: #ffffff;
 }
 
 [data-mood="golden"] {
@@ -62,8 +63,9 @@ button { cursor: pointer; }
   --px-muted: #69444e;
   --px-bevel-hi: #fff8ea;
   --px-bevel-lo: #cca37c;
-  --px-accent: #f07b3f;
-  --px-accent-lo: #b44b1c;
+  --px-accent: #b84b18;
+  --px-accent-lo: #7f310c;
+  --px-accent-text: #ffffff;
 }
 
 [data-mood="night"] {
@@ -77,6 +79,7 @@ button { cursor: pointer; }
   --px-bevel-lo: #171022;
   --px-accent: #ffb84d;
   --px-accent-lo: #b97517;
+  --px-accent-text: #1f121d;
 }
 
 .px-canvas {
@@ -115,7 +118,7 @@ button { cursor: pointer; }
 }
 .px-btn[data-active="true"] {
   background: var(--px-accent);
-  color: #fff;
+  color: var(--px-accent-text);
   box-shadow:
     inset 2px 2px 0 rgba(255, 255, 255, 0.35),
     inset -2px -2px 0 var(--px-accent-lo),
@@ -138,5 +141,5 @@ button { cursor: pointer; }
 .px-group > button:last-child { border-right: 0; }
 .px-group > button[data-active="true"] {
   background: var(--px-accent);
-  color: #fff;
+  color: var(--px-accent-text);
 }

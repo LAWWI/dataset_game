@@ -239,7 +239,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             {focusedRoom ? (
               <button
                 type="button"
-                className="px-btn min-h-10 px-3 text-xs font-bold sm:text-sm"
+                className="px-btn min-h-11 px-3 text-xs font-bold sm:text-sm"
                 onClick={() => { sfx.tap(); setFocusedRoom(null) }}
               >
                 ← ทั้งบ้าน (Esc)
@@ -251,8 +251,13 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   key={t}
                   type="button"
                   data-active={homeType === t ? 'true' : 'false'}
-                  onClick={() => { sfx.tap(); setHomeType(t) }}
-                  className="min-h-10 px-2.5 text-xs font-semibold sm:text-sm"
+                  onClick={() => {
+                    sfx.tap()
+                    setHomeType(t)
+                    const anchor = SPOT_COORDS[t][SPOTS.find(s => s.room === room)?.id ?? 'l_tv']
+                    if (anchor) setMe({ gx: anchor.gx, gy: anchor.gy })
+                  }}
+                  className="min-h-11 px-2.5 text-xs font-semibold sm:text-sm"
                 >
                   {label}
                 </button>
@@ -268,7 +273,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   type="button"
                   data-active={mood === m ? 'true' : 'false'}
                   onClick={() => { sfx.tap(); setMood(m) }}
-                  className="min-h-10 px-2 text-xs font-semibold"
+                  className="min-h-11 px-2 text-xs font-semibold"
                 >
                   {label}
                 </button>
@@ -281,7 +286,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   type="button"
                   data-active={palette === p ? 'true' : 'false'}
                   onClick={() => { sfx.tap(); setPalette(p) }}
-                  className="min-h-10 px-2 text-xs font-semibold"
+                  className="min-h-11 px-2 text-xs font-semibold"
                 >
                   {label}
                 </button>

@@ -87,11 +87,12 @@ export function Shop({ spot, tabs, placed, index, total, since, onClose }: {
   }, [])
   const trapTab = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || !page.current) return
-    const f = [...page.current.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, a[href]')]
+    const scope = page.current.querySelector<HTMLElement>('[data-compare-modal], [data-room-preview]') ?? page.current
+    const f = [...scope.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, a[href]')]
     if (!f.length) return
     const first = f[0], last = f[f.length - 1]
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === page.current)) { e.preventDefault(); last.focus() }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === scope || !scope.contains(document.activeElement))) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && (document.activeElement === last || !scope.contains(document.activeElement))) { e.preventDefault(); first.focus() }
   }
 
   const note = (f: string) => { log.current.filters.push(f) }
@@ -379,7 +380,7 @@ export function Shop({ spot, tabs, placed, index, total, since, onClose }: {
                 <h3 id="preview-title" className="font-display text-lg">ลองวางใน{spot.name}</h3>
                 <button
                   type="button"
-                  className="px-btn flex size-10 items-center justify-center font-bold"
+                  className="px-btn flex size-11 items-center justify-center font-bold"
                   onClick={() => setShowPreview(false)}
                   aria-label="ปิดหน้าต่างตัวอย่าง"
                 >
@@ -396,7 +397,7 @@ export function Shop({ spot, tabs, placed, index, total, since, onClose }: {
                   </span>
                 </div>
               </div>
-              <p className="mt-3 text-center text-xs text-ink/70">ตัวอย่างการวางเท่านั้น ยังไม่ได้สั่งซื้อหรือชำระเงิน</p>
+              <p className="mt-3 text-center text-xs" style={{ color: 'var(--px-muted)' }}>ตัวอย่างการวางเท่านั้น ยังไม่ได้สั่งซื้อหรือชำระเงิน</p>
               <button
                 type="button"
                 className="px-btn mt-4 min-h-11 w-full text-sm font-semibold"
@@ -456,7 +457,7 @@ function Card({
           aria-pressed={wished}
           aria-label={wished ? `เอา ${p.name} ออกจากรายการที่ชอบ` : `เพิ่ม ${p.name} ในรายการที่ชอบ`}
           onClick={onToggleWish}
-          className={`flex min-h-10 flex-1 items-center justify-center border-r-2 border-[var(--px-ink)] text-xs font-semibold ${
+          className={`flex min-h-11 flex-1 items-center justify-center border-r-2 border-[var(--px-ink)] text-xs font-semibold ${
             wished ? 'bg-coral text-white' : 'text-ink hover:bg-white/60'
           }`}
         >
@@ -469,7 +470,7 @@ function Card({
           disabled={compareDisabled}
           aria-label={`เปรียบเทียบ ${p.name}`}
           onClick={onToggleCompare}
-          className={`flex min-h-10 flex-1 items-center justify-center text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`flex min-h-11 flex-1 items-center justify-center text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
             compared ? 'bg-sun text-ink' : 'text-ink hover:bg-white/60'
           }`}
         >
