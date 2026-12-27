@@ -16,7 +16,7 @@ export interface Room { id: RoomId; name: string; blurb: string; wall: string; f
 export const ROOMS: Room[] = [
   { id: 'living', name: 'ห้องนั่งเล่น', blurb: 'มุมดูหนัง ฟังเพลง และรับแขก', wall: '#f3e6d3', floor: '#c9a57c' },
   { id: 'bedroom', name: 'ห้องนอน', blurb: 'มุมพักผ่อนและโต๊ะทำงานส่วนตัว', wall: '#dfe7ef', floor: '#b8916a' },
-  { id: 'outdoor', name: 'นอกบ้าน', blurb: 'ระเบียงและสวนหน้าบ้าน ไว้นั่งเล่นและปาร์ตี้', wall: '#bfe3f2', floor: '#8cc084' },
+  { id: 'outdoor', name: 'หน้าบ้าน', blurb: 'ระเบียงและสวนหน้าบ้าน ไว้นั่งเล่นและปาร์ตี้', wall: '#bfe3f2', floor: '#8cc084' },
 ]
 export const ROOM_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r])) as Record<RoomId, Room>
 
