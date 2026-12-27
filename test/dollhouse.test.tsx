@@ -245,4 +245,44 @@ describe('Dollhouse', () => {
     expect(bgCanvas).not.toBeNull()
     expect(bgCanvas?.className).toContain('blur-[2px]')
   })
+
+  it('replaces dashed hover outline with room lift, dark fade, and upward ray of light', () => {
+    const { container, rerender } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom={null}
+        onFocusRoom={() => {}}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    const livingPoly = container.querySelector('[data-zone="living"]')!
+    expect(livingPoly.getAttribute('stroke-dasharray')).toBeNull()
+
+    // Hovering a room in overview triggers lift, dim overlay, and upward light ray
+    fireEvent.mouseEnter(livingPoly)
+    expect(container.querySelector('[data-room-dim="living"]')).not.toBeNull()
+    expect(container.querySelector('[data-lift-canvas="living"]')).not.toBeNull()
+    expect(container.querySelector('[data-room-ray="living"]')).not.toBeNull()
+
+    // Focusing a room deepens the dark fade and lifts the room higher
+    rerender(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom="bedroom"
+        onFocusRoom={() => {}}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    expect(container.querySelector('[data-room-dim="bedroom"]')).not.toBeNull()
+    const dimRect = container.querySelector('[data-room-dim="bedroom"] > rect')
+    expect(Number(dimRect?.getAttribute('fill-opacity'))).toBeGreaterThanOrEqual(0.5)
+    expect(container.querySelector('[data-lift-canvas="bedroom"]')?.getAttribute('style')).toContain('translateY(-2.5%)')
+    expect(container.querySelector('[data-room-ray="bedroom"]')).not.toBeNull()
+  })
 })

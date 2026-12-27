@@ -511,6 +511,60 @@ function drawApartmentSkylineBg(
   bg.shadowBand([[0, 0], [WORLD_W, 0], [WORLD_W, WORLD_H], [0, WORLD_H]], rp.ao, 0.14)
 }
 
+function pointInPoly(px: number, py: number, poly: readonly [number, number][]): boolean {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]
+    const [xj, yj] = poly[j]
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** Builds a vertical upward light-column polygon resting flush along a room's isometric front/bottom edge. */
+function buildRayBeamPts(screenPts: [number, number][], risePx = 185, flarePx = 14): string {
+  if (!screenPts.length) return ''
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let leftIdx = 0
+  let rightIdx = 0
+  screenPts.forEach(([x, y], i) => {
+    if (x < minX) {
+      minX = x
+      leftIdx = i
+    }
+    if (x > maxX) {
+      maxX = x
+      rightIdx = i
+    }
+    if (y < minY) minY = y
+  })
+  const n = screenPts.length
+  // Walk the two arcs between leftIdx and rightIdx; pick the one with the larger average Y (the front/bottom edge!)
+  const arc = (step: 1 | -1): [number, number][] => {
+    const out: [number, number][] = []
+    let i = leftIdx
+    for (let guard = 0; guard <= n; guard++) {
+      out.push(screenPts[i])
+      if (i === rightIdx) break
+      i = (i + step + n) % n
+    }
+    return out
+  }
+  const a1 = arc(1)
+  const a2 = arc(-1)
+  const avgY = (arr: [number, number][]) => arr.reduce((s, p) => s + p[1], 0) / Math.max(1, arr.length)
+  const bottomEdge = avgY(a1) >= avgY(a2) ? a1 : a2
+  const rayTop = Math.max(-24, minY - risePx)
+  const poly: [number, number][] = [
+    [minX - flarePx, rayTop],
+    [maxX + flarePx, rayTop],
+    ...[...bottomEdge].reverse(),
+  ]
+  return poly.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+}
+
 function drawWallSeg(
   px: PxCore,
   I: (gx: number, gy: number, z?: number) => [number, number],
@@ -588,6 +642,7 @@ export function Dollhouse({
   const backRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
   const furnRef = useRef<HTMLCanvasElement>(null)
+  const liftRef = useRef<HTMLCanvasElement>(null)
 
   const plan = HOUSE_PLANS[homeType]
   const coords = SPOT_COORDS[homeType]
@@ -598,6 +653,8 @@ export function Dollhouse({
   }))
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [hoverTile, setHoverTile] = useState<[number, number] | null>(null)
+  const [hoveredRoom, setHoveredRoom] = useState<string | null>(null)
+  const [renderTick, setRenderTick] = useState(0)
 
   const fixtures = fixturesProp ?? localFixtures[homeType]
   const activePickedId = moveMode && pickedId && fixtures.some(f => f.id === pickedId) ? pickedId : null
@@ -1065,7 +1122,71 @@ export function Dollhouse({
     blitFast(bgCtx, bgCore.buf, WORLD_W, WORLD_H, 1)
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
+    setRenderTick(t => t + 1)
   }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures])
+
+  // Active room spotlight (focused takes priority; hover lifts & dims in overview)
+  const activeRoom = !moveMode && interactive ? (focusedRoom ?? hoveredRoom) : null
+  const isRoomFocused = Boolean(focusedRoom && !moveMode && interactive)
+  const liftPx = isRoomFocused ? 14 : activeRoom ? 8 : 0
+  const liftPct = (liftPx / WORLD_H) * 100
+
+  // Blit the active room's crisp floor + furniture onto liftRef (zero double-alpha seams via source-in mask!)
+  useEffect(() => {
+    const liftCv = liftRef.current
+    const floorCv = floorRef.current
+    const furnCv = furnRef.current
+    if (!liftCv || !floorCv || !furnCv) return
+    const lCtx = liftCv.getContext('2d')
+    if (!lCtx) return
+    if (liftCv.width !== WORLD_W || liftCv.height !== WORLD_H) {
+      liftCv.width = WORLD_W
+      liftCv.height = WORLD_H
+    }
+    lCtx.clearRect(0, 0, WORLD_W, WORLD_H)
+    const zone = activeRoom ? plan.rooms[activeRoom] : undefined
+    if (!zone) return
+
+    const sPts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+    const maskCv = document.createElement('canvas')
+    maskCv.width = WORLD_W
+    maskCv.height = WORLD_H
+    const mCtx = maskCv.getContext('2d')
+    if (!mCtx) return
+
+    const fillPoly = (ctx: CanvasRenderingContext2D, pts: [number, number][]) => {
+      ctx.beginPath()
+      pts.forEach(([x, y], i) => {
+        if (i === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    // 1) Floor slice exactly matching room polygon
+    mCtx.fillStyle = '#ffffff'
+    fillPoly(mCtx, sPts)
+    mCtx.globalCompositeOperation = 'source-in'
+    mCtx.drawImage(floorCv, 0, 0)
+    lCtx.imageSmoothingEnabled = false
+    lCtx.drawImage(maskCv, 0, 0)
+
+    // 2) Furniture & wall slice extruded upward so tall beds/shelves/TVs lift intact
+    mCtx.globalCompositeOperation = 'source-over'
+    mCtx.clearRect(0, 0, WORLD_W, WORLD_H)
+    mCtx.fillStyle = '#ffffff'
+    fillPoly(mCtx, sPts)
+    const headroom = 92
+    for (let i = 0; i < sPts.length; i++) {
+      const a = sPts[i]
+      const b = sPts[(i + 1) % sPts.length]
+      fillPoly(mCtx, [a, b, [b[0], b[1] - headroom], [a[0], a[1] - headroom]])
+    }
+    mCtx.globalCompositeOperation = 'source-in'
+    mCtx.drawImage(furnCv, 0, 0)
+    lCtx.drawImage(maskCv, 0, 0)
+  }, [activeRoom, plan, renderTick])
 
   const findItemAt = (gx: number, gy: number): GridItem | undefined =>
     fixtures.find(it => {
@@ -1152,6 +1273,53 @@ export function Dollhouse({
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
 
+        {/* Dark vignette fade over non-selected rooms so the active room pops dramatically */}
+        {!moveMode && interactive ? (
+          <svg
+            viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+            className={`pointer-events-none absolute inset-0 z-[5] h-full w-full transition-opacity duration-200 ${
+              activeRoom ? 'opacity-100' : 'opacity-0'
+            }`}
+            data-room-dim={activeRoom ?? undefined}
+            aria-hidden="true"
+          >
+            <defs>
+              <mask id={`room-spot-mask-${homeType}`}>
+                <rect width={WORLD_W} height={WORLD_H} fill="#ffffff" />
+                {activeRoom && plan.rooms[activeRoom] ? (
+                  <polygon
+                    points={plan.rooms[activeRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')}
+                    fill="#000000"
+                  />
+                ) : null}
+              </mask>
+            </defs>
+            <rect
+              width={WORLD_W}
+              height={WORLD_H}
+              fill="#0a0612"
+              fillOpacity={isRoomFocused ? 0.56 : 0.34}
+              mask={`url(#room-spot-mask-${homeType})`}
+            />
+          </svg>
+        ) : null}
+
+        {/* Lifted room canvas with crisp diorama shadow underneath */}
+        <canvas
+          ref={liftRef}
+          width={WORLD_W}
+          height={WORLD_H}
+          data-lift-canvas={activeRoom ?? undefined}
+          className="px-canvas pointer-events-none absolute inset-0 z-[6] h-full w-full transition-[transform,opacity,filter] duration-300 ease-out"
+          style={{
+            opacity: activeRoom ? 1 : 0,
+            transform: liftPx ? `translateY(-${liftPct}%)` : 'translateY(0%)',
+            filter: liftPx
+              ? `drop-shadow(0 ${isRoomFocused ? 14 : 8}px 0 rgba(10, 6, 18, ${isRoomFocused ? 0.65 : 0.45}))`
+              : 'none',
+          }}
+        />
+
         {interactive && moveMode ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
@@ -1227,9 +1395,24 @@ export function Dollhouse({
         ) : interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-            className="absolute inset-0 h-full w-full"
+            className="absolute inset-0 z-[10] h-full w-full"
             aria-label="แผนผังบ้าน"
+            onMouseLeave={() => setHoveredRoom(null)}
           >
+            <defs>
+              <linearGradient id={`room-ray-grad-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.52 : 0.46} />
+                <stop offset="48%" stopColor="#fff8d6" stopOpacity={mood === 'night' ? 0.22 : 0.2} />
+                <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id={`room-ray-preview-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#ffe89e" stopOpacity="0.32" />
+                <stop offset="65%" stopColor="#fff8d6" stopOpacity="0.1" />
+                <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
+            {/* Hit-target polygons (solid glow on hover/focus, zero dashed lines!) */}
             {playableZones.map(([zid, zone]) => {
               const pts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')
               const isFocus = focusedRoom === zid
@@ -1242,6 +1425,10 @@ export function Dollhouse({
                   role="button"
                   tabIndex={0}
                   aria-label={`เลือก${label}`}
+                  onMouseEnter={() => setHoveredRoom(zid)}
+                  onMouseLeave={() => setHoveredRoom(prev => (prev === zid ? null : prev))}
+                  onFocus={() => setHoveredRoom(zid)}
+                  onBlur={() => setHoveredRoom(prev => (prev === zid ? null : prev))}
                   onClick={() => onFocusRoom(zid)}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -1249,28 +1436,86 @@ export function Dollhouse({
                       onFocusRoom(zid)
                     }
                   }}
-                  className={`cursor-pointer outline-none transition-all duration-150 focus:outline-none focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4] ${
-                    isFocus
-                      ? 'fill-[#ffc845]/[0.14] stroke-[#ffc845] stroke-[3]'
-                      : 'fill-white/0 stroke-[#ffc845]/0 stroke-[2.5] hover:fill-[#ffc845]/[0.20] hover:stroke-[#ffc845]'
-                  }`}
-                  strokeDasharray="6 4"
+                  className="cursor-pointer fill-white/0 stroke-none outline-none focus:outline-none focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
+                  data-focused={isFocus ? 'true' : undefined}
                 />
               )
             })}
+
+            {/* Upward shining ray of light for hovered or selected room */}
+            {[
+              activeRoom ? { zid: activeRoom, preview: false } : null,
+              isRoomFocused && hoveredRoom && hoveredRoom !== focusedRoom ? { zid: hoveredRoom, preview: true } : null,
+            ]
+              .filter((x): x is { zid: string; preview: boolean } => x !== null)
+              .map(({ zid, preview }) => {
+                const zone = plan.rooms[zid]
+                if (!zone) return null
+                const sPts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+                const beamPts = buildRayBeamPts(sPts, preview ? 130 : isRoomFocused ? 210 : 165, preview ? 10 : 18)
+                const rimPts = sPts.map(p => p.join(',')).join(' ')
+                const minX = Math.min(...sPts.map(p => p[0]))
+                const maxX = Math.max(...sPts.map(p => p[0]))
+                const minY = Math.min(...sPts.map(p => p[1]))
+                const maxY = Math.max(...sPts.map(p => p[1]))
+                const yOffset = preview ? 0 : -liftPx
+                const rayTop = Math.max(-24, minY - (preview ? 130 : isRoomFocused ? 210 : 165))
+                return (
+                  <g
+                    key={`${zid}-${preview ? 'prev' : 'act'}`}
+                    data-room-ray={zid}
+                    className={`pointer-events-none transition-transform duration-300 ease-out ${preview ? '' : 'anim-ray'}`}
+                    style={{ transform: `translateY(${yOffset}px)` }}
+                  >
+                    <polygon
+                      points={beamPts}
+                      fill={`url(#${preview ? `room-ray-preview-${homeType}` : `room-ray-grad-${homeType}`})`}
+                    />
+                    {/* Crisp inner angled sun-shaft beams */}
+                    {!preview ? (
+                      <>
+                        <polygon
+                          points={`${minX + (maxX - minX) * 0.2},${rayTop} ${minX + (maxX - minX) * 0.34},${rayTop} ${minX + (maxX - minX) * 0.42},${maxY - 10} ${minX + (maxX - minX) * 0.26},${maxY - 10}`}
+                          fill="#fffbe0"
+                          fillOpacity={mood === 'night' ? 0.14 : 0.18}
+                        />
+                        <polygon
+                          points={`${minX + (maxX - minX) * 0.58},${rayTop} ${minX + (maxX - minX) * 0.72},${rayTop} ${minX + (maxX - minX) * 0.78},${maxY - 12} ${minX + (maxX - minX) * 0.62},${maxY - 12}`}
+                          fill="#fffbe0"
+                          fillOpacity={mood === 'night' ? 0.11 : 0.14}
+                        />
+                      </>
+                    ) : null}
+                    {/* Soft solid floor glow rim (no dashed outline) */}
+                    <polygon
+                      points={rimPts}
+                      fill="#ffe899"
+                      fillOpacity={preview ? 0.12 : isRoomFocused ? 0.1 : 0.16}
+                      stroke={preview ? '#ffe899' : '#fff0b3'}
+                      strokeOpacity={preview ? 0.55 : 0.85}
+                      strokeWidth={preview ? 2 : 3}
+                    />
+                  </g>
+                )
+              })}
           </svg>
         ) : null}
 
-        {/* Room label pills on overview */}
+        {/* Room label pills on overview (lift softly with hovered room!) */}
         {!focusedRoom
           ? playableZones.map(([zid, zone]) => {
               const [fx, fy] = tileToScreen(plan, ...zone.focus, 0)
               const label = zone.label.replace(/^\S+\s*/, '') || ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name || zid
+              const lifted = hoveredRoom === zid
               return (
                 <div
                   key={zid}
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${(fx / WORLD_W) * 100}%`, top: `${(fy / WORLD_H) * 100}%` }}
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-[top,opacity] duration-300 ease-out"
+                  style={{
+                    left: `${(fx / WORLD_W) * 100}%`,
+                    top: `${((fy - (lifted ? 8 : 0)) / WORLD_H) * 100}%`,
+                    opacity: hoveredRoom && !lifted ? 0.45 : 1,
+                  }}
                 >
                   <span className="border-2 border-[var(--px-ink)] bg-[var(--px-panel)]/90 px-2 py-0.5 text-[10px] font-bold text-[var(--px-text)] shadow-[2px_2px_0_var(--px-ink)] sm:text-xs">
                     {label}
@@ -1283,13 +1528,15 @@ export function Dollhouse({
         {/* Walking 1:1 Style B pixel avatar */}
         {interactive && playerPos ? (() => {
           const [px, py] = tileToScreen(plan, playerPos.gx, playerPos.gy, 0)
+          const activeZone = activeRoom ? plan.rooms[activeRoom] : undefined
+          const playerLifted = activeZone ? pointInPoly(playerPos.gx, playerPos.gy, activeZone.poly) : false
           return (
             <div
               data-player
               className={`pointer-events-none absolute z-30 h-[12%] w-[5%] -translate-x-1/2 -translate-y-full transition-[left,top] duration-500 ease-in-out ${
                 playerPos.walking ? 'anim-walk' : ''
               }`}
-              style={{ left: `${(px / WORLD_W) * 100}%`, top: `${(py / WORLD_H) * 100}%` }}
+              style={{ left: `${(px / WORLD_W) * 100}%`, top: `${((py - (playerLifted ? liftPx : 0)) / WORLD_H) * 100}%` }}
             >
               <PixelAvatar
                 shirt={playerPos.look?.shirt ?? '#ff6b4a'}
@@ -1310,6 +1557,7 @@ export function Dollhouse({
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               const spotZone = c.zone ?? s.room
               const inFocus = !focusedRoom || focusedRoom === spotZone
+              const spotLifted = activeRoom === spotZone
               return (
                 <button
                   key={s.id}
@@ -1320,16 +1568,16 @@ export function Dollhouse({
                     onSpotClick?.(s.id)
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
-                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity ${
+                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,top] duration-300 ease-out ${
                     moveMode
                       ? 'pointer-events-none opacity-40'
                       : !item
                         ? 'pointer-events-none'
                         : inFocus
                           ? 'z-20 opacity-100'
-                          : 'z-10 opacity-45 hover:opacity-90'
+                          : 'z-10 opacity-35 hover:opacity-90'
                   }`}
-                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
+                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${((sy - (spotLifted ? liftPx : 0)) / WORLD_H) * 100}%` }}
                 >
                   {item ? (
                     <span
