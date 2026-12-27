@@ -16,7 +16,7 @@
     "test:demo:ci": "vitest run --mode demo test/demo.test.tsx --reporter=verbose --reporter=junit --outputFile.junit=test-results/junit-demo.xml"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.1",
+    "@supabase/supabase-js": "2.121.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
