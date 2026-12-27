@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
 import { WALK } from '../game/layout'
 import type { Mood, PaletteName } from '../game/pixel/core'
-import { SPOT_COORDS, type HomeType } from '../game/pixel/plans'
+import { SPOT_COORDS, defaultFixtures, type GridItem, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
@@ -58,6 +58,11 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [palette, setPalette] = useState<PaletteName>(homePrefs?.palette ?? 'teal')
   const [room, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<RoomId | null>(null)
+  const [moveMode, setMoveMode] = useState(false)
+  const [fixturesByHome, setFixturesByHome] = useState<Record<HomeType, GridItem[]>>(() => ({
+    house: defaultFixtures('house'),
+    apartment: defaultFixtures('apartment'),
+  }))
   const [me, setMe] = useState<{ gx: number; gy: number }>({ gx: 5, gy: 9 })
   const [facing, setFacing] = useState<1 | -1>(1)
   const [walking, setWalking] = useState(false)
@@ -254,6 +259,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   onClick={() => {
                     sfx.tap()
                     setHomeType(t)
+                    setMoveMode(false)
                     const anchor = SPOT_COORDS[t][SPOTS.find(s => s.room === room)?.id ?? 'l_tv']
                     if (anchor) setMe({ gx: anchor.gx, gy: anchor.gy })
                   }}
@@ -263,6 +269,27 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              data-active={moveMode ? 'true' : 'false'}
+              aria-pressed={moveMode}
+              onClick={() => { sfx.tap(); setMoveMode(m => !m) }}
+              className="px-btn min-h-11 px-3 text-xs font-bold sm:text-sm"
+            >
+              {moveMode ? '✓ เสร็จสิ้นการย้าย' : '✋ ย้ายของ'}
+            </button>
+            {moveMode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.tap()
+                  setFixturesByHome(prev => ({ ...prev, [homeType]: defaultFixtures(homeType) }))
+                }}
+                className="px-btn min-h-11 px-2.5 text-xs font-semibold"
+              >
+                ↺ คืนตำแหน่ง
+              </button>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -321,6 +348,12 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             index={index}
             justPlaced={justPlaced}
             onSpotClick={goSpot}
+            moveMode={moveMode}
+            fixtures={fixturesByHome[homeType]}
+            onFixturesChange={next => {
+              sfx.tap()
+              setFixturesByHome(prev => ({ ...prev, [homeType]: next }))
+            }}
             playerPos={{ gx: me.gx, gy: me.gy, facing, walking, look }}
           />
           {prev ? (
@@ -335,7 +368,11 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
           ) : null}
         </div>
         <p className="mt-2 text-center text-sm font-medium" style={{ color: 'var(--px-muted)' }}>
-          {focusedRoom ? ROOM_BY_ID[focusedRoom].blurb : 'แตะห้องเพื่อซูมดู หรือแตะจุด + เพื่อเปิดร้าน'} · แตะจุดที่เรืองแสงเพื่อเลือกสินค้า
+          {moveMode
+            ? 'โหมดย้ายของ: แตะเฟอร์นิเจอร์เพื่อยก แล้วแตะช่องสีเขียวเพื่อวาง (กด Esc เพื่อยกเลิก)'
+            : focusedRoom
+              ? `${ROOM_BY_ID[focusedRoom].blurb} · แตะจุดสีเหลืองหรือเฟอร์นิเจอร์เพื่อเลือกสินค้า`
+              : 'แตะห้องเพื่อซูมดู หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
         </p>
       </main>
 

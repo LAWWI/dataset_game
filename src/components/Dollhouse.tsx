@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ROOM_BY_ID, SPOTS, type Product, type RoomId } from '../game/catalog'
 import {
   INK_D,
@@ -18,6 +18,7 @@ import {
   SPOT_COORDS,
   WORLD_H,
   WORLD_W,
+  canPlaceItem,
   defaultFixtures,
   itemFootprint,
   tileToScreen,
@@ -41,6 +42,9 @@ export interface DollhouseProps {
   onSpotClick?: (spotId: string) => void
   showGrid?: boolean
   interactive?: boolean
+  moveMode?: boolean
+  fixtures?: GridItem[]
+  onFixturesChange?: (items: GridItem[]) => void
   playerPos?: { gx: number; gy: number; facing?: 1 | -1; walking?: boolean; look?: { shirt: string; hair: string } }
 }
 
@@ -60,6 +64,23 @@ type ItemNode = SortBox & {
 type SceneNode = WallNode | ItemNode
 
 const PLAYABLE_ROOMS: RoomId[] = ['living', 'bedroom', 'outdoor']
+
+const SPOT_TO_FIXTURE: Record<HomeType, Record<string, string>> = {
+  house: {
+    l_tv: 'h_tv',
+    l_shelf: 'h_shelf',
+    l_sofa: 'h_sofa',
+    b_desk: 'h_desk',
+    b_bedside: 'h_bed',
+  },
+  apartment: {
+    l_tv: 'a_tv',
+    l_sofa: 'a_sofa',
+    b_desk: 'a_desk',
+    b_bedside: 'a_bed',
+    o_party: 'a_tbl',
+  },
+}
 
 function speakerSizeClass(item?: Product): string {
   if (!item?.isSpeaker) return 'size-10 sm:size-12'
@@ -180,6 +201,9 @@ export function Dollhouse({
   onSpotClick,
   showGrid = true,
   interactive = true,
+  moveMode = false,
+  fixtures: fixturesProp,
+  onFixturesChange,
   playerPos,
 }: DollhouseProps) {
   const backRef = useRef<HTMLCanvasElement>(null)
@@ -189,6 +213,16 @@ export function Dollhouse({
 
   const plan = HOUSE_PLANS[homeType]
   const coords = SPOT_COORDS[homeType]
+
+  const [localFixtures, setLocalFixtures] = useState<Record<HomeType, GridItem[]>>(() => ({
+    house: defaultFixtures('house'),
+    apartment: defaultFixtures('apartment'),
+  }))
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  const [hoverTile, setHoverTile] = useState<[number, number] | null>(null)
+
+  const fixtures = fixturesProp ?? localFixtures[homeType]
+  const activePickedId = moveMode && pickedId && fixtures.some(f => f.id === pickedId) ? pickedId : null
 
   const spriteCache = useMemo(
     () => ({
@@ -202,13 +236,18 @@ export function Dollhouse({
   )
 
   useEffect(() => {
-    if (!interactive || !focusedRoom) return
+    if (!interactive) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onFocusRoom(null)
+      if (e.key !== 'Escape') return
+      if (activePickedId) {
+        setPickedId(null)
+        return
+      }
+      if (focusedRoom) onFocusRoom(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [interactive, focusedRoom, onFocusRoom])
+  }, [interactive, focusedRoom, activePickedId, onFocusRoom])
 
   useEffect(() => {
     const backCv = backRef.current
@@ -311,7 +350,6 @@ export function Dollhouse({
     }
 
     // LAYER 3: UNIFIED KAHN TOPOLOGICAL DEPTH SORT (FIXTURES + SEAMLESS HALF-WALLS)
-    const fixtures = defaultFixtures(homeType)
     const nodes: SceneNode[] = fixtures.map(it => {
       const fp = itemFootprint(it)
       return {
@@ -552,7 +590,53 @@ export function Dollhouse({
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
     blitFast(frCtx, frontW.buf, WORLD_W, WORLD_H, 1)
-  }, [plan, homeType, mood, palette, focusedRoom, showGrid, spriteCache])
+  }, [plan, homeType, mood, palette, focusedRoom, showGrid, spriteCache, fixtures])
+
+  const findItemAt = (gx: number, gy: number): GridItem | undefined =>
+    fixtures.find(it => {
+      const fp = itemFootprint(it)
+      return gx >= it.gx && gx < it.gx + fp.w && gy >= it.gy && gy < it.gy + fp.d
+    })
+
+  const handleTileClick = (gx: number, gy: number) => {
+    if (!moveMode) return
+    if (!activePickedId) {
+      const hit = findItemAt(gx, gy)
+      if (hit) setPickedId(hit.id)
+      return
+    }
+    const picked = fixtures.find(it => it.id === activePickedId)
+    if (!picked) {
+      setPickedId(null)
+      return
+    }
+    // Clicking the currently picked item cancels selection
+    const hit = findItemAt(gx, gy)
+    if (hit?.id === activePickedId) {
+      setPickedId(null)
+      return
+    }
+    if (canPlaceItem(plan, fixtures, activePickedId, gx, gy)) {
+      const next = fixtures.map(it => (it.id === activePickedId ? { ...it, gx, gy } : it))
+      if (!fixturesProp) setLocalFixtures(prev => ({ ...prev, [homeType]: next }))
+      onFixturesChange?.(next)
+      setPickedId(null)
+      setHoverTile(null)
+    } else if (hit) {
+      setPickedId(hit.id)
+    }
+  }
+
+  // Follow moved furniture when placing spot hit-zones & bought speaker thumbnails
+  const resolveSpotCoord = (spotId: string) => {
+    const base = coords[spotId]
+    if (!base) return null
+    const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
+    const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
+    if (!linked) return base
+    const fp = itemFootprint(linked)
+    return { ...base, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
+  }
 
   // Smooth zoom transform toward focused room
   const zoomStyle = useMemo(() => {
@@ -586,7 +670,79 @@ export function Dollhouse({
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={frontRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
 
-        {interactive ? (
+        {interactive && moveMode ? (
+          <svg
+            viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+            className="absolute inset-0 z-20 h-full w-full"
+            aria-label="โหมดย้ายเฟอร์นิเจอร์"
+          >
+            {plan.tiles.flatMap((row, gy) =>
+              row.map((tile, gx) => {
+                if (tile === 'empty') return null
+                const pts = [
+                  tileToScreen(plan, gx, gy),
+                  tileToScreen(plan, gx + 1, gy),
+                  tileToScreen(plan, gx + 1, gy + 1),
+                  tileToScreen(plan, gx, gy + 1),
+                ]
+                  .map(p => p.join(','))
+                  .join(' ')
+                const occupied = findItemAt(gx, gy)
+                const isPicked = activePickedId && occupied?.id === activePickedId
+                return (
+                  <polygon
+                    key={`${gx},${gy}`}
+                    points={pts}
+                    data-tile={`${gx},${gy}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={occupied ? `ช่อง ${gx},${gy}: ${FIXTURE_DEFS[occupied.def].name}` : `ช่องว่าง ${gx},${gy}`}
+                    onMouseEnter={() => setHoverTile([gx, gy])}
+                    onMouseLeave={() => setHoverTile(null)}
+                    onClick={() => handleTileClick(gx, gy)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleTileClick(gx, gy)
+                      }
+                    }}
+                    className="cursor-pointer"
+                    fill={isPicked ? '#ffc845' : occupied ? '#299ead' : '#ffffff'}
+                    fillOpacity={isPicked ? 0.36 : occupied ? 0.1 : 0.01}
+                    stroke={isPicked ? '#ffc845' : '#1f121d'}
+                    strokeOpacity={isPicked ? 0.95 : 0.15}
+                    strokeWidth={isPicked ? 2.5 : 1}
+                  />
+                )
+              }),
+            )}
+            {activePickedId && hoverTile ? (() => {
+              const picked = fixtures.find(it => it.id === activePickedId)
+              if (!picked) return null
+              const fp = itemFootprint(picked)
+              const [hx, hy] = hoverTile
+              const ok = canPlaceItem(plan, fixtures, activePickedId, hx, hy)
+              const pts = [
+                tileToScreen(plan, hx, hy),
+                tileToScreen(plan, hx + fp.w, hy),
+                tileToScreen(plan, hx + fp.w, hy + fp.d),
+                tileToScreen(plan, hx, hy + fp.d),
+              ]
+                .map(p => p.join(','))
+                .join(' ')
+              return (
+                <polygon
+                  points={pts}
+                  className="pointer-events-none"
+                  fill={ok ? '#2fbf9b' : '#ff6b4a'}
+                  fillOpacity={0.38}
+                  stroke={ok ? '#1f8a6f' : '#c2452a'}
+                  strokeWidth={2.5}
+                />
+              )
+            })() : null}
+          </svg>
+        ) : interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
             className="absolute inset-0 h-full w-full"
@@ -661,10 +817,10 @@ export function Dollhouse({
           )
         })() : null}
 
-        {/* All 12 real SPOTS pins (kept mounted so test/play.ts & mobile taps always work!) */}
+        {/* Clean interactive spot hit-zones (zero floating + boxes cluttering the art!) */}
         {interactive
           ? SPOTS.map(s => {
-              const c = coords[s.id]
+              const c = resolveSpotCoord(s.id)
               if (!c) return null
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
@@ -680,7 +836,7 @@ export function Dollhouse({
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                   className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity ${
-                    inFocus ? 'z-20 opacity-100' : 'z-10 opacity-45 hover:opacity-90'
+                    moveMode ? 'pointer-events-none opacity-40' : inFocus ? 'z-20 opacity-100' : 'z-10 opacity-45 hover:opacity-90'
                   }`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
@@ -701,10 +857,16 @@ export function Dollhouse({
                       ) : null}
                       <ProductArt p={item} />
                     </span>
+                  ) : focusedRoom && focusedRoom === s.room ? (
+                    <span
+                      className="anim-glow block size-3 border-2 border-[var(--px-ink)] bg-sun shadow-[1px_1px_0_var(--px-ink)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <span className="anim-glow flex size-8 items-center justify-center border-2 border-[var(--px-ink)] bg-sun text-sm font-bold text-ink shadow-[2px_2px_0_var(--px-ink)] sm:size-9">
-                      +
-                    </span>
+                    <span
+                      className="block size-7 border-2 border-transparent transition-colors group-hover:border-sun group-hover:bg-sun/25 group-focus-visible:border-sun group-focus-visible:bg-sun/25"
+                      aria-hidden="true"
+                    />
                   )}
                   <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 hidden w-max max-w-28 -translate-x-1/2 border border-[var(--px-ink)] bg-[var(--px-ink)] px-1.5 py-0.5 text-[10px] leading-tight text-white group-hover:block group-focus-visible:block">
                     {s.name}
@@ -713,7 +875,7 @@ export function Dollhouse({
               )
             })
           : SPOTS.map(s => {
-              const c = coords[s.id]
+              const c = resolveSpotCoord(s.id)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               if (!c || !item) return null
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
