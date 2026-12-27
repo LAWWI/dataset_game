@@ -6,7 +6,7 @@ import { SPOT_COORDS, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
-import { isMuted, setMuted, sfx } from '../game/sfx'
+import { isMuted, setMuted, sfx, speakerChord } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
 import { Dollhouse } from './Dollhouse'
@@ -110,7 +110,9 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     goRoom(r)
   }
   const goSpot = (id: string) => {
-    sfx.open()
+    const existing = placed[id] ? index[placed[id]] : undefined
+    if (existing?.isSpeaker && existing.kind) speakerChord(existing.kind)
+    else sfx.open()
     const c = SPOT_COORDS[homeType][id]
     if (c) {
       setRoom(c.room)

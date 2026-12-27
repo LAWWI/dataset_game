@@ -60,6 +60,13 @@ type SceneNode = WallNode | ItemNode
 
 const PLAYABLE_ROOMS: RoomId[] = ['living', 'bedroom', 'outdoor']
 
+function speakerSizeClass(item?: Product): string {
+  if (!item?.isSpeaker) return 'size-10 sm:size-12'
+  if (item.kind === 'theater') return 'size-12 sm:size-14'
+  if (item.kind === 'desktop') return 'size-11 sm:size-13'
+  return 'size-9 sm:size-11'
+}
+
 function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: number, h: number, alpha = 1) {
   ctx.imageSmoothingEnabled = false
   if (typeof ImageData === 'undefined') {
@@ -636,7 +643,7 @@ export function Dollhouse({
                     onSpotClick?.(s.id)
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
-                  className={`group absolute -translate-x-1/2 -translate-y-1/2 transition-opacity ${
+                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity ${
                     inFocus ? 'z-20 opacity-100' : 'z-10 opacity-45 hover:opacity-90'
                   }`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
@@ -644,10 +651,18 @@ export function Dollhouse({
                   {item ? (
                     <span
                       key={placed[s.id]}
-                      className={`relative block size-10 border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] sm:size-12 ${
+                      className={`relative block border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] ${speakerSizeClass(item)} ${
                         justPlaced === s.id ? 'anim-pop' : ''
                       }`}
                     >
+                      {item.isSpeaker ? (
+                        <span
+                          className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
+                          aria-hidden="true"
+                        >
+                          ♪
+                        </span>
+                      ) : null}
                       <ProductArt p={item} />
                     </span>
                   ) : (
