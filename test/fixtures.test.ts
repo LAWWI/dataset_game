@@ -84,3 +84,44 @@ describe('remastered House fixtures', () => {
     expect(renderOne(byId.h_din).join(',')).not.toBe(renderOne({ ...byId.h_din, d: 2 }).join(','))
   })
 })
+
+describe('remastered Apartment fixtures', () => {
+  it('assigns exact facing directions to all Apartment fixtures including balcony planter', () => {
+    const byId = Object.fromEntries(defaultFixtures('apartment').map(it => [it.id, it]))
+    expect(byId.a_tv.facing).toBe('nx')
+    expect(byId.a_sofa.facing).toBe('px')
+    expect(byId.a_shelf1.facing).toBe('px')
+    expect(byId.a_shelf2.facing).toBe('px')
+    expect(byId.a_desk.facing).toBe('py')
+    expect(byId.a_frdg.facing).toBe('ny')
+    expect(byId.a_cntr1.facing).toBe('py')
+    expect(byId.a_cntr1.variant).toBe('main')
+    expect(byId.a_cntr2.facing).toBe('ny')
+    expect(byId.a_cntr2.variant).toBe('island')
+    expect(byId.a_sink.facing).toBe('py')
+    expect(byId.a_plnt?.def).toBe('planterBox')
+  })
+
+  it('draws all 14 Apartment fixtures with strictly 6-digit hex pixels and distinct facing fixes', () => {
+    const apt = defaultFixtures('apartment')
+    expect(apt).toHaveLength(14)
+    const byId = Object.fromEntries(apt.map(it => [it.id, it]))
+    const aptPlan = HOUSE_PLANS.apartment
+    const Ia = (gx: number, gy: number, z = 0): [number, number] => tileToScreen(aptPlan, gx, gy, z)
+    for (const it of apt) {
+      const px = createPxCore(WORLD_W, WORLD_H)
+      drawFixtureToPx(px, Ia, it, getPalette('teal', 'day'), roomPal('day', 'japandi', 'teal'), 'day', getCache('teal', 'day'))
+      const painted = px.buf.filter((c): c is string => c !== null)
+      expect(painted.length, it.id).toBeGreaterThan(60)
+      for (const c of painted) expect(c, `${it.id} -> ${c}`).toMatch(HEX6)
+    }
+    const drawApt = (it: GridItem) => {
+      const px = createPxCore(WORLD_W, WORLD_H)
+      drawFixtureToPx(px, Ia, it, getPalette('teal', 'day'), roomPal('day', 'japandi', 'teal'), 'day', getCache('teal', 'day'))
+      return px.buf.join(',')
+    }
+    expect(drawApt(byId.a_tv)).not.toBe(drawApt({ ...byId.a_tv, facing: 'px' }))
+    expect(drawApt(byId.a_frdg)).not.toBe(drawApt({ ...byId.a_frdg, facing: 'py' }))
+    expect(drawApt(byId.a_cntr2)).not.toBe(drawApt({ ...byId.a_cntr1, gx: byId.a_cntr2.gx, gy: byId.a_cntr2.gy }))
+  })
+})

@@ -132,12 +132,13 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- TV CREDENZA (faces +x toward sofa, or uses crisp sprite when facing +y) ----
+  // ---- TV CREDENZA (faces +x toward House sofa, or -x toward Apartment sofa, or +y sprite) ----
   if (it.def === 'tv') {
     if (!rotated && facing === 'py' && def.ax !== undefined && def.ay !== undefined) {
       px.stamp1to1(spriteCache.tv, Math.round(fx + def.ax), Math.round(fy + def.ay))
       return
     }
+    const faceNegX = facing === 'nx'
     // Tapered walnut legs w/ brass tips
     for (const [lu, lv] of [
       [0.2, 0.22],
@@ -148,11 +149,26 @@ export function drawFixtureToPx(
       px.isoBoxD(Iw, lu, lv, 0.2, 0.2, 4.5, pal.woodD, pal.woodM, pal.woodL, INK_IN)
       px.isoBoxD(Iw, lu, lv, 0.2, 0.2, 1.2, pal.accD, brass, pal.accT, INK_IN)
     }
-    // Low walnut credenza (keeps front/side ledges clean for buyable speakers!)
     const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 4.5)
+    if (faceNegX) {
+      // Back flat against outer right wall (x=8); screen & soundbar face -x toward a_sofa!
+      px.isoBoxD(Ib, 0.26, 0.1, fp.w - 0.4, fp.d - 0.2, 12.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+      // Clean solid paneled back edge facing viewer (+x)
+      px.line(...Ib(fp.w - 0.14, 0.95, 1.6), ...Ib(fp.w - 0.14, 0.95, 11), pal.grain)
+      px.line(...Ib(fp.w - 0.14, fp.d - 0.95, 1.6), ...Ib(fp.w - 0.14, fp.d - 0.95, 11), pal.grain)
+      const It = (u: number, v: number, z = 0) => Ib(u, v, z + 12.5)
+      // Soundbar closer to sofa (-x edge)
+      px.isoBoxD(It, 0.52, 0.65, 0.24, fp.d - 1.3, 2.8, '#1a1f2e', '#38425c', '#5a698c', INK_IN)
+      // Pedestal stand + sleek framed TV facing -x (rear bezel faces +x!)
+      px.isoBoxD(It, 1.12, fp.d * 0.5 - 0.35, 0.28, 0.7, 2.6, '#1a1f2e', '#323c54', '#566485', INK_IN)
+      px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.6), 1.18, 0.45, 0.2, fp.d - 0.9, 21, '#181c2b', '#2b344d', '#4c5d80', INK_D)
+      // Subtle glowing rim peeking along -x edge of screen
+      px.line(...It(1.17, 0.55, 5), ...It(1.17, 0.55, 21), pal.screenOn ? '#ff9e6b' : '#6ee8e6')
+      return
+    }
+    // Low walnut credenza facing +x (keeps front/side ledges clean for buyable speakers!)
     px.isoBoxD(Ib, 0.14, 0.1, fp.w - 0.42, fp.d - 0.2, 12.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
     const frontX = fp.w - 0.28
-    // Slatted sliding doors + center AV cubby + brass pulls
     px.line(...Ib(frontX, 0.95, 1.2), ...Ib(frontX, 0.95, 11.4), INK_IN)
     px.line(...Ib(frontX, fp.d - 0.95, 1.2), ...Ib(frontX, fp.d - 0.95, 11.4), INK_IN)
     for (let v = 0.28; v < 0.88; v += 0.2) px.line(...Ib(frontX, v, 1.6), ...Ib(frontX, v, 11), pal.grain)
@@ -162,7 +178,6 @@ export function drawFixtureToPx(
     px.set(...Ib(frontX, 0.82, 6.5), brass)
     px.set(...Ib(frontX, fp.d - 0.82, 6.5), brass)
 
-    // Pedestal stand + sleek framed TV facing +x
     const It = (u: number, v: number, z = 0) => Ib(u, v, z + 12.5)
     px.isoBoxD(It, 0.42, fp.d * 0.5 - 0.35, 0.28, 0.7, 2.6, '#1a1f2e', '#323c54', '#566485', INK_IN)
     px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.6), 0.48, 0.45, 0.2, fp.d - 0.9, 21, '#181c2b', '#2b344d', '#4c5d80', INK_D)
@@ -369,6 +384,13 @@ export function drawFixtureToPx(
       px.set(...Iw(0.94, 0.34, 32), '#ff7566')
       px.set(...Iw(0.94, 0.48, 29), '#ffca3d')
       px.set(...Iw(0.94, 0.32, 19), '#299ead')
+    } else if (facing === 'ny') {
+      // Back against bath wall (y=12), doors open toward -y kitchen walkway!
+      px.line(...Iw(0.08, 0.94, 24), ...Iw(0.94, 0.94, 24), '#a8c2c4')
+      // Subtle top door-gap notch & side brass handle lip visible from front
+      px.line(...Iw(0.94, 0.14, 26), ...Iw(0.94, 0.14, 36), brass)
+      px.line(...Iw(0.94, 0.14, 12), ...Iw(0.94, 0.14, 22), brass)
+      px.line(...Iw(0.1, 0.08, 40.2), ...Iw(0.92, 0.08, 40.2), INK_IN)
     } else {
       px.line(...Iw(0.08, 0.94, 26), ...Iw(0.94, 0.94, 26), INK_IN)
       px.line(...Iw(0.8, 0.94, 30), ...Iw(0.8, 0.94, 36.5), brass)
@@ -382,9 +404,28 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- KITCHEN COUNTER (main: sink+stove facing +x; island: prep/coffee bar facing -x!) ----
+  // ---- KITCHEN COUNTER (main: sink+stove; island: prep/coffee bar!) ----
   if (it.def === 'kitchenCounter') {
-    const isIsland = it.variant === 'island' || facing === 'nx'
+    const isIsland = it.variant === 'island' || facing === 'nx' || facing === 'ny'
+    const alongY = fp.d > fp.w
+    if (isIsland && !alongY) {
+      // Horizontal prep / coffee bar facing -y into Apartment kitchen walkway (NO duplicate sink or stove!)
+      px.isoBoxD(Iw, 0.06, 0.14, fp.w - 0.12, 0.72, 3, '#2e2630', '#3d3340', pal.priD, INK_D)
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 3), 0.06, 0.1, fp.w - 0.12, 0.78, 16, pal.priD, pal.priM, pal.woodL, INK_D)
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.02, 0.04, fp.w - 0.04, 0.92, 2.4, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+      px.line(...Iw(1.0, 0.88, 5), ...Iw(1.0, 0.88, 18), INK_IN)
+      px.line(...Iw(2.0, 0.88, 5), ...Iw(2.0, 0.88, 18), INK_IN)
+      const It = (u: number, v: number, z = 0) => Iw(u, v, z + 21.4)
+      // Espresso / coffee maker + mugs on tray + canisters
+      px.isoBoxD(It, 0.28, 0.26, 0.56, 0.48, 9, '#2b2833', '#423d4d', '#6e687a', INK_D)
+      px.set(...It(0.42, 0.26, 7.2), pal.lampOn ? '#58f2e8' : '#ff7566')
+      px.polyRamp([It(1.06, 0.24), It(1.58, 0.24), It(1.58, 0.72), It(1.06, 0.72)], pal.woodM)
+      px.isoBoxD(It, 1.14, 0.34, 0.18, 0.18, 2.8, creamD, cream, '#ffffff', INK_IN)
+      px.isoBoxD(It, 1.36, 0.34, 0.18, 0.18, 2.8, pal.accD, pal.accT, '#ffffff', INK_IN)
+      px.isoBoxD(It, 2.24, 0.34, 0.24, 0.24, 4.8, creamD, cream, pal.woodL, INK_IN)
+      px.isoBoxD(It, 2.52, 0.36, 0.22, 0.22, 3.8, pal.secD, pal.secT, pal.woodL, INK_IN)
+      return
+    }
     if (isIsland) {
       // Prep / Coffee Bar Island facing -x into kitchen (NO duplicate sink or stove!)
       px.isoBoxD(Iw, 0.14, 0.06, 0.72, fp.d - 0.12, 3, '#2e2630', '#3d3340', pal.priD, INK_D)
@@ -409,8 +450,7 @@ export function drawFixtureToPx(
       return
     }
 
-    // Main Sink + Stove Counter (facing +x into kitchen)
-    const alongY = fp.d > fp.w
+    // Main Sink + Stove Counter (vertical along Y in House; horizontal along X in Apartment!)
     if (alongY) {
       px.isoBoxD(Iw, 0.08, 0.05, 0.82, fp.d - 0.1, 3, '#2e2630', '#3d3340', pal.priD, INK_D)
       px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 3), 0.06, 0.05, 0.86, fp.d - 0.1, 17, pal.priD, pal.priM, [cream, creamD], INK_D)
@@ -435,18 +475,24 @@ export function drawFixtureToPx(
       px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 20), 0.34, 1.9, 0.3, 0.28, 3.6, pal.secD, pal.secT, '#3d3340', INK_IN)
       return
     }
-    // Horizontal fallback (Apartment counters along x)
+    // Upgraded horizontal Sink + Stove Counter (Apartment facing +y)
     px.isoBoxD(Iw, 0.05, 0.08, fp.w - 0.1, 0.82, 3, '#2e2630', '#3d3340', pal.priD, INK_D)
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 3), 0.05, 0.06, fp.w - 0.1, 0.86, 17, pal.priD, pal.priM, [cream, creamD], INK_D)
-    px.line(...Iw(1.45, 0.92, 5), ...Iw(1.45, 0.92, 18.5), INK_IN)
-    px.set(...Iw(1.25, 0.92, 14), brass)
-    px.set(...Iw(1.65, 0.92, 14), brass)
-    px.polyRamp([Iw(0.3, 0.2, 20), Iw(1.1, 0.2, 20), Iw(1.1, 0.78, 20), Iw(0.3, 0.78, 20)], ['#7c92a3', '#425263'])
-    px.strokePoly([Iw(0.3, 0.2, 20), Iw(1.1, 0.2, 20), Iw(1.1, 0.78, 20), Iw(0.3, 0.78, 20)], INK_IN)
-    px.line(...Iw(0.7, 0.22, 20), ...Iw(0.7, 0.22, 26), '#d9e3eb')
-    px.polyRamp([Iw(1.75, 0.22, 20), Iw(2.65, 0.22, 20), Iw(2.65, 0.78, 20), Iw(1.75, 0.78, 20)], '#2a2d3d')
-    px.discD(...Iw(1.98, 0.5, 20), 2.8, 1.6, '#ef6351', INK_D)
-    px.discD(...Iw(2.42, 0.5, 20), 2.4, 1.4, '#ffca3d', INK_D)
+    for (const du of [1.0, 2.0]) px.line(...Iw(du, 0.92, 5), ...Iw(du, 0.92, 18.5), INK_IN)
+    px.set(...Iw(0.78, 0.92, 14), brass)
+    px.set(...Iw(1.18, 0.92, 14), brass)
+    px.set(...Iw(2.18, 0.92, 14), brass)
+    px.polyRamp([Iw(0.24, 0.2, 20), Iw(1.0, 0.2, 20), Iw(1.0, 0.78, 20), Iw(0.24, 0.78, 20)], ['#7c92a3', '#425263'])
+    px.strokePoly([Iw(0.24, 0.2, 20), Iw(1.0, 0.2, 20), Iw(1.0, 0.78, 20), Iw(0.24, 0.78, 20)], INK_IN)
+    px.set(...Iw(0.62, 0.5, 20), '#1f2833')
+    px.line(...Iw(0.62, 0.18, 20), ...Iw(0.62, 0.18, 26), '#d9e3eb')
+    px.line(...Iw(0.62, 0.18, 26), ...Iw(0.62, 0.36, 26), '#ffffff')
+    px.polyRamp([Iw(1.18, 0.26, 20.1), Iw(1.62, 0.26, 20.1), Iw(1.62, 0.74, 20.1), Iw(1.18, 0.74, 20.1)], pal.woodL)
+    px.strokePoly([Iw(1.18, 0.26, 20.1), Iw(1.62, 0.26, 20.1), Iw(1.62, 0.74, 20.1), Iw(1.18, 0.74, 20.1)], INK_IN)
+    px.polyRamp([Iw(1.76, 0.2, 20), Iw(2.74, 0.2, 20), Iw(2.74, 0.78, 20), Iw(1.76, 0.78, 20)], '#2a2d3d')
+    px.discD(...Iw(2.0, 0.46, 20), 2.8, 1.6, pal.lampOn ? '#ff7566' : '#ef6351', INK_D)
+    px.discD(...Iw(2.46, 0.46, 20), 2.4, 1.4, pal.lampOn ? '#ffca3d' : '#c98a38', INK_D)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 20), 1.9, 0.32, 0.28, 0.3, 3.6, pal.secD, pal.secT, '#3d3340', INK_IN)
     return
   }
 
@@ -503,9 +549,17 @@ export function drawFixtureToPx(
       px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19.2), 0.16, 0.76, 0.14, 0.12, 3.8, pal.accD, pal.accT, '#ffffff', INK_IN)
       return
     }
-    px.isoBoxD(Iw, 0.1, 0.14, 0.85, 0.72, 18, pal.woodD, pal.woodM, '#ffffff', INK_D)
-    px.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
-    px.line(...Iw(0.52, 0.24, 18), ...Iw(0.52, 0.24, 22), '#9aaab5')
+    // Upgraded Sink Vanity facing +y into Apartment bath!
+    px.isoBoxD(Iw, 0.12, 0.08, 0.76, 0.76, 17, pal.woodD, pal.woodM, pal.woodL, INK_D)
+    px.line(...Iw(0.5, 0.84, 2.5), ...Iw(0.5, 0.84, 14.5), INK_IN)
+    px.set(...Iw(0.39, 0.84, 11.5), brass)
+    px.set(...Iw(0.61, 0.84, 11.5), brass)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 17), 0.08, 0.06, 0.84, 0.82, 2.2, '#cfd8de', '#edf2f5', '#ffffff', INK_D)
+    px.polyRamp([Iw(0.24, 0.26, 19.2), Iw(0.76, 0.26, 19.2), Iw(0.76, 0.76, 19.2), Iw(0.24, 0.76, 19.2)], ['#9ae4f2', '#52b4c9'], 'diag')
+    px.set(...Iw(0.5, 0.52, 19.2), '#334d5c')
+    px.line(...Iw(0.5, 0.18, 19.2), ...Iw(0.5, 0.18, 24), '#a8b7c2')
+    px.line(...Iw(0.5, 0.18, 24), ...Iw(0.5, 0.32, 24), '#ffffff')
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19.2), 0.76, 0.14, 0.14, 0.12, 3.8, pal.accD, pal.accT, '#ffffff', INK_IN)
     return
   }
 
@@ -606,37 +660,71 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- STUDIO DESK (back against right wall x=15, facing -x; tucked office chair + open surface for b_desk!) ----
+  // ---- BALCONY PLANTER BOX (slim wood trough w/ lush herbs & blossoms along glass railing!) ----
+  if (it.def === 'planterBox') {
+    px.isoBoxD(Iw, 0.18, 0.1, 0.64, fp.d - 0.2, 2, pal.woodD, '#2f2936', pal.woodM, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 2), 0.14, 0.08, 0.72, fp.d - 0.16, 11, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+    // Dark soil bed across top
+    px.polyRamp([Iw(0.22, 0.16, 13), Iw(0.78, 0.16, 13), Iw(0.78, fp.d - 0.16, 13), Iw(0.22, fp.d - 0.16, 13)], ['#4f3428', '#332018'])
+    // Lush leafy herb tufts & colorful pixel blossoms
+    const leafA: [string, string] = mood === 'night' ? ['#52bd78', '#255c42'] : ['#9ef794', '#3dc770']
+    const leafB: [string, string] = mood === 'night' ? ['#3da369', '#1d4a36'] : ['#78db83', '#29704c']
+    for (const [lu, lv, r] of [
+      [0.48, 0.42, 5.2],
+      [0.52, 0.94, 5.8],
+      [0.46, 1.46, 5.0],
+    ]) {
+      const [lx, ly] = Iw(lu, lv, 17)
+      px.discD(lx - 2, ly + 1, r, r * 0.68, leafB, INK_IN)
+      px.discD(lx + 2, ly - 2, r * 0.85, r * 0.62, leafA, INK_IN)
+    }
+    px.set(...Iw(0.42, 0.42, 20), '#ff8fb8')
+    px.set(...Iw(0.56, 0.9, 21), '#ffe66d')
+    px.set(...Iw(0.44, 1.48, 20), '#fff8eb')
+    return
+  }
+
+  // ---- STUDIO DESK (House: -x against right wall; Apartment: +y against back wall y=0!) ----
   if (it.def === 'desk') {
     if (facing === 'nx') {
-      // Rolling swivel office chair tucked on -x side facing +x into desk
       drawMiniChair(px, Iw, 0.22, 0.72, 'px', pal)
-      // Desk legs + 2-drawer side pedestal + beveled wood desktop against x=15 wall
       px.isoBoxD(Iw, 0.94, 0.14, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
       px.isoBoxD(Iw, 1.76, 0.14, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
       px.isoBoxD(Iw, 0.92, 1.44, 0.98, 0.44, 17, pal.woodD, pal.woodM, pal.woodL, INK_D)
       px.line(...Iw(0.92, 1.44, 8.5), ...Iw(0.92, 1.88, 8.5), INK_IN)
       px.set(...Iw(0.92, 1.66, 12.5), brass)
       px.set(...Iw(0.92, 1.66, 4.5), brass)
-      // Wide desktop surface (leaves front/right area cleanly open for buyable b_desk lamp/speaker!)
       px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 17), 0.86, 0.1, 1.08, 1.82, 2.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
       const It = (u: number, v: number, z = 0) => Iw(u, v, z + 19.5)
-      // Widescreen monitor angled facing -x (toward chair & room!)
       px.isoBoxD(It, 1.54, 0.52, 0.22, 0.4, 2.2, '#181c2b', '#2b344d', '#4c5d80', INK_IN)
       px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.2), 1.6, 0.26, 0.16, 0.94, 12, '#181c2b', '#2b344d', '#4c5d80', INK_D)
-      // Tiny lit screen strip facing -x edge
       px.line(...It(1.59, 0.34, 4), ...It(1.59, 1.12, 4), pal.screenOn ? '#70f5e8' : '#85d4f0')
       px.line(...It(1.59, 0.34, 12), ...It(1.59, 1.12, 12), pal.screenOn ? '#70f5e8' : '#85d4f0')
-      // Keyboard, mouse pad & small coffee mug
       px.polyRamp([It(1.04, 0.42), It(1.32, 0.42), It(1.32, 1.04), It(1.04, 1.04)], '#2c334a')
       px.line(...It(1.12, 0.48), ...It(1.12, 0.98), '#8a99b8')
       px.polyRamp([It(1.08, 1.12), It(1.3, 1.12), It(1.3, 1.32), It(1.08, 1.32)], rp.curt[0])
       px.isoBoxD(It, 1.02, 1.58, 0.2, 0.2, 2.8, creamD, cream, '#ffffff', INK_IN)
       return
     }
-    // Default fallback (Apartment desk)
-    px.isoBoxD(Iw, 0.18, 0.15, 1.55, 1.7, 19, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.4, 0.45, 1.15, 13, '#181c2b', '#313d57', pal.screenOn ? '#70f5e8' : '#66d9ed', INK_D)
-    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.32, 1.32, 0.26, 0.26, 3.5, creamD, cream, '#fffef7', INK_IN)
+    // Apartment desk against y=0 back wall facing +y down-left into bedroom!
+    px.isoBoxD(Iw, 0.14, 0.14, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+    px.isoBoxD(Iw, 0.14, 0.94, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+    px.isoBoxD(Iw, 1.44, 0.12, 0.44, 0.98, 17, pal.woodD, pal.woodM, pal.woodL, INK_D)
+    px.line(...Iw(1.44, 1.1, 8.5), ...Iw(1.88, 1.1, 8.5), INK_IN)
+    px.set(...Iw(1.66, 1.1, 12.5), brass)
+    px.set(...Iw(1.66, 1.1, 4.5), brass)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 17), 0.1, 0.08, 1.82, 1.08, 2.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+    const It = (u: number, v: number, z = 0) => Iw(u, v, z + 19.5)
+    // Widescreen monitor facing +y into bedroom!
+    px.isoBoxD(It, 0.56, 0.22, 0.4, 0.22, 2.2, '#181c2b', '#2b344d', '#4c5d80', INK_IN)
+    px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.2), 0.3, 0.24, 0.94, 0.16, 12, '#181c2b', '#2b344d', '#4c5d80', INK_D)
+    px.polyRamp([It(0.36, 0.4, 4), It(1.18, 0.4, 4), It(1.18, 0.4, 12.6), It(0.36, 0.4, 12.6)], pal.screenOn ? ['#2d2863', '#8c4775', '#ff9e6b'] : ['#70f5e8', '#299ead'], 'y')
+    // Keyboard, mouse pad & coffee mug
+    px.polyRamp([It(0.42, 0.62), It(1.04, 0.62), It(1.04, 0.88), It(0.42, 0.88)], '#2c334a')
+    px.line(...It(0.48, 0.72), ...It(0.98, 0.72), '#8a99b8')
+    px.polyRamp([It(1.14, 0.64), It(1.36, 0.64), It(1.36, 0.86), It(1.14, 0.86)], rp.curt[0])
+    px.isoBoxD(It, 1.56, 0.74, 0.2, 0.2, 2.8, creamD, cream, '#ffffff', INK_IN)
+    // Tucked swivel office chair on +y side facing -y into desk!
+    drawMiniChair(px, Iw, 0.64, 1.24, 'ny', pal)
   }
 }
