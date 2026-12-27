@@ -1,16 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
-import { LAYOUT, WALK, iso, pct } from '../game/layout'
+import { WALK } from '../game/layout'
+import type { Mood, PaletteName } from '../game/pixel/core'
+import { SPOT_COORDS, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
 import { isMuted, setMuted, sfx } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
-import { IsoRoom } from './IsoRoom'
+import { Dollhouse } from './Dollhouse'
 import { ProductArt } from './ProductArt'
 import { Shop } from './Shop'
 import { Button } from './ui'
+
+export interface HomePrefs {
+  homeType: HomeType
+  mood: Mood
+  palette: PaletteName
+}
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
 
@@ -34,18 +42,23 @@ function Confetti() {
  * and walks through the doors at the sides to the next area. The game ends once every area has at least
  * MIN_PER_ROOM things and the player presses finish.
  */
-export function Game({ shops, onDone, saving, error }: {
+export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChange }: {
   shops: Shops
   onDone: (state: GameState, age: string | null) => void
   saving: boolean
   error: string | null
+  homePrefs?: HomePrefs
+  onHomePrefsChange?: (prefs: HomePrefs) => void
 }) {
   const index = useMemo(() => productIndex(shops), [shops])
   const [phase, setPhase] = useState<'intro' | 'play' | 'party'>('intro')
   const [look, setLook] = useState(AVATARS[0])
+  const [homeType, setHomeType] = useState<HomeType>(homePrefs?.homeType ?? 'house')
+  const [mood, setMood] = useState<Mood>(homePrefs?.mood ?? 'day')
+  const [palette, setPalette] = useState<PaletteName>(homePrefs?.palette ?? 'teal')
   const [room, setRoom] = useState<RoomId>('living')
-  const [enterFrom, setEnterFrom] = useState(0)
-  const [me, setMe] = useState(LAYOUT.living.entry)
+  const [focusedRoom, setFocusedRoom] = useState<RoomId | null>(null)
+  const [me, setMe] = useState<{ gx: number; gy: number }>({ gx: 5, gy: 9 })
   const [facing, setFacing] = useState<1 | -1>(1)
   const [walking, setWalking] = useState(false)
   const [placed, setPlaced] = useState<Record<string, string>>({})
@@ -65,31 +78,45 @@ export function Game({ shops, onDone, saving, error }: {
   useEffect(() => { window.scrollTo(0, 0) }, [phase])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (!walking) return; const t = setTimeout(() => setWalking(false), 600); return () => clearTimeout(t) }, [walking, me])
+  useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette }) }, [homeType, mood, palette, onHomePrefsChange])
 
   const total = spent(placed, index)
   const score = homeScore(placed, index)
   const qs = quests(placed, index)
   const ready = qs.filter(q => q.need).every(q => q.done)
   const spot = openSpot ? SPOTS.find(s => s.id === openSpot)! : null
-  const L = LAYOUT[room]
   const countIn = (r: RoomId) => SPOTS.filter(s => s.room === r && placed[s.id]).length
 
-  const walkTo = (to: { u: number; v: number }) => {
-    const a = iso(me.u, me.v), b = iso(to.u, to.v)
-    if (Math.abs(b.x - a.x) > 0.5) setFacing(b.x > a.x ? 1 : -1)
+  const walkTo = (to: { gx: number; gy: number }) => {
+    if (Math.abs(to.gx - me.gx) > 0.05) setFacing(to.gx > me.gx ? 1 : -1)
     setWalking(true)
     setMe(to)
   }
   const goRoom = (r: RoomId) => {
-    if (r === room) return
-    sfx.door()
-    setEnterFrom(WALK.indexOf(r) > WALK.indexOf(room) ? 40 : -40)
+    if (r !== room) sfx.door()
     setRoom(r)
-    setMe(LAYOUT[r].entry)
+    setFocusedRoom(r)
+    const first = SPOTS.find(s => s.room === r)
+    if (first && SPOT_COORDS[homeType][first.id]) {
+      const c = SPOT_COORDS[homeType][first.id]
+      setMe({ gx: c.gx, gy: c.gy })
+    }
+  }
+  const handleFocusRoom = (r: RoomId | null) => {
+    if (r === null) {
+      setFocusedRoom(null)
+      return
+    }
+    goRoom(r)
   }
   const goSpot = (id: string) => {
     sfx.open()
-    walkTo(L.stands[id])
+    const c = SPOT_COORDS[homeType][id]
+    if (c) {
+      setRoom(c.room)
+      setFocusedRoom(c.room)
+      walkTo({ gx: c.gx, gy: c.gy })
+    }
     setOpenSpot(id)
   }
   /** After a purchase brings the home to 3, 6 or 9 things, show one recommendation card (if there is speaker history). */
@@ -179,96 +206,140 @@ export function Game({ shops, onDone, saving, error }: {
   const at = WALK.indexOf(room)
   const prev = WALK[at - 1], next = WALK[at + 1]
   return (
-    <div className="min-h-screen bg-[#1f1440]">
-      <header className="sticky top-0 z-30 bg-plum-dark/95 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2">
-          <div className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 font-semibold" data-spent>
-            <span className="flex size-6 items-center justify-center rounded-full bg-sun text-sm text-ink" aria-hidden="true">฿</span>
+    <div className="min-h-screen transition-colors duration-300" style={{ background: 'var(--px-bg)' }} data-mood={mood}>
+      <header className="sticky top-0 z-30 border-b-2 border-[var(--px-ink)] bg-plum-dark text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2">
+          <div className="flex items-center gap-2 border-2 border-[var(--px-ink)] bg-white/10 px-3 py-1.5 font-semibold" data-spent>
+            <span className="flex size-6 items-center justify-center border border-[var(--px-ink)] bg-sun text-sm text-ink" aria-hidden="true">฿</span>
             <span className="sr-only">ยอดซื้อรวม</span>{baht(total)}
           </div>
           <div className="flex items-center gap-1 text-sm"><span className="hidden sm:inline">ความน่าอยู่</span><Stars n={score.stars} /></div>
           <div className="flex gap-2">
-            <button className="flex size-11 items-center justify-center rounded-full bg-white/10" onClick={() => setShowQuests(q => !q)} aria-expanded={showQuests} aria-label="ภารกิจ"><span aria-hidden="true">📋</span></button>
-            <button className="flex size-11 items-center justify-center rounded-full bg-white/10" onClick={toggleMute} aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}><span aria-hidden="true">{muted ? '🔇' : '🔊'}</span></button>
+            <button className="px-btn flex size-11 items-center justify-center text-base" onClick={() => setShowQuests(q => !q)} aria-expanded={showQuests} aria-label="ภารกิจ"><span aria-hidden="true">📋</span></button>
+            <button className="px-btn flex size-11 items-center justify-center text-base" onClick={toggleMute} aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}><span aria-hidden="true">{muted ? '🔇' : '🔊'}</span></button>
           </div>
         </div>
-        <nav className="mx-auto grid max-w-4xl grid-cols-3 gap-1.5 px-3 pb-2" role="tablist" aria-label="ห้องในบ้าน">
+        <nav className="mx-auto grid max-w-5xl grid-cols-3 gap-1.5 px-3 pb-2" role="tablist" aria-label="ห้องในบ้าน">
           {ROOMS.map(r => (
             <button key={r.id} role="tab" aria-selected={room === r.id} onClick={() => goRoom(r.id)} data-room={r.id}
-              className={`min-h-11 rounded-xl px-2 text-sm font-semibold ${room === r.id ? 'bg-sun text-ink' : 'bg-white/10 text-white'}`}>
+              data-active={focusedRoom === r.id ? 'true' : 'false'}
+              className="px-btn min-h-11 px-2 text-sm font-semibold">
               {r.name} <span className="font-normal opacity-80">{countIn(r.id) >= MIN_PER_ROOM ? '✓' : `${countIn(r.id)}/${MIN_PER_ROOM}`}</span>
             </button>
           ))}
         </nav>
       </header>
 
-      <main className="mx-auto max-w-4xl px-3 pb-28 pt-3">
+      <main className="mx-auto max-w-5xl px-3 pb-28 pt-3">
+        {/* Top Pixel HUD Controls */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {focusedRoom ? (
+              <button
+                type="button"
+                className="px-btn min-h-10 px-3 text-xs font-bold sm:text-sm"
+                onClick={() => { sfx.tap(); setFocusedRoom(null) }}
+              >
+                ← ทั้งบ้าน (Esc)
+              </button>
+            ) : null}
+            <div className="px-group" role="group" aria-label="แบบบ้าน">
+              {([['house', '🏡 บ้านเดี่ยว'], ['apartment', '🏢 อพาร์ตเมนต์']] as const).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  data-active={homeType === t ? 'true' : 'false'}
+                  onClick={() => { sfx.tap(); setHomeType(t) }}
+                  className="min-h-10 px-2.5 text-xs font-semibold sm:text-sm"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="px-group" role="group" aria-label="เวลาแสง">
+              {([['day', '☀️ กลางวัน'], ['golden', '🌅 เย็น'], ['night', '🌙 กลางคืน']] as const).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  data-active={mood === m ? 'true' : 'false'}
+                  onClick={() => { sfx.tap(); setMood(m) }}
+                  className="min-h-10 px-2 text-xs font-semibold"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="px-group" role="group" aria-label="โทนสี">
+              {([['teal', 'Teal'], ['matcha', 'Matcha'], ['plum', 'Plum']] as const).map(([p, label]) => (
+                <button
+                  key={p}
+                  type="button"
+                  data-active={palette === p ? 'true' : 'false'}
+                  onClick={() => { sfx.tap(); setPalette(p) }}
+                  className="min-h-10 px-2 text-xs font-semibold"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {showQuests ? (
-          <section className="anim-rise mb-3 rounded-2xl bg-white p-4" aria-label="ภารกิจขึ้นบ้านใหม่">
+          <section className="px-box anim-rise mb-3 p-4" aria-label="ภารกิจขึ้นบ้านใหม่">
             <h2 className="font-display text-lg">ภารกิจขึ้นบ้านใหม่</h2>
             <ul className="mt-2 space-y-1.5 text-sm">
               {qs.map(q => (
                 <li key={q.id} className="flex items-center gap-2">
-                  <span className={`flex size-5 items-center justify-center rounded-full text-xs ${q.done ? 'bg-mint text-white' : 'bg-ink/10'}`} aria-hidden="true">{q.done ? '✓' : ''}</span>
-                  <span className={q.done ? 'text-ink/60 line-through' : ''}>{q.text}{q.need ? '' : ' (โบนัส)'}</span>
-                  {q.progress && !q.done ? <span className="ml-auto text-ink/60">{q.progress}</span> : null}
+                  <span className={`flex size-5 items-center justify-center border border-[var(--px-ink)] text-xs ${q.done ? 'bg-mint text-white' : 'bg-black/10'}`} aria-hidden="true">{q.done ? '✓' : ''}</span>
+                  <span className={q.done ? 'opacity-60 line-through' : ''}>{q.text}{q.need ? '' : ' (โบนัส)'}</span>
+                  {q.progress && !q.done ? <span className="ml-auto opacity-65">{q.progress}</span> : null}
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
 
-        <div key={room} className="anim-slidein relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-xl ring-4 ring-white/10" style={{ ['--from' as string]: `${enterFrom}px` }} data-scene={room}>
-          <IsoRoom room={room} />
-          <p className="absolute left-3 top-3 z-20 rounded-full bg-white/85 px-3 py-1 text-sm font-semibold text-ink">{ROOM_BY_ID[room].name}</p>
-
-          {SPOTS.filter(s => s.room === room).map(s => {
-            const a = L.anchors[s.id]
-            const item = placed[s.id] ? index[placed[s.id]] : undefined
-            return (
-              <button key={s.id} onClick={() => goSpot(s.id)} data-spot={s.id}
-                aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
-                className="group absolute z-10 -translate-x-1/2 -translate-y-full" style={{ ...pct(iso(a.u, a.v, a.z)), zIndex: 10 + Math.round((a.u + a.v) * 10) }}>
-                {item ? (
-                  <span key={placed[s.id]} className={`relative block size-11 drop-shadow-[0_4px_2px_rgba(0,0,0,0.35)] sm:size-16 ${justPlaced === s.id ? 'anim-pop' : ''}`}>
-                    {justPlaced === s.id ? <span className="anim-sparkle pointer-events-none absolute inset-[-40%] rounded-full" aria-hidden="true" /> : null}
-                    <ProductArt p={item} />
-                  </span>
-                ) : (
-                  <span className="anim-glow flex size-10 items-center justify-center rounded-full border-2 border-white bg-sun/90 text-xl font-bold text-ink sm:size-11">+</span>
-                )}
-                <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 w-max max-w-32 -translate-x-1/2 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] leading-tight text-white sm:text-xs">{s.name}</span>
-              </button>
-            )
-          })}
-
-          <div className={`pointer-events-none absolute h-[18%] w-[9%] -translate-x-1/2 -translate-y-full transition-[left,top] duration-500 ease-in-out ${walking ? 'anim-walk' : ''}`}
-            style={{ ...pct(iso(me.u, me.v)), zIndex: 10 + Math.round((me.u + me.v) * 10) }} data-player>
-            <AvatarFigure shirt={look.shirt} hair={look.hair} facing={facing} />
-          </div>
-
+        <div className="relative">
+          <Dollhouse
+            homeType={homeType}
+            mood={mood}
+            palette={palette}
+            focusedRoom={focusedRoom}
+            onFocusRoom={handleFocusRoom}
+            placed={placed}
+            index={index}
+            justPlaced={justPlaced}
+            onSpotClick={goSpot}
+            playerPos={{ gx: me.gx, gy: me.gy, facing, walking, look }}
+          />
           {prev ? (
-            <button onClick={() => goRoom(prev)} className="absolute bottom-3 left-3 z-40 flex min-h-11 items-center gap-1 rounded-full bg-white/90 px-3 text-sm font-semibold text-ink shadow" aria-label={`เดินไป${ROOM_BY_ID[prev].name}`}>
+            <button onClick={() => goRoom(prev)} className="px-btn absolute bottom-3 left-3 z-40 flex min-h-11 items-center gap-1 px-3 text-sm font-semibold" aria-label={`เดินไป${ROOM_BY_ID[prev].name}`}>
               <span aria-hidden="true">←</span> {ROOM_BY_ID[prev].name}
             </button>
           ) : null}
           {next ? (
-            <button onClick={() => goRoom(next)} className="absolute bottom-3 right-3 z-40 flex min-h-11 items-center gap-1 rounded-full bg-white/90 px-3 text-sm font-semibold text-ink shadow" aria-label={`เดินไป${ROOM_BY_ID[next].name}`}>
+            <button onClick={() => goRoom(next)} className="px-btn absolute bottom-3 right-3 z-40 flex min-h-11 items-center gap-1 px-3 text-sm font-semibold" aria-label={`เดินไป${ROOM_BY_ID[next].name}`}>
               {ROOM_BY_ID[next].name} <span aria-hidden="true">→</span>
             </button>
           ) : null}
         </div>
-        <p className="mt-2 text-center text-sm text-white/75">{ROOM_BY_ID[room].blurb} · แตะจุดที่เรืองแสงเพื่อเปิดร้าน</p>
+        <p className="mt-2 text-center text-sm font-medium" style={{ color: 'var(--px-muted)' }}>
+          {focusedRoom ? ROOM_BY_ID[focusedRoom].blurb : 'แตะห้องเพื่อซูมดู หรือแตะจุด + เพื่อเปิดร้าน'} · แตะจุดที่เรืองแสงเพื่อเลือกสินค้า
+        </p>
       </main>
 
-      <footer className="fixed inset-x-0 bottom-0 z-30 bg-plum-dark/95 px-3 py-3 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--px-ink)] bg-plum-dark px-3 py-3 text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <p className="text-sm text-white/80">{ready ? 'ครบทุกห้องแล้ว! พร้อมฉลองขึ้นบ้านใหม่' : `ยังขาด: ${ROOMS.filter(r => countIn(r.id) < MIN_PER_ROOM).map(r => `${r.name} อีก ${MIN_PER_ROOM - countIn(r.id)} ชิ้น`).join(' · ')}`}</p>
           <Button onClick={() => { sfx.star(); setPhase('party') }} disabled={!ready}>แต่งเสร็จแล้ว</Button>
         </div>
       </footer>
 
-      {toast ? <p className="anim-rise fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90%] rounded-full bg-sun px-5 py-3 text-center font-semibold text-ink shadow-lg" role="status">{toast}</p> : null}
+      {toast ? <p className="anim-rise fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90%] border-2 border-[var(--px-ink)] bg-sun px-5 py-3 text-center font-semibold text-ink shadow-[3px_3px_0_#1f121d]" role="status">{toast}</p> : null}
       {rec && index[rec.item] ? <RecCard p={index[rec.item]} onAnswer={answerRec} /> : null}
       {spot ? <Shop spot={spot} tabs={shops[spot.id]} placed={placed[spot.id] ?? null} index={index} total={total} since={since} onClose={closeShop} /> : null}
     </div>

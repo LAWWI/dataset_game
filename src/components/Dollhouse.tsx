@@ -1,0 +1,684 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { ROOM_BY_ID, SPOTS, type Product, type RoomId } from '../game/catalog'
+import {
+  INK_D,
+  INK_IN,
+  createPxCore,
+  hexRgb,
+  topoSortBoxes,
+  type Mood,
+  type PaletteName,
+  type PxCore,
+  type SortBox,
+} from '../game/pixel/core'
+import { getPalette, roomPal } from '../game/pixel/palettes'
+import {
+  FIXTURE_DEFS,
+  HOUSE_PLANS,
+  SPOT_COORDS,
+  WORLD_H,
+  WORLD_W,
+  defaultFixtures,
+  tileToScreen,
+  type GridItem,
+  type HomeType,
+  type WallStyle,
+} from '../game/pixel/plans'
+import { buildSprite } from '../game/pixel/sprites'
+import { AvatarFigure } from './Avatar'
+import { ProductArt } from './ProductArt'
+
+export interface DollhouseProps {
+  homeType: HomeType
+  mood: Mood
+  palette: PaletteName
+  focusedRoom: RoomId | null
+  onFocusRoom: (room: RoomId | null) => void
+  placed: Record<string, string>
+  index: Record<string, Product>
+  justPlaced?: string | null
+  onSpotClick?: (spotId: string) => void
+  showGrid?: boolean
+  interactive?: boolean
+  playerPos?: { gx: number; gy: number; facing?: 1 | -1; walking?: boolean; look?: { shirt: string; hair: string } }
+}
+
+type WallNode = SortBox & {
+  kind: 'wall'
+  style: WallStyle | 'railWood'
+  h: number
+  hasPrev: boolean
+  hasNext: boolean
+}
+
+type ItemNode = SortBox & {
+  kind: 'item'
+  it: GridItem
+}
+
+type SceneNode = WallNode | ItemNode
+
+const PLAYABLE_ROOMS: RoomId[] = ['living', 'bedroom', 'outdoor']
+
+function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: number, h: number, alpha = 1) {
+  ctx.imageSmoothingEnabled = false
+  if (typeof ImageData === 'undefined') {
+    const prev = ctx.globalAlpha
+    ctx.globalAlpha = alpha
+    for (let y = 0; y < h; y++) {
+      const row = y * w
+      for (let x = 0; x < w; x++) {
+        const c = buf[row + x]
+        if (c) {
+          ctx.fillStyle = c
+          ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    ctx.globalAlpha = prev
+    return
+  }
+
+  const img = new ImageData(w, h)
+  const data = img.data
+  const aByte = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
+  for (let i = 0; i < w * h; i++) {
+    const c = buf[i]
+    if (!c) continue
+    const [r, g, b] = hexRgb(c)
+    const o = i * 4
+    data[o] = r
+    data[o + 1] = g
+    data[o + 2] = b
+    data[o + 3] = aByte
+  }
+
+  if (alpha >= 0.999) {
+    ctx.putImageData(img, 0, 0)
+    return
+  }
+  const tmp = document.createElement('canvas')
+  tmp.width = w
+  tmp.height = h
+  const tctx = tmp.getContext('2d')
+  if (!tctx) return
+  tctx.putImageData(img, 0, 0)
+  ctx.drawImage(tmp, 0, 0)
+}
+
+function drawWallSeg(
+  px: PxCore,
+  I: (gx: number, gy: number, z?: number) => [number, number],
+  rp: ReturnType<typeof roomPal>,
+  gx: number,
+  gy: number,
+  w: number,
+  d: number,
+  h: number,
+  hasPrev: boolean,
+  hasNext: boolean,
+) {
+  const fL: [number, number][] = [I(gx, gy + d, 0), I(gx + w, gy + d, 0), I(gx + w, gy + d, h), I(gx, gy + d, h)]
+  const fR: [number, number][] = [I(gx + w, gy, 0), I(gx + w, gy + d, 0), I(gx + w, gy + d, h), I(gx + w, gy, h)]
+  const fT: [number, number][] = [I(gx, gy, h), I(gx + w, gy, h), I(gx + w, gy + d, h), I(gx, gy + d, h)]
+  const horiz = w > d
+  px.polyRamp(fL, rp.wallL, 'y')
+  px.polyRamp(fR, rp.wallR, 'y')
+  px.polyRamp(fT, rp.cap)
+  if (horiz) {
+    px.line(...fL[0], ...fL[1], INK_D)
+    px.line(...fL[2], ...fL[3], INK_D)
+    px.line(...fT[0], ...fT[1], INK_D)
+    px.line(...fT[2], ...fT[3], INK_D)
+    if (!hasPrev) {
+      px.line(...fL[3], ...fL[0], INK_D)
+      px.line(...fT[3], ...fT[0], INK_D)
+    }
+    if (!hasNext) {
+      px.line(...fR[0], ...fR[1], INK_D)
+      px.line(...fR[2], ...fR[3], INK_D)
+      px.line(...fR[0], ...fR[3], INK_D)
+      px.line(...fR[1], ...fR[2], INK_D)
+      px.line(...fT[1], ...fT[2], INK_D)
+    }
+  } else {
+    px.line(...fR[0], ...fR[1], INK_D)
+    px.line(...fR[2], ...fR[3], INK_D)
+    px.line(...fT[1], ...fT[2], INK_D)
+    px.line(...fT[3], ...fT[0], INK_D)
+    if (!hasPrev) {
+      px.line(...fR[0], ...fR[3], INK_D)
+      px.line(...fT[0], ...fT[1], INK_D)
+    }
+    if (!hasNext) {
+      px.line(...fL[0], ...fL[1], INK_D)
+      px.line(...fL[2], ...fL[3], INK_D)
+      px.line(...fL[3], ...fL[0], INK_D)
+      px.line(...fL[1], ...fL[2], INK_D)
+      px.line(...fT[2], ...fT[3], INK_D)
+    }
+  }
+}
+
+export function Dollhouse({
+  homeType,
+  mood,
+  palette,
+  focusedRoom,
+  onFocusRoom,
+  placed,
+  index,
+  justPlaced = null,
+  onSpotClick,
+  showGrid = true,
+  interactive = true,
+  playerPos,
+}: DollhouseProps) {
+  const backRef = useRef<HTMLCanvasElement>(null)
+  const floorRef = useRef<HTMLCanvasElement>(null)
+  const furnRef = useRef<HTMLCanvasElement>(null)
+  const frontRef = useRef<HTMLCanvasElement>(null)
+
+  const plan = HOUSE_PLANS[homeType]
+  const coords = SPOT_COORDS[homeType]
+
+  const spriteCache = useMemo(
+    () => ({
+      sofa: buildSprite('sofa', palette, mood),
+      shelf: buildSprite('shelf', palette, mood),
+      tv: buildSprite('tv', palette, mood),
+      speakers: buildSprite('speakers', palette, mood),
+      avatar: buildSprite('avatar', palette, mood),
+    }),
+    [palette, mood],
+  )
+
+  useEffect(() => {
+    if (!interactive || !focusedRoom) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFocusRoom(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [interactive, focusedRoom, onFocusRoom])
+
+  useEffect(() => {
+    const backCv = backRef.current
+    const floorCv = floorRef.current
+    const furnCv = furnRef.current
+    const frontCv = frontRef.current
+    if (!backCv || !floorCv || !furnCv || !frontCv) return
+
+    const bCtx = backCv.getContext('2d')
+    const flCtx = floorCv.getContext('2d')
+    const fuCtx = furnCv.getContext('2d')
+    const frCtx = frontCv.getContext('2d')
+    if (!bCtx || !flCtx || !fuCtx || !frCtx) return
+
+    const backW = createPxCore(WORLD_W, WORLD_H)
+    const floorC = createPxCore(WORLD_W, WORLD_H)
+    const frontW = createPxCore(WORLD_W, WORLD_H)
+
+    const pal = getPalette(palette, mood)
+    const rp = roomPal(mood)
+    const I = (gx: number, gy: number, z = 0): [number, number] => tileToScreen(plan, gx, gy, z)
+    const WH = plan.wallH
+    const mx = plan.gw
+    const my = plan.gd
+    const wt = 0.25
+
+    const livPoly = plan.rooms.living.poly.map(([x, y]) => I(x, y))
+    const bedPoly = plan.rooms.bedroom.poly.map(([x, y]) => I(x, y))
+    const kitPoly = plan.rooms.kitchen.poly.map(([x, y]) => I(x, y))
+    const outPoly = plan.rooms.outdoor.poly.map(([x, y]) => I(x, y))
+    const hallPoly = plan.rooms.hall ? plan.rooms.hall.poly.map(([x, y]) => I(x, y)) : null
+    const closetPoly = plan.rooms.closet ? plan.rooms.closet.poly.map(([x, y]) => I(x, y)) : null
+
+    // LAYER 1: 2 FULL BACK EXTERIOR WALLS
+    const bl = plan.backLeftEnd
+    backW.polyRamp([I(0, 0, 0), I(0, bl, 0), I(0, bl, WH), I(0, 0, WH)], rp.wallL, 'y')
+    backW.polyRamp([I(-0.25, 0, WH), I(0, 0, WH), I(0, bl, WH), I(-0.25, bl, WH)], rp.cap)
+    backW.strokePoly([I(0, 0, 0), I(0, bl, 0), I(0, bl, WH), I(0, 0, WH)], INK_D)
+
+    backW.polyRamp([I(0, 0, 0), I(mx, 0, 0), I(mx, 0, WH), I(0, 0, WH)], rp.wallR, 'y')
+    backW.polyRamp([I(0, -0.25, WH), I(mx, -0.25, WH), I(mx, 0, WH), I(0, 0, WH)], rp.cap)
+    backW.strokePoly([I(0, 0, 0), I(mx, 0, 0), I(mx, 0, WH), I(0, 0, WH)], INK_D)
+
+    for (const wn of plan.windows) {
+      if (wn.wall === 'left' && wn.gy0 !== undefined && wn.gy1 !== undefined) {
+        backW.polyRamp([I(0, wn.gy0, wn.z0), I(0, wn.gy1, wn.z0), I(0, wn.gy1, wn.z1), I(0, wn.gy0, wn.z1)], rp.win, 'y')
+        backW.strokePoly([I(0, wn.gy0, wn.z0), I(0, wn.gy1, wn.z0), I(0, wn.gy1, wn.z1), I(0, wn.gy0, wn.z1)], INK_D)
+        backW.line(...I(0, (wn.gy0 + wn.gy1) / 2, wn.z0), ...I(0, (wn.gy0 + wn.gy1) / 2, wn.z1), '#fff8eb')
+        backW.polyRamp([I(0, wn.gy0 - 0.35, wn.z0 - 2), I(0, wn.gy0 + 0.2, wn.z0 - 2), I(0, wn.gy0 + 0.2, wn.z1 + 2), I(0, wn.gy0 - 0.35, wn.z1 + 2)], pal.secM, 'y')
+        backW.polyRamp([I(0, wn.gy1 - 0.2, wn.z0 - 2), I(0, wn.gy1 + 0.35, wn.z0 - 2), I(0, wn.gy1 + 0.35, wn.z1 + 2), I(0, wn.gy1 - 0.2, wn.z1 + 2)], pal.secM, 'y')
+      } else if (wn.gx0 !== undefined && wn.gx1 !== undefined) {
+        backW.polyRamp([I(wn.gx0, 0, wn.z0), I(wn.gx1, 0, wn.z0), I(wn.gx1, 0, wn.z1), I(wn.gx0, 0, wn.z1)], rp.win, 'y')
+        backW.strokePoly([I(wn.gx0, 0, wn.z0), I(wn.gx1, 0, wn.z0), I(wn.gx1, 0, wn.z1), I(wn.gx0, 0, wn.z1)], INK_D)
+        backW.line(...I((wn.gx0 + wn.gx1) / 2, 0, wn.z0), ...I((wn.gx0 + wn.gx1) / 2, 0, wn.z1), '#fff8eb')
+      }
+    }
+
+    // LAYER 2: FLOOR SLABS & ROOM-DISTINCT TILES
+    floorC.polyRamp([I(0, my, 0), I(mx, my, 0), I(mx, my, -14), I(0, my, -14)], [rp.slab, INK_D], 'y')
+    floorC.polyRamp([I(mx, 0, 0), I(mx, my, 0), I(mx, my, -14), I(mx, 0, -14)], [rp.cap, INK_D], 'y')
+    floorC.strokePoly([I(0, my, 0), I(mx, my, 0), I(mx, my, -14), I(0, my, -14)], INK_D)
+    floorC.strokePoly([I(mx, 0, 0), I(mx, my, 0), I(mx, my, -14), I(mx, 0, -14)], INK_D)
+
+    floorC.polyRamp(livPoly, rp.floorL, 'diag')
+    floorC.polyRamp(bedPoly, rp.floorB, 'diag')
+    floorC.polyRamp(kitPoly, rp.floorK, 'diag')
+    if (hallPoly) floorC.polyRamp(hallPoly, rp.floorL, 'diag')
+    if (closetPoly) floorC.polyRamp(closetPoly, rp.floorB, 'diag')
+    const outFloor: [string, string] = plan.outdoorKind === 'yard' ? rp.deck : ['#d6d0dc', '#b8aebf']
+    floorC.polyRamp(outPoly, outFloor, 'diag')
+
+    // Bathroom ceramic checkerboard
+    const bP = plan.rooms.bath.poly
+    for (let gx = bP[0][0]; gx < bP[2][0]; gx++) {
+      for (let gy = bP[0][1]; gy < bP[2][1]; gy++) {
+        floorC.polyRamp([I(gx, gy), I(gx + 1, gy), I(gx + 1, gy + 1), I(gx, gy + 1)], (gx + gy) % 2 === 0 ? rp.bathA : rp.bathB)
+      }
+    }
+
+    const gridCol = showGrid ? (mood === 'night' ? '#584b7a' : '#856556') : rp.tileLine
+    for (let gx = 0; gx <= mx; gx++) floorC.line(...I(gx, 0), ...I(gx, my), gridCol)
+    for (let gy = 0; gy <= my; gy++) floorC.line(...I(0, gy), ...I(mx, gy), gridCol)
+
+    const [rx0, ry0, rx1, ry1] = plan.rugRect
+    floorC.polyRamp([I(rx0, ry0), I(rx1, ry0), I(rx1, ry1), I(rx0, ry1)], pal.priM, 'diag')
+    floorC.strokePoly([I(rx0, ry0), I(rx1, ry0), I(rx1, ry1), I(rx0, ry1)], pal.priD[0])
+    floorC.polyRamp([I(rx0 + 0.3, ry0 + 0.3), I(rx1 - 0.3, ry0 + 0.3), I(rx1 - 0.3, ry1 - 0.3), I(rx0 + 0.3, ry1 - 0.3)], pal.priT, 'diag')
+
+    if (plan.deckRect) {
+      const [dx0, dy0, dx1, dy1] = plan.deckRect
+      floorC.polyRamp([I(dx0, dy0), I(dx1, dy0), I(dx1, dy1), I(dx0, dy1)], rp.deck, 'diag')
+      floorC.strokePoly([I(dx0, dy0), I(dx1, dy0), I(dx1, dy1), I(dx0, dy1)], INK_IN)
+    }
+
+    // LAYER 3: UNIFIED KAHN TOPOLOGICAL DEPTH SORT (FIXTURES + SEAMLESS HALF-WALLS)
+    const fixtures = defaultFixtures(homeType)
+    const nodes: SceneNode[] = fixtures.map(it => ({
+      id: it.id,
+      kind: 'item',
+      it,
+      gx: it.gx,
+      gy: it.gy,
+      w: FIXTURE_DEFS[it.def].w,
+      d: FIXTURE_DEFS[it.def].d,
+    }))
+
+    let wallIdx = 0
+    for (const w of plan.walls) {
+      if (w.axis === 'x') {
+        for (let y = w.a; y < w.b; y += 1) {
+          nodes.push({
+            id: `wx_${wallIdx++}`,
+            kind: 'wall',
+            style: w.style,
+            gx: w.pos - wt / 2,
+            gy: y,
+            w: wt,
+            d: Math.min(1, w.b - y),
+            h: w.h,
+            hasPrev: y > w.a,
+            hasNext: y + 1 < w.b,
+          })
+        }
+      } else {
+        for (let x = w.a; x < w.b; x += 1) {
+          nodes.push({
+            id: `wy_${wallIdx++}`,
+            kind: 'wall',
+            style: w.style,
+            gx: x,
+            gy: w.pos - wt / 2,
+            w: Math.min(1, w.b - x),
+            d: wt,
+            h: w.h,
+            hasPrev: x > w.a,
+            hasNext: x + 1 < w.b,
+          })
+        }
+      }
+    }
+
+    const rH = 11
+    if (plan.rail) {
+      for (let x = plan.rail.x0; x < plan.rail.x1; x += 1) {
+        nodes.push({
+          id: `rx_${wallIdx++}`,
+          kind: 'wall',
+          style: 'railWood',
+          gx: x,
+          gy: plan.rail.y - 0.08,
+          w: 1,
+          d: 0.16,
+          h: rH,
+          hasPrev: x > plan.rail.x0,
+          hasNext: x + 1 < plan.rail.x1,
+        })
+      }
+      for (let y = plan.rail.y0; y < plan.rail.y1; y += 1) {
+        nodes.push({
+          id: `ry_${wallIdx++}`,
+          kind: 'wall',
+          style: 'railWood',
+          gx: plan.rail.x - 0.08,
+          gy: y,
+          w: 0.16,
+          d: 1,
+          h: rH,
+          hasPrev: y > plan.rail.y0,
+          hasNext: y + 1 < plan.rail.y1,
+        })
+      }
+    }
+
+    const sorted = topoSortBoxes(nodes, I)
+    fuCtx.imageSmoothingEnabled = false
+    fuCtx.clearRect(0, 0, WORLD_W, WORLD_H)
+    const wallAlpha = focusedRoom ? 0.28 : 1.0
+
+    for (const node of sorted) {
+      if (node.kind === 'wall') {
+        const wp = createPxCore(WORLD_W, WORLD_H)
+        if (node.style === 'door') {
+          const dPts: [number, number][] = [
+            I(node.gx, node.gy, 0),
+            I(node.gx + node.w, node.gy, 0),
+            I(node.gx + node.w, node.gy + node.d, 0),
+            I(node.gx, node.gy + node.d, 0),
+          ]
+          wp.polyRamp(dPts, pal.accT, 'x')
+          wp.strokePoly(dPts, INK_D)
+        } else if (node.style === 'glass') {
+          const gPts: [number, number][] = [
+            I(node.gx, node.gy, 0),
+            I(node.gx + node.w, node.gy, 0),
+            I(node.gx + node.w, node.gy, node.h),
+            I(node.gx, node.gy, node.h),
+          ]
+          wp.polyRamp(gPts, rp.glass, 'diag')
+          wp.line(...gPts[0], ...gPts[1], INK_D)
+          wp.line(...gPts[2], ...gPts[3], INK_D)
+          if (!node.hasPrev) wp.line(...gPts[3], ...gPts[0], INK_D)
+          if (!node.hasNext) wp.line(...gPts[1], ...gPts[2], INK_D)
+        } else if (node.style === 'railWood') {
+          const horiz = node.w > node.d
+          const p0 = I(node.gx, node.gy, 0)
+          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
+          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
+          const p3 = I(node.gx, node.gy, node.h)
+          wp.polyRamp([p0, p1, p2, p3], [rp.deck[0], rp.deck[1]], 'y')
+          wp.line(...p0, ...p1, INK_D)
+          wp.line(...p2, ...p3, INK_D)
+          if (!node.hasPrev) wp.line(...p3, ...p0, INK_D)
+          if (!node.hasNext) wp.line(...p1, ...p2, INK_D)
+        } else {
+          drawWallSeg(wp, I, rp, node.gx, node.gy, node.w, node.d, node.h, node.hasPrev, node.hasNext)
+        }
+        const tmp = document.createElement('canvas')
+        tmp.width = WORLD_W
+        tmp.height = WORLD_H
+        const tctx = tmp.getContext('2d')
+        if (tctx) {
+          blitFast(tctx, wp.buf, WORLD_W, WORLD_H, wallAlpha)
+          fuCtx.drawImage(tmp, 0, 0)
+        }
+        continue
+      }
+
+      const it = node.it
+      const def = FIXTURE_DEFS[it.def]
+      const lp = createPxCore(WORLD_W, WORLD_H)
+      const [fx, fy] = I(it.gx + def.w * 0.5, it.gy + def.d * 0.5, 0)
+      const Iw = (u: number, v: number, z = 0): [number, number] => I(it.gx + u, it.gy + v, z)
+
+      if (def.kind === 'sprite' && def.sprKey && def.ax !== undefined && def.ay !== undefined) {
+        lp.stamp1to1(spriteCache[def.sprKey], Math.round(fx + def.ax), Math.round(fy + def.ay))
+      } else if (it.def === 'bed') {
+        lp.isoBoxD(Iw, 0.1, 0.1, 2.8, 0.35, 36, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        lp.isoBoxD(Iw, 0.1, 0.45, 2.8, 2.35, 16, pal.secD, pal.secM, ['#fff8eb', '#e6d5bf'], INK_D)
+        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.2, 1.4, 2.6, 1.3, 5, pal.secD, pal.secM, pal.secT, INK_IN)
+        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.3, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
+        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 1.6, 0.55, 1.0, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
+      } else if (it.def === 'desk') {
+        lp.isoBoxD(Iw, 0.2, 0.15, 1.5, 1.7, 19, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        lp.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.45, 0.45, 1.1, 13, '#181c2b', '#313d57', '#66d9ed', INK_D)
+      } else if (it.def === 'table') {
+        lp.isoBoxD(Iw, 0.3, 0.3, 1.4, 1.4, 16, pal.woodD, '#fff4e0', '#fffcf2', INK_D)
+      } else if (it.def === 'kitchenCounter') {
+        lp.isoBoxD(Iw, 0.05, 0.1, 2.9, 0.85, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
+        lp.polyRamp([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], ['#6e8496', '#425263'])
+        lp.strokePoly([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], INK_IN)
+        lp.polyRamp([Iw(1.7, 0.25, 20), Iw(2.6, 0.25, 20), Iw(2.6, 0.8, 20), Iw(1.7, 0.8, 20)], '#2a2d3d')
+        lp.discD(...Iw(1.95, 0.52, 20), 2.8, 1.6, '#ef6351', INK_D)
+        lp.discD(...Iw(2.38, 0.52, 20), 2.4, 1.4, '#ffca3d', INK_D)
+      } else if (it.def === 'fridge') {
+        lp.isoBoxD(Iw, 0.1, 0.1, 0.85, 0.85, 42, ['#c4e3e3', '#9bc2c9'], ['#eefaf7', '#c4e3e3'], '#ffffff', INK_D)
+        lp.line(...Iw(0.1, 0.95, 24), ...Iw(0.95, 0.95, 24), INK_IN)
+        lp.line(...Iw(0.8, 0.95, 29), ...Iw(0.8, 0.95, 35), '#8c6b54')
+        lp.line(...Iw(0.8, 0.95, 12), ...Iw(0.8, 0.95, 19), '#8c6b54')
+      } else if (it.def === 'tub') {
+        lp.isoBoxD(Iw, 0.05, 0.1, 1.9, 0.85, 16, '#cfd9de', '#f2f7fa', '#ffffff', INK_D)
+        lp.polyRamp([Iw(0.2, 0.25, 16), Iw(1.8, 0.25, 16), Iw(1.8, 0.82, 16), Iw(0.2, 0.82, 16)], ['#78dbe8', '#3db3c9'], 'diag')
+      } else if (it.def === 'toilet') {
+        lp.isoBoxD(Iw, 0.25, 0.12, 0.52, 0.28, 22, '#d4dde3', '#ffffff', '#ffffff', INK_D)
+        lp.isoBoxD(Iw, 0.25, 0.38, 0.52, 0.48, 12, '#cfd9de', '#f0f5f7', '#ffffff', INK_D)
+      } else if (it.def === 'vanity') {
+        lp.isoBoxD(Iw, 0.1, 0.15, 0.85, 0.72, 18, pal.woodD, pal.woodM, '#ffffff', INK_D)
+        lp.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
+      }
+
+      const tmp = document.createElement('canvas')
+      tmp.width = WORLD_W
+      tmp.height = WORLD_H
+      const tctx = tmp.getContext('2d')
+      if (tctx) {
+        blitFast(tctx, lp.buf, WORLD_W, WORLD_H, 1.0)
+        fuCtx.drawImage(tmp, 0, 0)
+      }
+    }
+
+    // LAYER 4: STRING LIGHTS & GOLDEN HOUR SUNBEAM
+    for (let gx = 1; gx < mx; gx += 1.5) {
+      const [lx, ly] = I(gx, my - 0.1, rH + 6)
+      frontW.set(lx, ly, pal.lampOn ? '#fff3ad' : '#ffe694')
+      if (pal.lampOn) frontW.ditherGlow(lx, ly, 12, '#ffe899', '#ff9d42', 0.25)
+    }
+    if (mood === 'golden') {
+      const beam = createPxCore(WORLD_W, WORLD_H)
+      beam.ditherBeam(80, 320, 280, 760, '#ffe099', null)
+      const tmp = document.createElement('canvas')
+      tmp.width = WORLD_W
+      tmp.height = WORLD_H
+      const tctx = tmp.getContext('2d')
+      if (tctx) {
+        blitFast(tctx, beam.buf, WORLD_W, WORLD_H, 0.32)
+        fuCtx.drawImage(tmp, 0, 0)
+      }
+    }
+
+    backCv.width = WORLD_W
+    backCv.height = WORLD_H
+    floorCv.width = WORLD_W
+    floorCv.height = WORLD_H
+    frontCv.width = WORLD_W
+    frontCv.height = WORLD_H
+
+    blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
+    blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
+    blitFast(frCtx, frontW.buf, WORLD_W, WORLD_H, 1)
+  }, [plan, homeType, mood, palette, focusedRoom, showGrid, spriteCache])
+
+  // Smooth zoom transform toward focused room
+  const zoomStyle = useMemo(() => {
+    if (!focusedRoom) return { transform: 'scale(1) translate(0%, 0%)' }
+    const [fx, fy] = tileToScreen(plan, ...plan.rooms[focusedRoom].focus, 16)
+    const scale = homeType === 'apartment' ? 1.58 : 1.72
+    const tx = Math.max(-28, Math.min(28, (0.5 - fx / WORLD_W) * 100))
+    const ty = Math.max(-28, Math.min(28, (0.5 - fy / WORLD_H) * 100))
+    return { transform: `scale(${scale}) translate(${tx}%, ${ty}%)` }
+  }, [focusedRoom, homeType, plan])
+
+  const bgGradient =
+    mood === 'night'
+      ? 'radial-gradient(circle at 50% 30%, #31214a 0%, #160e24 100%)'
+      : mood === 'golden'
+        ? 'radial-gradient(circle at 50% 25%, #f5c99f 0%, #d48c74 100%)'
+        : 'radial-gradient(circle at 50% 25%, #fff8eb 0%, #ecd6ba 100%)'
+
+  return (
+    <div
+      className="px-box relative aspect-[960/560] w-full overflow-hidden select-none"
+      style={{ background: bgGradient }}
+      data-scene={focusedRoom ?? homeType}
+    >
+      <div
+        className="absolute inset-0 origin-center transition-transform duration-500 ease-out"
+        style={zoomStyle}
+      >
+        <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={frontRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+
+        {interactive ? (
+          <svg
+            viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+            className="absolute inset-0 h-full w-full"
+            aria-label="แผนผังบ้าน"
+          >
+            {PLAYABLE_ROOMS.map(rid => {
+              const zone = plan.rooms[rid]
+              const pts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')
+              const isFocus = focusedRoom === rid
+              return (
+                <polygon
+                  key={rid}
+                  points={pts}
+                  data-zone={rid}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`เลือก${ROOM_BY_ID[rid].name}`}
+                  onClick={() => onFocusRoom(rid)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onFocusRoom(rid)
+                    }
+                  }}
+                  className="cursor-pointer transition-opacity outline-none"
+                  fill={isFocus ? '#ffc845' : '#ffffff'}
+                  fillOpacity={isFocus ? 0.14 : 0}
+                  stroke={isFocus ? '#ffc845' : '#1f121d'}
+                  strokeWidth={isFocus ? 3 : 0}
+                  strokeDasharray={isFocus ? '6 4' : undefined}
+                />
+              )
+            })}
+          </svg>
+        ) : null}
+
+        {/* Room label pills on overview */}
+        {!focusedRoom
+          ? PLAYABLE_ROOMS.map(rid => {
+              const [fx, fy] = tileToScreen(plan, ...plan.rooms[rid].focus, 0)
+              return (
+                <div
+                  key={rid}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${(fx / WORLD_W) * 100}%`, top: `${(fy / WORLD_H) * 100}%` }}
+                >
+                  <span className="border-2 border-[var(--px-ink)] bg-[var(--px-panel)]/90 px-2 py-0.5 text-[10px] font-bold text-[var(--px-text)] shadow-[2px_2px_0_var(--px-ink)] sm:text-xs">
+                    {ROOM_BY_ID[rid].name}
+                  </span>
+                </div>
+              )
+            })
+          : null}
+
+        {/* Walking player indicator (keeps data-player contract alive on the dollhouse!) */}
+        {interactive && playerPos ? (() => {
+          const [px, py] = tileToScreen(plan, playerPos.gx, playerPos.gy, 0)
+          return (
+            <div
+              data-player
+              className={`pointer-events-none absolute z-30 h-[14%] w-[6%] -translate-x-1/2 -translate-y-full transition-[left,top] duration-500 ease-in-out ${
+                playerPos.walking ? 'anim-walk' : ''
+              }`}
+              style={{ left: `${(px / WORLD_W) * 100}%`, top: `${(py / WORLD_H) * 100}%` }}
+            >
+              <AvatarFigure
+                shirt={playerPos.look?.shirt ?? '#ff6b4a'}
+                hair={playerPos.look?.hair ?? '#3d2224'}
+                facing={playerPos.facing ?? 1}
+              />
+            </div>
+          )
+        })() : null}
+
+        {/* All 12 real SPOTS pins (kept mounted so test/play.ts & mobile taps always work!) */}
+        {interactive
+          ? SPOTS.map(s => {
+              const c = coords[s.id]
+              if (!c) return null
+              const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
+              const item = placed[s.id] ? index[placed[s.id]] : undefined
+              const inFocus = !focusedRoom || focusedRoom === s.room
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  data-spot={s.id}
+                  onClick={e => {
+                    e.stopPropagation()
+                    onSpotClick?.(s.id)
+                  }}
+                  aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
+                  className={`group absolute -translate-x-1/2 -translate-y-1/2 transition-opacity ${
+                    inFocus ? 'z-20 opacity-100' : 'z-10 opacity-45 hover:opacity-90'
+                  }`}
+                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
+                >
+                  {item ? (
+                    <span
+                      key={placed[s.id]}
+                      className={`relative block size-10 border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] sm:size-12 ${
+                        justPlaced === s.id ? 'anim-pop' : ''
+                      }`}
+                    >
+                      <ProductArt p={item} />
+                    </span>
+                  ) : (
+                    <span className="anim-glow flex size-8 items-center justify-center border-2 border-[var(--px-ink)] bg-sun text-sm font-bold text-ink shadow-[2px_2px_0_var(--px-ink)] sm:size-9">
+                      +
+                    </span>
+                  )}
+                  <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 hidden w-max max-w-28 -translate-x-1/2 border border-[var(--px-ink)] bg-[var(--px-ink)] px-1.5 py-0.5 text-[10px] leading-tight text-white group-hover:block group-focus-visible:block">
+                    {s.name}
+                  </span>
+                </button>
+              )
+            })
+          : SPOTS.map(s => {
+              const c = coords[s.id]
+              const item = placed[s.id] ? index[placed[s.id]] : undefined
+              if (!c || !item) return null
+              const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
+              return (
+                <div
+                  key={s.id}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
+                >
+                  <span className="block size-9 border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] sm:size-11">
+                    <ProductArt p={item} />
+                  </span>
+                </div>
+              )
+            })}
+      </div>
+    </div>
+  )
+}

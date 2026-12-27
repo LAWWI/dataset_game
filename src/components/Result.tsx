@@ -3,6 +3,7 @@ import { computeHomeMbti } from '../game/home-mbti'
 import type { Pole, QuizAnswer } from '../game/mbti'
 import { spent, type GameState } from '../game/record'
 import type { TypeUses } from '../game/uses'
+import type { HomePrefs } from './Game'
 import { IsoRoom } from './IsoRoom'
 import { ProductArt } from './ProductArt'
 import { CREDIT_LIST } from '../game/photos'
@@ -18,9 +19,10 @@ const AXIS_LABELS: [Pole, Pole, string, string][] = [
   ['J', 'P', 'J มีแบบแผน', 'P ยืดหยุ่น/ลองใหม่'],
 ]
 
-export function Result({ state, index, respondent, quiz, typeUses, onRestart }: {
-  state: GameState; index: Record<string, Product>; respondent: string; quiz: QuizAnswer[]; typeUses: TypeUses; onRestart: () => void
+export function Result({ state, index, respondent, quiz, typeUses, onRestart, homePrefs: _homePrefs }: {
+  state: GameState; index: Record<string, Product>; respondent: string; quiz: QuizAnswer[]; typeUses: TypeUses; onRestart: () => void; homePrefs?: HomePrefs
 }) {
+  void _homePrefs
   const speakers = Object.values(state.placed).map(id => index[id]).filter(p => p?.isSpeaker)
   const mbti = computeHomeMbti(quiz, typeUses, state, index)
   return (

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
-import { Game } from './components/Game'
+import { Game, type HomePrefs } from './components/Game'
 import { Result } from './components/Result'
 import { SpeakerUses } from './components/SpeakerUses'
 import { Profile } from './components/Profile'
@@ -30,6 +30,7 @@ export default function App() {
   const [shops, setShops] = useState(buildShops)
   const [typeUses, setTypeUses] = useState<TypeUses>({})
   const [quiz, setQuiz] = useState<QuizAnswer[]>([])
+  const [homePrefs, setHomePrefs] = useState<HomePrefs>({ homeType: 'house', mood: 'day', palette: 'teal' })
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
@@ -102,7 +103,7 @@ export default function App() {
   }} />
   if (stage === 'profile') return <Profile onDone={a => { setQuiz(a); setStage('uses') }} />
   if (stage === 'uses') return <SpeakerUses onDone={a => { setTypeUses(a); setStage('game') }} />
-  if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
-  return <Result state={game} index={index} respondent={rid} quiz={quiz} typeUses={typeUses}
+  if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} homePrefs={homePrefs} onHomePrefsChange={setHomePrefs} />
+  return <Result state={game} index={index} respondent={rid} quiz={quiz} typeUses={typeUses} homePrefs={homePrefs}
     onRestart={() => { setShops(buildShops()); setTypeUses({}); setQuiz([]); setGame(null); setStage('consent') }} />
 }
