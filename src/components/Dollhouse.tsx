@@ -28,6 +28,7 @@ import {
   type HomeType,
   type WallStyle,
 } from '../game/pixel/plans'
+import { drawFixtureToPx } from '../game/pixel/fixtures'
 import { buildItemSprite } from '../game/pixel/itemSprites'
 import { buildPlayerSprite, buildSprite } from '../game/pixel/sprites'
 
@@ -897,89 +898,8 @@ export function Dollhouse({
     tmpCv.height = WORLD_H
     const tctx = tmpCv.getContext('2d')
 
-    const drawFixture = (it: GridItem) => {
-      const def = FIXTURE_DEFS[it.def]
-      const fp = itemFootprint(it)
-      const [fx, fy] = I(it.gx + fp.w * 0.5, it.gy + fp.d * 0.5, 0)
-      const Iw = (u: number, v: number, z = 0): [number, number] => I(it.gx + u, it.gy + v, z)
-      const rotated = fp.w !== def.w || fp.d !== def.d
-
-      if (def.kind === 'sprite' && !rotated && def.sprKey && def.ax !== undefined && def.ay !== undefined) {
-        scratch.stamp1to1(spriteCache[def.sprKey], Math.round(fx + def.ax), Math.round(fy + def.ay))
-      } else if (it.def === 'sofa' && rotated) {
-        // Rotated 2×3 Style B sofa: wood plinth, backrest, cushions, armrests & two throw pillows
-        scratch.isoBoxD(Iw, 0.08, 0.08, fp.w - 0.16, fp.d - 0.16, 7, pal.woodD, pal.woodM, pal.woodL, INK_D)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7), 0.08, 0.08, 0.45, fp.d - 0.16, 17, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7), 0.53, 0.25, fp.w - 0.65, fp.d / 2 - 0.28, 8, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7), 0.53, fp.d / 2 - 0.02, fp.w - 0.65, fp.d / 2 - 0.25, 8, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7), 0.08, 0.08, fp.w - 0.16, 0.22, 12, pal.priD, pal.priM, pal.priT, INK_D)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7), 0.08, fp.d - 0.3, fp.w - 0.16, 0.22, 12, pal.priD, pal.priM, pal.priT, INK_D)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.55, 0.35, 0.42, 0.72, 6, pal.accD, pal.accM, pal.accT, INK_IN)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.55, fp.d - 1.08, 0.42, 0.72, 6, pal.secD, pal.secM, pal.secT, INK_IN)
-      } else if (it.def === 'tv' && rotated) {
-        // Rotated 2×3 TV credenza: walnut cabinet, cabinet seams, bezel TV & soundbar LED
-        scratch.isoBoxD(Iw, 0.15, 0.1, fp.w - 0.3, fp.d - 0.2, 15, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-        scratch.line(...Iw(fp.w - 0.15, fp.d * 0.5, 2), ...Iw(fp.w - 0.15, fp.d * 0.5, 13), INK_IN)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.55, 0.35, 0.22, fp.d - 0.7, 22, '#181c2b', '#2b344d', '#4c5d80', INK_D)
-        scratch.polyRamp([Iw(0.77, 0.48, 17), Iw(0.77, fp.d - 0.48, 17), Iw(0.77, fp.d - 0.48, 35), Iw(0.77, 0.48, 35)], pal.screenOn ? ['#6ee8e6', '#299ead'] : ['#313d57', '#1c2233'])
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.92, 0.65, 0.25, fp.d - 1.3, 3, '#1a1f2e', '#38425c', '#5a698c', INK_IN)
-        scratch.set(...Iw(1.17, fp.d * 0.5, 16.5), pal.lampOn ? pal.led : pal.accT[0])
-      } else if (it.def === 'bed') {
-        scratch.isoBoxD(Iw, 0.1, 0.1, 2.8, 0.35, 36, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-        scratch.isoBoxD(Iw, 0.1, 0.45, 2.8, 2.35, 16, pal.secD, pal.secM, ['#fff8eb', '#e6d5bf'], INK_D)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.16, 1.35, 2.68, 1.4, 5, pal.secD, pal.secM, pal.secT, INK_IN, pal.secT[0])
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.22, 1.25, 2.56, 0.28, 3, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.3, 0.55, 1.02, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 1.58, 0.55, 1.02, 0.65, 5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-      } else if (it.def === 'desk') {
-        scratch.isoBoxD(Iw, 0.18, 0.15, 1.55, 1.7, 19, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.4, 0.45, 1.15, 13, '#181c2b', '#313d57', pal.screenOn ? '#70f5e8' : '#66d9ed', INK_D)
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.32, 1.32, 0.26, 0.26, 3.5, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-      } else if (it.def === 'table') {
-        scratch.isoBoxD(Iw, 0.25, 0.25, 1.5, 1.5, 16, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.55, 0.55, 0.36, 0.36, 3, '#d6c2a8', '#fff8eb', '#fffef7', INK_IN)
-      } else if (it.def === 'kitchenCounter' && rotated) {
-        scratch.isoBoxD(Iw, 0.1, 0.05, 0.85, fp.d - 0.1, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
-        scratch.line(...Iw(0.95, fp.d * 0.5, 2), ...Iw(0.95, fp.d * 0.5, 17), INK_IN)
-        scratch.set(...Iw(0.95, fp.d * 0.42, 12), pal.accT[0])
-        scratch.set(...Iw(0.95, fp.d * 0.58, 12), pal.accT[0])
-        scratch.polyRamp([Iw(0.25, 0.3, 20), Iw(0.8, 0.3, 20), Iw(0.8, 1.1, 20), Iw(0.25, 1.1, 20)], ['#6e8496', '#425263'])
-        scratch.strokePoly([Iw(0.25, 0.3, 20), Iw(0.8, 0.3, 20), Iw(0.8, 1.1, 20), Iw(0.25, 1.1, 20)], INK_IN)
-        scratch.line(...Iw(0.26, 0.7, 20), ...Iw(0.26, 0.7, 25), '#cfd9de')
-        scratch.polyRamp([Iw(0.25, 1.7, 20), Iw(0.8, 1.7, 20), Iw(0.8, 2.6, 20), Iw(0.25, 2.6, 20)], '#2a2d3d')
-        scratch.discD(...Iw(0.52, 1.95, 20), 2.8, 1.6, '#ef6351', INK_D)
-        scratch.discD(...Iw(0.52, 2.38, 20), 2.4, 1.4, '#ffca3d', INK_D)
-      } else if (it.def === 'kitchenCounter') {
-        scratch.isoBoxD(Iw, 0.05, 0.1, 2.9, 0.85, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
-        scratch.line(...Iw(1.45, 0.95, 2), ...Iw(1.45, 0.95, 17), INK_IN)
-        scratch.set(...Iw(1.25, 0.95, 12), pal.accT[0])
-        scratch.set(...Iw(1.65, 0.95, 12), pal.accT[0])
-        scratch.polyRamp([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], ['#6e8496', '#425263'])
-        scratch.strokePoly([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], INK_IN)
-        scratch.line(...Iw(0.7, 0.26, 20), ...Iw(0.7, 0.26, 25), '#cfd9de')
-        scratch.polyRamp([Iw(1.7, 0.25, 20), Iw(2.6, 0.25, 20), Iw(2.6, 0.8, 20), Iw(1.7, 0.8, 20)], '#2a2d3d')
-        scratch.discD(...Iw(1.95, 0.52, 20), 2.8, 1.6, '#ef6351', INK_D)
-        scratch.discD(...Iw(2.38, 0.52, 20), 2.4, 1.4, '#ffca3d', INK_D)
-      } else if (it.def === 'fridge') {
-        scratch.isoBoxD(Iw, 0.1, 0.1, 0.85, 0.85, 42, ['#c4e3e3', '#9bc2c9'], ['#eefaf7', '#c4e3e3'], '#ffffff', INK_D)
-        scratch.line(...Iw(0.1, 0.95, 24), ...Iw(0.95, 0.95, 24), INK_IN)
-        scratch.line(...Iw(0.78, 0.95, 28), ...Iw(0.78, 0.95, 36), '#c99b52')
-        scratch.line(...Iw(0.78, 0.95, 11), ...Iw(0.78, 0.95, 20), '#c99b52')
-      } else if (it.def === 'tub') {
-        scratch.isoBoxD(Iw, 0.05, 0.1, 1.9, 0.85, 16, '#cfd9de', '#f2f7fa', '#ffffff', INK_D)
-        scratch.polyRamp([Iw(0.2, 0.25, 16), Iw(1.8, 0.25, 16), Iw(1.8, 0.82, 16), Iw(0.2, 0.82, 16)], ['#94e8f5', '#3db3c9'], 'diag')
-        scratch.line(...Iw(0.35, 0.35, 16), ...Iw(0.95, 0.35, 16), '#ffffff')
-        scratch.line(...Iw(1.75, 0.52, 16), ...Iw(1.75, 0.52, 21), '#9aaab5')
-      } else if (it.def === 'toilet') {
-        scratch.isoBoxD(Iw, 0.25, 0.12, 0.52, 0.28, 22, '#d4dde3', '#ffffff', '#ffffff', INK_D)
-        scratch.isoBoxD(Iw, 0.25, 0.38, 0.52, 0.48, 12, '#cfd9de', '#f0f5f7', '#ffffff', INK_D)
-        scratch.set(...Iw(0.5, 0.26, 22), '#c9d6de')
-      } else if (it.def === 'vanity') {
-        scratch.isoBoxD(Iw, 0.1, 0.15, 0.85, 0.72, 18, pal.woodD, pal.woodM, '#ffffff', INK_D)
-        scratch.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
-        scratch.line(...Iw(0.52, 0.24, 18), ...Iw(0.52, 0.24, 22), '#9aaab5')
-      }
-    }
+    const drawFixture = (it: GridItem) =>
+      drawFixtureToPx(scratch, I, it, pal, rp, mood, spriteCache)
 
     const liftedItems: GridItem[] = []
     const focusZone = focusedRoom && !moveMode && interactive ? plan.rooms[focusedRoom] : undefined

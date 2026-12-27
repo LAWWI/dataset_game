@@ -5,6 +5,7 @@ import type { SpriteKey } from './sprites'
 export type HomeType = 'house' | 'apartment'
 export type WallStyle = 'wall' | 'glass' | 'door'
 export type TileRoom = 'empty' | 'living' | 'bedroom' | 'kitchen' | 'bath' | 'hall' | 'outdoor' | 'closet'
+export type Facing = 'px' | 'nx' | 'py' | 'ny'
 
 export interface WallSpec {
   axis: 'x' | 'y'
@@ -82,6 +83,10 @@ export interface GridItem {
   gy: number
   w?: number
   d?: number
+  /** Facing direction in tile space: +x down-right, -x up-left, +y down-left, -y up-right. */
+  facing?: Facing
+  /** Optional variant hint (e.g. 'island' turns a kitchen counter into a prep/coffee bar). */
+  variant?: 'island' | 'main'
 }
 
 const T_MAP: Record<string, TileRoom> = {
@@ -460,19 +465,19 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
     ]
   }
   return [
-    { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1 },
-    { id: 'h_cntr1', def: 'kitchenCounter', gx: 3, gy: 0, w: 1, d: 3 },
-    { id: 'h_cntr2', def: 'kitchenCounter', gx: 0, gy: 1, w: 1, d: 3 },
-    { id: 'h_spk', def: 'speakers', gx: 5, gy: 0, w: 3, d: 2 },
-    { id: 'h_din', def: 'table', gx: 5, gy: 3, w: 2, d: 2 },
-    { id: 'h_tv', def: 'tv', gx: 0, gy: 6, w: 2, d: 3 },
-    { id: 'h_shelf', def: 'shelf', gx: 0, gy: 9, w: 2, d: 2 },
-    { id: 'h_sofa', def: 'sofa', gx: 4, gy: 6, w: 2, d: 3 },
-    { id: 'h_tub', def: 'tub', gx: 13, gy: 4, w: 2, d: 1 },
-    { id: 'h_wc', def: 'toilet', gx: 12, gy: 4, w: 1, d: 1 },
-    { id: 'h_sink', def: 'vanity', gx: 11, gy: 6, w: 1, d: 1 },
-    { id: 'h_bed', def: 'bed', gx: 12, gy: 7, w: 3, d: 3 },
-    { id: 'h_desk', def: 'desk', gx: 13, gy: 11, w: 2, d: 2 },
+    { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1, facing: 'py' },
+    { id: 'h_cntr1', def: 'kitchenCounter', gx: 3, gy: 0, w: 1, d: 3, facing: 'nx', variant: 'island' },
+    { id: 'h_cntr2', def: 'kitchenCounter', gx: 0, gy: 1, w: 1, d: 3, facing: 'px', variant: 'main' },
+    { id: 'h_spk', def: 'speakers', gx: 5, gy: 0, w: 3, d: 2, facing: 'py' },
+    { id: 'h_din', def: 'table', gx: 5, gy: 3, w: 2, d: 2, facing: 'py' },
+    { id: 'h_tv', def: 'tv', gx: 0, gy: 6, w: 2, d: 3, facing: 'px' },
+    { id: 'h_shelf', def: 'shelf', gx: 0, gy: 9, w: 2, d: 2, facing: 'px' },
+    { id: 'h_sofa', def: 'sofa', gx: 4, gy: 6, w: 2, d: 3, facing: 'nx' },
+    { id: 'h_tub', def: 'tub', gx: 13, gy: 4, w: 2, d: 1, facing: 'py' },
+    { id: 'h_wc', def: 'toilet', gx: 12, gy: 4, w: 1, d: 1, facing: 'py' },
+    { id: 'h_sink', def: 'vanity', gx: 11, gy: 6, w: 1, d: 1, facing: 'px' },
+    { id: 'h_bed', def: 'bed', gx: 12, gy: 7, w: 3, d: 3, facing: 'py' },
+    { id: 'h_desk', def: 'desk', gx: 13, gy: 11, w: 2, d: 2, facing: 'nx' },
   ]
 }
 
