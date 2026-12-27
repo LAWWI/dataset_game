@@ -385,7 +385,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 }
 
 /**
- * Exact per-home coordinates from user's verdict-spots.json (13 spots in both House and Apartment).
+ * Exact per-home coordinates from user's verdict-spots.json (17 spots in both House and Apartment).
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
   house: {
@@ -398,10 +398,14 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     b_desk: { gx: 14.0, gy: 12.0, z: 22, room: 'bedroom' },
     b_wall: { gx: 13.5, gy: 7.2, z: 32, room: 'bedroom' },
     b_window: { gx: 12.0, gy: 12.4, z: 18, room: 'bedroom' },
-    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'living' },
+    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor' },
     o_garden: { gx: 1.5, gy: 11.5, z: 4, room: 'outdoor' },
-    custom_18: { gx: 9.5, gy: 10.5, z: 12, room: 'living' },
-    custom_20: { gx: 13.0, gy: 2.9, z: 12, room: 'living' },
+    custom_18: { gx: 9.5, gy: 10.5, z: 12, room: 'bedroom' },
+    custom_20: { gx: 12.0, gy: 3.0, z: 12, room: 'outdoor' },
+    custom_14: { gx: 14.0, gy: 3.0, z: 12, room: 'outdoor' },
+    custom_15: { gx: 12.0, gy: 1.0, z: 12, room: 'living' },
+    custom_16: { gx: 12.0, gy: 10.0, z: 12, room: 'bedroom' },
+    custom_17: { gx: 3.0, gy: 11.5, z: 12, room: 'outdoor' },
   },
   apartment: {
     l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },
@@ -413,10 +417,14 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     b_desk: { gx: 4.5, gy: 1.0, z: 22, room: 'bedroom' },
     b_wall: { gx: 0.3, gy: 1.4, z: 36, room: 'bedroom' },
     b_window: { gx: 3.0, gy: 0.3, z: 24, room: 'bedroom' },
-    o_party: { gx: 5.0, gy: 11.0, z: 16, room: 'living' },
+    o_party: { gx: 5.0, gy: 11.0, z: 16, room: 'outdoor' },
     o_garden: { gx: 6.5, gy: 1.0, z: 10, room: 'outdoor' },
-    custom_18: { gx: 6.5, gy: 8.5, z: 12, room: 'living' },
-    custom_20: { gx: 6.5, gy: 14.5, z: 12, room: 'living' },
+    custom_18: { gx: 6.5, gy: 8.5, z: 12, room: 'bedroom' },
+    custom_20: { gx: 6.5, gy: 14.5, z: 12, room: 'outdoor' },
+    custom_14: { gx: 4.5, gy: 6.5, z: 12, room: 'outdoor' },
+    custom_15: { gx: 4.5, gy: 6.5, z: 12, room: 'living' },
+    custom_16: { gx: 4.5, gy: 6.5, z: 12, room: 'bedroom' },
+    custom_17: { gx: 4.5, gy: 6.5, z: 12, room: 'outdoor' },
   },
 }
 

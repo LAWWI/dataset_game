@@ -76,7 +76,7 @@ describe('records', () => {
     expect(csv.find(c => c.item_id === tv[2])).toMatchObject({ label: 'History', like: 0, history: 1, basis: 'viewed', viewed: 1 })
     expect(csv.find(c => c.item_id === tv[3])).toMatchObject({ label: 'No', like: 0, history: 0, basis: 'listed', viewed: 0 })
     for (const c of csv) expect(c.brand).toBe(REAL_SPEAKER_BY_ID[c.item_id as string].brand)
-    expect(csv.find(c => c.item_id === party[1])).toMatchObject({ label: 'Yes', basis: 'bought', room: 'living', position: 2 })
+    expect(csv.find(c => c.item_id === party[1])).toMatchObject({ label: 'Yes', basis: 'bought', room: 'outdoor', position: 2 })
     // fine-tuning file: bought = Yes, opened and not bought (History) = No, speakers only listed are left out
     const items = JSON.parse(toTallRecJson(cleanRows([row]))) as any[]
     expect(items).toHaveLength(3)

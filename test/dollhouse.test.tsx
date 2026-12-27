@@ -4,7 +4,7 @@ import { Dollhouse } from '../src/components/Dollhouse'
 import { SPOTS } from '../src/game/catalog'
 
 describe('Dollhouse', () => {
-  it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 13 House spots', () => {
+  it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 17 House spots', () => {
     const onFocusRoom = vi.fn()
     const onSpotClick = vi.fn()
     const { container } = render(
@@ -96,7 +96,7 @@ describe('Dollhouse', () => {
       />,
     )
     const spots = [...container.querySelectorAll('button[data-spot]')]
-    expect(spots).toHaveLength(13)
+    expect(spots).toHaveLength(17)
     expect(spots.every(s => (s.textContent ?? '').trim() === '')).toBe(true)
   })
 

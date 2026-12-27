@@ -46,7 +46,7 @@ describe('room game: full play', () => {
     visit({ spot: 'b_bedside', tab: 'speaker', view: [0], buy: 0 })
     visit({ spot: 'b_bedside', tab: 'speaker', view: [2], buy: 2 })
     visit({ spot: 'b_desk', buy: 0 })
-    visit({ spot: 'l_wall', tab: 'vase', buy: 0 })
+    visit({ spot: 'l_wall', tab: 'lamp', buy: 0 })
     visit({ spot: 'b_bedside', tab: 'speaker', view: [4, 1] })
     visit({ spot: 'o_garden', buy: 0 })
 
@@ -82,7 +82,7 @@ describe('room game: full play', () => {
     expect(row.placed.l_tv).toBe(L[1])
     expect(row.placed.b_bedside).toBe(L[2])
     expect(DECOR_BY_ID[row.placed.l_shelf].cat).toBe('scent')
-    expect(DECOR_BY_ID[row.placed.l_wall].cat).toBe('vase')
+    expect(DECOR_BY_ID[row.placed.l_wall].cat).toBe('lamp')
     expect(Object.keys(row.placed)).toHaveLength(6)
 
     const labels = row.speaker_labels
@@ -117,7 +117,7 @@ describe('room game: full play', () => {
     expect(tvPick.views.map((v: any) => v.item)).toEqual([L[0], L[1], L[2], L[1]])
     expect(tvPick.checkouts).toEqual([L[1]])
     expect(row.product_picks.filter((p: any) => p.round === 'b_bedside')[1].removed).toBe(L[0])
-    expect(SPEAKER_SPOTS.length).toBe(2)
+    expect(SPEAKER_SPOTS.length).toBe(3)
     cleanup()
   })
 

@@ -62,9 +62,9 @@ describe('pixel core & palettes', () => {
 })
 
 describe('floorplans & Style B sprites', () => {
-  it('maps all 13 spots identically across both House and Apartment', () => {
+  it('maps all 17 spots identically across both House and Apartment', () => {
     const allIds = SPOTS.map(s => s.id).sort()
-    expect(allIds).toHaveLength(13)
+    expect(allIds).toHaveLength(17)
     expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(allIds)
     expect(Object.keys(SPOT_COORDS.apartment).sort()).toEqual(allIds)
   })
