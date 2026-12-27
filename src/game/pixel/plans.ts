@@ -4,6 +4,7 @@ import type { SpriteKey } from './sprites'
 
 export type HomeType = 'house' | 'apartment'
 export type WallStyle = 'wall' | 'glass' | 'door'
+export type TileRoom = 'empty' | 'living' | 'bedroom' | 'kitchen' | 'bath' | 'hall' | 'outdoor' | 'closet'
 
 export interface WallSpec {
   axis: 'x' | 'y'
@@ -38,7 +39,9 @@ export interface HousePlan {
   gw: number
   gd: number
   backLeftEnd: number
+  backRightEnd: number
   outdoorKind: 'yard' | 'balcony'
+  tiles: TileRoom[][]
   rooms: Record<string, RoomZone>
   walls: WallSpec[]
   windows: WindowSpec[]
@@ -77,7 +80,23 @@ export interface GridItem {
   def: FixtureDefKey
   gx: number
   gy: number
+  w?: number
+  d?: number
 }
+
+const T_MAP: Record<string, TileRoom> = {
+  e: 'empty',
+  l: 'living',
+  b: 'bedroom',
+  k: 'kitchen',
+  t: 'bath',
+  h: 'hall',
+  o: 'outdoor',
+  c: 'closet',
+}
+
+const parseTiles = (rows: string[]): TileRoom[][] =>
+  rows.map(r => [...r].map(ch => T_MAP[ch] ?? 'living'))
 
 export interface SpotCoord {
   gx: number
@@ -108,7 +127,7 @@ export const FIXTURE_DEFS: Record<FixtureDefKey, FixtureDef> = {
 }
 
 export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
-  // Exact 29'-6" × 25'-7" plan mirrored so Front Porch & Front Door point straight BOTTOM-LEFT.
+  // User-edited House — 29x25ft Plan (15×13) with Front Porch bottom-left + top-right Laundry/Patio terrace.
   house: {
     ox: 468,
     oy: 126,
@@ -116,31 +135,47 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
     gw: 15,
     gd: 13,
     backLeftEnd: 11,
+    backRightEnd: 11,
     outdoorKind: 'yard',
+    tiles: parseTiles([
+      'kkkklllllhhoooo',
+      'kkkklllllhhoooo',
+      'kkkklllllhhoooo',
+      'kkkklllllhhoooo',
+      'kkkklllllhhbbbb'.replace(/b/g, 't'),
+      'lllllllllhhbbbb'.replace(/b/g, 't'),
+      'lllllllllhhbbbb'.replace(/b/g, 't'),
+      'lllllllllbbbbbb',
+      'lllllllllbbbbbb',
+      'lllllllllbbbbbb',
+      'lllllllllbbbbbb',
+      'oooooohhhbbbbbb',
+      'oooooohhhbbbbbb',
+    ]),
     rooms: {
       living: {
         label: '🛋 ห้องนั่งเล่น',
         playable: true,
         poly: [
-          [5, 0],
+          [4, 0],
           [9, 0],
           [9, 11],
           [0, 11],
-          [0, 6],
-          [5, 6],
+          [0, 5],
+          [4, 5],
         ],
-        focus: [4.5, 7.5],
+        focus: [4.5, 6.5],
       },
       kitchen: {
         label: '🍳 ครัว',
         playable: false,
         poly: [
           [0, 0],
-          [5, 0],
-          [5, 6],
-          [0, 6],
+          [4, 0],
+          [4, 5],
+          [0, 5],
         ],
-        focus: [2.5, 3],
+        focus: [2, 2.5],
       },
       hall: {
         label: '🚪 โถงทางเดิน',
@@ -165,15 +200,15 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
         focus: [7.5, 12],
       },
       bath: {
-        label: '🚿 ซักล้าง & ห้องน้ำ',
+        label: '🚿 ห้องน้ำ',
         playable: false,
         poly: [
-          [11, 0],
-          [15, 0],
+          [11, 4],
+          [15, 4],
           [15, 7],
           [11, 7],
         ],
-        focus: [13, 3.5],
+        focus: [13, 5.5],
       },
       bedroom: {
         label: '🛏 ห้องนอน',
@@ -199,14 +234,22 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
       },
     },
     walls: [
+      { axis: 'x', pos: 15, a: 4, b: 5, style: 'wall', h: 14 },
+      { axis: 'x', pos: 15, a: 5, b: 6, style: 'glass', h: 20 },
+      { axis: 'x', pos: 15, a: 6, b: 8, style: 'wall', h: 14 },
+      { axis: 'x', pos: 15, a: 8, b: 11, style: 'glass', h: 20 },
+      { axis: 'x', pos: 15, a: 11, b: 13, style: 'wall', h: 14 },
+      { axis: 'y', pos: 13, a: 6, b: 11, style: 'wall', h: 14 },
+      { axis: 'y', pos: 13, a: 11, b: 13, style: 'glass', h: 20 },
+      { axis: 'y', pos: 13, a: 13, b: 15, style: 'wall', h: 14 },
       { axis: 'y', pos: 11, a: 0, b: 2, style: 'wall', h: 14 },
-      { axis: 'y', pos: 11, a: 2, b: 4, style: 'door', h: 5 },
-      { axis: 'y', pos: 11, a: 4, b: 6, style: 'wall', h: 14 },
-      { axis: 'y', pos: 11, a: 6, b: 9, style: 'wall', h: 14 },
+      { axis: 'y', pos: 11, a: 2, b: 4, style: 'door', h: 4 },
+      { axis: 'y', pos: 11, a: 4, b: 9, style: 'wall', h: 14 },
       { axis: 'x', pos: 6, a: 11, b: 13, style: 'wall', h: 14 },
-      { axis: 'x', pos: 9, a: 11, b: 13, style: 'door', h: 4 },
       { axis: 'x', pos: 9, a: 0, b: 5, style: 'wall', h: 14 },
       { axis: 'x', pos: 9, a: 5, b: 7, style: 'door', h: 4 },
+      { axis: 'x', pos: 9, a: 7, b: 11, style: 'wall', h: 14 },
+      { axis: 'x', pos: 9, a: 11, b: 13, style: 'door', h: 4 },
       { axis: 'x', pos: 11, a: 0, b: 1, style: 'wall', h: 14 },
       { axis: 'x', pos: 11, a: 1, b: 3, style: 'door', h: 4 },
       { axis: 'x', pos: 11, a: 3, b: 4, style: 'wall', h: 14 },
@@ -215,24 +258,20 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
       { axis: 'y', pos: 4, a: 11, b: 15, style: 'wall', h: 14 },
       { axis: 'y', pos: 7, a: 9, b: 11, style: 'door', h: 4 },
       { axis: 'y', pos: 7, a: 11, b: 15, style: 'wall', h: 14 },
-      { axis: 'x', pos: 15, a: 0, b: 13, style: 'wall', h: 14 },
-      { axis: 'y', pos: 13, a: 6, b: 11, style: 'wall', h: 14 },
-      { axis: 'y', pos: 13, a: 11, b: 13, style: 'glass', h: 20 },
-      { axis: 'y', pos: 13, a: 13, b: 15, style: 'wall', h: 14 },
     ],
     windows: [
       { wall: 'left', gy0: 2, gy1: 4, z0: 22, z1: 50 },
-      { wall: 'left', gy0: 7, gy1: 10, z0: 22, z1: 50 },
-      { wall: 'back', gx0: 2, gx1: 4, z0: 24, z1: 50 },
-      { wall: 'back', gx0: 6, gx1: 8, z0: 24, z1: 50 },
-      { wall: 'back', gx0: 12, gx1: 14, z0: 32, z1: 50 },
+      { wall: 'left', gy0: 6, gy1: 9, z0: 22, z1: 50 },
+      { wall: 'back', gx0: 1, gx1: 3, z0: 24, z1: 50 },
+      { wall: 'back', gx0: 5, gx1: 8, z0: 24, z1: 50 },
+      { wall: 'back', gx0: 9, gx1: 11, z0: 24, z1: 50 },
     ],
-    rugRect: [1.2, 6.2, 8.4, 10.6],
+    rugRect: [1.5, 5.5, 7.8, 10.2],
     deckRect: [0.1, 11.1, 5.9, 12.9],
     rail: { y: 13, x0: 0, x1: 6, x: 0, y0: 11, y1: 13 },
   },
 
-  // Exact 15.4' × 32.6' studio blueprint flipped 180° so Entry Door sits at UPPER-RIGHT.
+  // User-edited Apartment — Studio (15.4×32.6ft, 8×16) with notched empty corner x=7,y=8..15 and entry door h:5..7,16.
   apartment: {
     ox: 572,
     oy: 124,
@@ -240,18 +279,45 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
     gw: 8,
     gd: 16,
     backLeftEnd: 16,
+    backRightEnd: 8,
     outdoorKind: 'balcony',
+    tiles: parseTiles([
+      'bbbbllll',
+      'bbbbllll',
+      'bbbbllll',
+      'bbbbllll',
+      'llllllll',
+      'llllllll',
+      'llllllll',
+      'llllllll',
+      'llllllle',
+      'llllllle',
+      'kkkkklle',
+      'kkkkklle',
+      'ttttllle',
+      'ttttllle',
+      'tttthlle',
+      'tttthlle',
+    ]),
     rooms: {
       living: {
         label: '🛋 สตูดิโอ & นั่งเล่น',
         playable: true,
         poly: [
+          [4, 0],
+          [8, 0],
+          [8, 8],
+          [7, 8],
+          [7, 16],
+          [5, 16],
+          [5, 12],
+          [4, 12],
+          [4, 10],
+          [0, 10],
           [0, 4],
-          [8, 4],
-          [8, 16],
-          [0, 16],
+          [4, 4],
         ],
-        focus: [4, 8.5],
+        focus: [4.5, 6.5],
       },
       kitchen: {
         label: '🍳 ครัว',
@@ -290,26 +356,29 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
         label: '🚪 โถงทางเข้า',
         playable: true,
         poly: [
-          [6, 0],
-          [8, 0],
-          [8, 2],
-          [6, 2],
+          [5, 14],
+          [7, 14],
+          [7, 16],
+          [5, 16],
         ],
-        focus: [7, 1],
+        focus: [6, 15],
       },
     },
     walls: [
-      { axis: 'x', pos: 4, a: 14, b: 16, style: 'wall', h: 14 },
+      { axis: 'x', pos: 8, a: 0, b: 8, style: 'wall', h: 14 },
+      { axis: 'y', pos: 8, a: 7, b: 8, style: 'wall', h: 14 },
+      { axis: 'x', pos: 7, a: 8, b: 16, style: 'wall', h: 14 },
+      { axis: 'y', pos: 16, a: 0, b: 5, style: 'wall', h: 14 },
+      { axis: 'y', pos: 16, a: 5, b: 7, style: 'door', h: 4 },
       { axis: 'x', pos: 4, a: 12, b: 14, style: 'door', h: 4 },
-      { axis: 'y', pos: 12, a: 0, b: 4, style: 'wall', h: 14 },
-      { axis: 'x', pos: 5, a: 14, b: 16, style: 'wall', h: 14 },
+      { axis: 'x', pos: 4, a: 14, b: 16, style: 'wall', h: 14 },
+      { axis: 'y', pos: 12, a: 0, b: 5, style: 'wall', h: 14 },
+      { axis: 'x', pos: 5, a: 14, b: 15, style: 'door', h: 4 },
+      { axis: 'x', pos: 5, a: 15, b: 16, style: 'wall', h: 14 },
       { axis: 'y', pos: 14, a: 4, b: 5, style: 'wall', h: 14 },
-      { axis: 'x', pos: 8, a: 0, b: 2, style: 'door', h: 5 },
-      { axis: 'x', pos: 8, a: 2, b: 16, style: 'wall', h: 14 },
-      { axis: 'y', pos: 16, a: 0, b: 8, style: 'wall', h: 14 },
     ],
-    windows: [{ wall: 'back', gx0: 2, gx1: 5, z0: 24, z1: 50 }],
-    rugRect: [3.8, 4.6, 7.5, 8.2],
+    windows: [{ wall: 'back', gx0: 2, gx1: 6, z0: 24, z1: 50 }],
+    rugRect: [2.2, 4.6, 6.6, 8.6],
     deckRect: null,
     rail: null,
   },
@@ -317,68 +386,70 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 
 /**
  * Exact grid anchor for every one of the 12 real SPOTS IDs in both HomeTypes.
- * In Apartment (no yard), o_patio / o_party / o_garden map cleanly to Foyer / Dining / Studio Corner.
+ * In Apartment (no yard), o_patio / o_party / o_garden map cleanly to Entry / Dining / Studio Corner.
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
   house: {
-    l_tv: { gx: 7.2, gy: 7.8, z: 22, room: 'living' },
-    l_shelf: { gx: 1.0, gy: 6.8, z: 34, room: 'living' },
-    l_wall: { gx: 0.3, gy: 8.6, z: 38, room: 'living' },
-    l_sofa: { gx: 4.0, gy: 7.2, z: 16, room: 'living' },
-    l_floor: { gx: 5.5, gy: 9.2, z: 0, room: 'living' },
-    b_bedside: { gx: 11.4, gy: 7.8, z: 16, room: 'bedroom' },
-    b_desk: { gx: 10.9, gy: 10.8, z: 22, room: 'bedroom' },
+    l_tv: { gx: 0.9, gy: 7.5, z: 22, room: 'living' },
+    l_shelf: { gx: 0.9, gy: 10.0, z: 34, room: 'living' },
+    l_wall: { gx: 0.3, gy: 6.2, z: 42, room: 'living' },
+    l_sofa: { gx: 4.9, gy: 7.5, z: 16, room: 'living' },
+    l_floor: { gx: 6.8, gy: 6.2, z: 0, room: 'living' },
+    b_bedside: { gx: 11.2, gy: 8.2, z: 16, room: 'bedroom' },
+    b_desk: { gx: 13.8, gy: 11.8, z: 22, room: 'bedroom' },
     b_wall: { gx: 13.5, gy: 7.2, z: 32, room: 'bedroom' },
-    b_window: { gx: 14.2, gy: 9.6, z: 18, room: 'bedroom' },
-    o_patio: { gx: 4.8, gy: 11.8, z: 12, room: 'outdoor' },
-    o_party: { gx: 2.2, gy: 11.8, z: 10, room: 'outdoor' },
-    o_garden: { gx: 0.9, gy: 12.2, z: 2, room: 'outdoor' },
+    b_window: { gx: 12.0, gy: 12.4, z: 18, room: 'bedroom' },
+    o_patio: { gx: 4.5, gy: 11.9, z: 10, room: 'outdoor' },
+    o_party: { gx: 12.8, gy: 1.8, z: 12, room: 'outdoor' },
+    o_garden: { gx: 1.4, gy: 12.0, z: 4, room: 'outdoor' },
   },
   apartment: {
-    l_tv: { gx: 1.2, gy: 6.0, z: 22, room: 'living' },
-    l_shelf: { gx: 6.5, gy: 6.6, z: 18, room: 'living' },
-    l_wall: { gx: 0.4, gy: 7.5, z: 34, room: 'living' },
-    l_sofa: { gx: 6.2, gy: 5.4, z: 16, room: 'living' },
-    l_floor: { gx: 4.8, gy: 7.8, z: 0, room: 'living' },
-    b_bedside: { gx: 3.4, gy: 2.0, z: 16, room: 'bedroom' },
-    b_desk: { gx: 6.8, gy: 3.8, z: 22, room: 'bedroom' },
-    b_wall: { gx: 1.6, gy: 0.3, z: 36, room: 'bedroom' },
-    b_window: { gx: 3.2, gy: 0.3, z: 24, room: 'bedroom' },
-    // Mapped neatly onto Foyer / Dining / Studio Corner (zero SPOTS IDs dropped!)
-    o_patio: { gx: 6.9, gy: 1.1, z: 8, room: 'outdoor' },
-    o_party: { gx: 3.0, gy: 8.0, z: 16, room: 'outdoor' },
-    o_garden: { gx: 6.4, gy: 9.8, z: 2, room: 'outdoor' },
+    l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },
+    l_shelf: { gx: 6.4, gy: 2.8, z: 18, room: 'living' },
+    l_wall: { gx: 0.4, gy: 6.4, z: 36, room: 'living' },
+    l_sofa: { gx: 2.9, gy: 6.4, z: 16, room: 'living' },
+    l_floor: { gx: 5.0, gy: 6.4, z: 0, room: 'living' },
+    b_bedside: { gx: 1.5, gy: 3.3, z: 14, room: 'bedroom' },
+    b_desk: { gx: 3.9, gy: 0.9, z: 22, room: 'bedroom' },
+    b_wall: { gx: 1.2, gy: 0.3, z: 36, room: 'bedroom' },
+    b_window: { gx: 3.0, gy: 0.3, z: 24, room: 'bedroom' },
+    // Mapped neatly onto Entry / Dining / Studio Corner (zero SPOTS IDs dropped!)
+    o_patio: { gx: 6.0, gy: 15.0, z: 8, room: 'outdoor' },
+    o_party: { gx: 4.9, gy: 10.9, z: 16, room: 'outdoor' },
+    o_garden: { gx: 6.4, gy: 1.1, z: 10, room: 'outdoor' },
   },
 }
 
 export function defaultFixtures(homeType: HomeType): GridItem[] {
   if (homeType === 'apartment') {
     return [
-      { id: 'a_bed', def: 'bed', gx: 0, gy: 1 },
-      { id: 'a_desk', def: 'desk', gx: 6, gy: 3 },
-      { id: 'a_sofa', def: 'sofa', gx: 5, gy: 5 },
-      { id: 'a_tv', def: 'tv', gx: 0, gy: 5 },
-      { id: 'a_tbl', def: 'table', gx: 2, gy: 7 },
-      { id: 'a_frdg', def: 'fridge', gx: 0, gy: 11 },
-      { id: 'a_cntr', def: 'kitchenCounter', gx: 2, gy: 11 },
-      { id: 'a_sink', def: 'vanity', gx: 3, gy: 15 },
-      { id: 'a_wc', def: 'toilet', gx: 2, gy: 15 },
-      { id: 'a_tub', def: 'tub', gx: 0, gy: 15 },
+      { id: 'a_bed', def: 'bed', gx: 0, gy: 0, w: 3, d: 3 },
+      { id: 'a_desk', def: 'desk', gx: 3, gy: 0, w: 2, d: 2 },
+      { id: 'a_spk', def: 'speakers', gx: 5, gy: 0, w: 3, d: 2 },
+      { id: 'a_sofa', def: 'sofa', gx: 2, gy: 5, w: 2, d: 3 },
+      { id: 'a_tv', def: 'tv', gx: 6, gy: 5, w: 2, d: 3 },
+      { id: 'a_cntr1', def: 'kitchenCounter', gx: 0, gy: 9, w: 3, d: 1 },
+      { id: 'a_frdg', def: 'fridge', gx: 0, gy: 11, w: 1, d: 1 },
+      { id: 'a_cntr2', def: 'kitchenCounter', gx: 1, gy: 11, w: 3, d: 1 },
+      { id: 'a_tbl', def: 'table', gx: 4, gy: 10, w: 2, d: 2 },
+      { id: 'a_tub', def: 'tub', gx: 0, gy: 15, w: 2, d: 1 },
+      { id: 'a_wc', def: 'toilet', gx: 2, gy: 15, w: 1, d: 1 },
+      { id: 'a_sink', def: 'vanity', gx: 3, gy: 15, w: 1, d: 1 },
     ]
   }
   return [
-    { id: 'h_frdg', def: 'fridge', gx: 1, gy: 0 },
-    { id: 'h_cntr', def: 'kitchenCounter', gx: 2, gy: 1 },
-    { id: 'h_din', def: 'table', gx: 6, gy: 1 },
-    { id: 'h_shelf', def: 'shelf', gx: 0, gy: 6 },
-    { id: 'h_sofa', def: 'sofa', gx: 2, gy: 6 },
-    { id: 'h_tv', def: 'tv', gx: 6, gy: 7 },
-    { id: 'h_sink', def: 'vanity', gx: 13, gy: 1 },
-    { id: 'h_tub', def: 'tub', gx: 13, gy: 4 },
-    { id: 'h_wc', def: 'toilet', gx: 12, gy: 5 },
-    { id: 'h_bed', def: 'bed', gx: 12, gy: 7 },
-    { id: 'h_desk', def: 'desk', gx: 10, gy: 10 },
-    { id: 'h_spk', def: 'speakers', gx: 1, gy: 11 },
+    { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1 },
+    { id: 'h_cntr1', def: 'kitchenCounter', gx: 3, gy: 0, w: 1, d: 3 },
+    { id: 'h_cntr2', def: 'kitchenCounter', gx: 0, gy: 1, w: 1, d: 3 },
+    { id: 'h_spk', def: 'speakers', gx: 5, gy: 0, w: 3, d: 2 },
+    { id: 'h_din', def: 'table', gx: 5, gy: 3, w: 2, d: 2 },
+    { id: 'h_tv', def: 'tv', gx: 0, gy: 6, w: 2, d: 3 },
+    { id: 'h_shelf', def: 'shelf', gx: 0, gy: 9, w: 2, d: 2 },
+    { id: 'h_sofa', def: 'sofa', gx: 4, gy: 6, w: 2, d: 3 },
+    { id: 'h_tub', def: 'tub', gx: 13, gy: 4, w: 2, d: 1 },
+    { id: 'h_wc', def: 'toilet', gx: 12, gy: 5, w: 1, d: 1 },
+    { id: 'h_bed', def: 'bed', gx: 12, gy: 7, w: 3, d: 3 },
+    { id: 'h_desk', def: 'desk', gx: 13, gy: 11, w: 2, d: 2 },
   ]
 }
 
@@ -386,22 +457,32 @@ export function tileToScreen(plan: HousePlan, gx: number, gy: number, z = 0): [n
   return [plan.ox + (gx - gy) * (TILE_W / 2), plan.oy + (gx + gy) * (TILE_H / 2) - z]
 }
 
+export function itemFootprint(it: GridItem): { w: number; d: number } {
+  const def = FIXTURE_DEFS[it.def]
+  return { w: it.w ?? def.w, d: it.d ?? def.d }
+}
+
 export function canPlaceItem(plan: HousePlan, items: GridItem[], itemId: string, gx: number, gy: number): boolean {
   const it = items.find(i => i.id === itemId)
   if (!it) return false
-  const def = FIXTURE_DEFS[it.def]
-  if (gx < 0 || gy < 0 || gx + def.w > plan.gw || gy + def.d > plan.gd) return false
-  for (const w of plan.walls) {
-    if (w.axis === 'x') {
-      if (gx < w.pos && gx + def.w > w.pos && gy < w.b && gy + def.d > w.a) return false
-    } else if (gy < w.pos && gy + def.d > w.pos && gx < w.b && gx + def.w > w.a) {
+  const { w, d } = itemFootprint(it)
+  if (gx < 0 || gy < 0 || gx + w > plan.gw || gy + d > plan.gd) return false
+  for (let ty = gy; ty < gy + d; ty++) {
+    for (let tx = gx; tx < gx + w; tx++) {
+      if (plan.tiles[ty]?.[tx] === 'empty') return false
+    }
+  }
+  for (const wall of plan.walls) {
+    if (wall.axis === 'x') {
+      if (gx < wall.pos && gx + w > wall.pos && gy < wall.b && gy + d > wall.a) return false
+    } else if (gy < wall.pos && gy + d > wall.pos && gx < wall.b && gx + w > wall.a) {
       return false
     }
   }
   for (const o of items) {
     if (o.id === itemId) continue
-    const od = FIXTURE_DEFS[o.def]
-    if (gx < o.gx + od.w && gx + def.w > o.gx && gy < o.gy + od.d && gy + def.d > o.gy) return false
+    const od = itemFootprint(o)
+    if (gx < o.gx + od.w && gx + w > o.gx && gy < o.gy + od.d && gy + d > o.gy) return false
   }
   return true
 }

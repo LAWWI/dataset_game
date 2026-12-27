@@ -19,6 +19,7 @@ import {
   WORLD_H,
   WORLD_W,
   defaultFixtures,
+  itemFootprint,
   tileToScreen,
   type GridItem,
   type HomeType,
@@ -234,22 +235,16 @@ export function Dollhouse({
     const my = plan.gd
     const wt = 0.25
 
-    const livPoly = plan.rooms.living.poly.map(([x, y]) => I(x, y))
-    const bedPoly = plan.rooms.bedroom.poly.map(([x, y]) => I(x, y))
-    const kitPoly = plan.rooms.kitchen.poly.map(([x, y]) => I(x, y))
-    const outPoly = plan.rooms.outdoor.poly.map(([x, y]) => I(x, y))
-    const hallPoly = plan.rooms.hall ? plan.rooms.hall.poly.map(([x, y]) => I(x, y)) : null
-    const closetPoly = plan.rooms.closet ? plan.rooms.closet.poly.map(([x, y]) => I(x, y)) : null
-
     // LAYER 1: 2 FULL BACK EXTERIOR WALLS
     const bl = plan.backLeftEnd
+    const br = plan.backRightEnd
     backW.polyRamp([I(0, 0, 0), I(0, bl, 0), I(0, bl, WH), I(0, 0, WH)], rp.wallL, 'y')
     backW.polyRamp([I(-0.25, 0, WH), I(0, 0, WH), I(0, bl, WH), I(-0.25, bl, WH)], rp.cap)
     backW.strokePoly([I(0, 0, 0), I(0, bl, 0), I(0, bl, WH), I(0, 0, WH)], INK_D)
 
-    backW.polyRamp([I(0, 0, 0), I(mx, 0, 0), I(mx, 0, WH), I(0, 0, WH)], rp.wallR, 'y')
-    backW.polyRamp([I(0, -0.25, WH), I(mx, -0.25, WH), I(mx, 0, WH), I(0, 0, WH)], rp.cap)
-    backW.strokePoly([I(0, 0, 0), I(mx, 0, 0), I(mx, 0, WH), I(0, 0, WH)], INK_D)
+    backW.polyRamp([I(0, 0, 0), I(br, 0, 0), I(br, 0, WH), I(0, 0, WH)], rp.wallR, 'y')
+    backW.polyRamp([I(0, -0.25, WH), I(br, -0.25, WH), I(br, 0, WH), I(0, 0, WH)], rp.cap)
+    backW.strokePoly([I(0, 0, 0), I(br, 0, 0), I(br, 0, WH), I(0, 0, WH)], INK_D)
 
     for (const wn of plan.windows) {
       if (wn.wall === 'left' && wn.gy0 !== undefined && wn.gy1 !== undefined) {
@@ -265,31 +260,44 @@ export function Dollhouse({
       }
     }
 
-    // LAYER 2: FLOOR SLABS & ROOM-DISTINCT TILES
-    floorC.polyRamp([I(0, my, 0), I(mx, my, 0), I(mx, my, -14), I(0, my, -14)], [rp.slab, INK_D], 'y')
-    floorC.polyRamp([I(mx, 0, 0), I(mx, my, 0), I(mx, my, -14), I(mx, 0, -14)], [rp.cap, INK_D], 'y')
-    floorC.strokePoly([I(0, my, 0), I(mx, my, 0), I(mx, my, -14), I(0, my, -14)], INK_D)
-    floorC.strokePoly([I(mx, 0, 0), I(mx, my, 0), I(mx, my, -14), I(mx, 0, -14)], INK_D)
-
-    floorC.polyRamp(livPoly, rp.floorL, 'diag')
-    floorC.polyRamp(bedPoly, rp.floorB, 'diag')
-    floorC.polyRamp(kitPoly, rp.floorK, 'diag')
-    if (hallPoly) floorC.polyRamp(hallPoly, rp.floorL, 'diag')
-    if (closetPoly) floorC.polyRamp(closetPoly, rp.floorB, 'diag')
+    // LAYER 2: PER-TILE FLOOR SLABS (supports notched empty corners & split outdoor areas!)
+    const isSolid = (gx: number, gy: number) => {
+      const t = plan.tiles[gy]?.[gx]
+      return t !== undefined && t !== 'empty'
+    }
+    const gridCol = showGrid ? (mood === 'night' ? '#584b7a' : '#856556') : rp.tileLine
     const outFloor: [string, string] = plan.outdoorKind === 'yard' ? rp.deck : ['#d6d0dc', '#b8aebf']
-    floorC.polyRamp(outPoly, outFloor, 'diag')
 
-    // Bathroom ceramic checkerboard
-    const bP = plan.rooms.bath.poly
-    for (let gx = bP[0][0]; gx < bP[2][0]; gx++) {
-      for (let gy = bP[0][1]; gy < bP[2][1]; gy++) {
-        floorC.polyRamp([I(gx, gy), I(gx + 1, gy), I(gx + 1, gy + 1), I(gx, gy + 1)], (gx + gy) % 2 === 0 ? rp.bathA : rp.bathB)
+    for (let gy = 0; gy < my; gy++) {
+      for (let gx = 0; gx < mx; gx++) {
+        const t = plan.tiles[gy]?.[gx]
+        if (!t || t === 'empty') continue
+        const quad: [number, number][] = [I(gx, gy), I(gx + 1, gy), I(gx + 1, gy + 1), I(gx, gy + 1)]
+        if (t === 'bath') {
+          floorC.polyRamp(quad, (gx + gy) % 2 === 0 ? rp.bathA : rp.bathB)
+        } else if (t === 'kitchen') {
+          floorC.polyRamp(quad, rp.floorK, 'diag')
+        } else if (t === 'bedroom' || t === 'closet') {
+          floorC.polyRamp(quad, rp.floorB, 'diag')
+        } else if (t === 'outdoor') {
+          floorC.polyRamp(quad, outFloor, 'diag')
+        } else {
+          floorC.polyRamp(quad, rp.floorL, 'diag')
+        }
+        // Subtle slab thickness on any front-facing exposed edge
+        if (!isSolid(gx, gy + 1)) {
+          const sL: [number, number][] = [I(gx, gy + 1, 0), I(gx + 1, gy + 1, 0), I(gx + 1, gy + 1, -14), I(gx, gy + 1, -14)]
+          floorC.polyRamp(sL, [rp.slab, INK_D], 'y')
+          floorC.strokePoly(sL, INK_D)
+        }
+        if (!isSolid(gx + 1, gy)) {
+          const sR: [number, number][] = [I(gx + 1, gy, 0), I(gx + 1, gy + 1, 0), I(gx + 1, gy + 1, -14), I(gx + 1, gy, -14)]
+          floorC.polyRamp(sR, [rp.cap, INK_D], 'y')
+          floorC.strokePoly(sR, INK_D)
+        }
+        floorC.strokePoly(quad, gridCol)
       }
     }
-
-    const gridCol = showGrid ? (mood === 'night' ? '#584b7a' : '#856556') : rp.tileLine
-    for (let gx = 0; gx <= mx; gx++) floorC.line(...I(gx, 0), ...I(gx, my), gridCol)
-    for (let gy = 0; gy <= my; gy++) floorC.line(...I(0, gy), ...I(mx, gy), gridCol)
 
     const [rx0, ry0, rx1, ry1] = plan.rugRect
     floorC.polyRamp([I(rx0, ry0), I(rx1, ry0), I(rx1, ry1), I(rx0, ry1)], pal.priM, 'diag')
@@ -304,15 +312,18 @@ export function Dollhouse({
 
     // LAYER 3: UNIFIED KAHN TOPOLOGICAL DEPTH SORT (FIXTURES + SEAMLESS HALF-WALLS)
     const fixtures = defaultFixtures(homeType)
-    const nodes: SceneNode[] = fixtures.map(it => ({
-      id: it.id,
-      kind: 'item',
-      it,
-      gx: it.gx,
-      gy: it.gy,
-      w: FIXTURE_DEFS[it.def].w,
-      d: FIXTURE_DEFS[it.def].d,
-    }))
+    const nodes: SceneNode[] = fixtures.map(it => {
+      const fp = itemFootprint(it)
+      return {
+        id: it.id,
+        kind: 'item',
+        it,
+        gx: it.gx,
+        gy: it.gy,
+        w: fp.w,
+        d: fp.d,
+      }
+    })
 
     let wallIdx = 0
     for (const w of plan.walls) {
@@ -443,11 +454,24 @@ export function Dollhouse({
 
       const it = node.it
       const def = FIXTURE_DEFS[it.def]
-      const [fx, fy] = I(it.gx + def.w * 0.5, it.gy + def.d * 0.5, 0)
+      const fp = itemFootprint(it)
+      const [fx, fy] = I(it.gx + fp.w * 0.5, it.gy + fp.d * 0.5, 0)
       const Iw = (u: number, v: number, z = 0): [number, number] => I(it.gx + u, it.gy + v, z)
+      const rotated = fp.w !== def.w || fp.d !== def.d
 
-      if (def.kind === 'sprite' && def.sprKey && def.ax !== undefined && def.ay !== undefined) {
+      if (def.kind === 'sprite' && !rotated && def.sprKey && def.ax !== undefined && def.ay !== undefined) {
         scratch.stamp1to1(spriteCache[def.sprKey], Math.round(fx + def.ax), Math.round(fy + def.ay))
+      } else if (it.def === 'sofa' && rotated) {
+        // Rotated 2×3 Style B sofa matching the exact floorplan footprint
+        scratch.isoBoxD(Iw, 0.1, 0.1, fp.w - 0.2, fp.d - 0.2, 8, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 8), 0.1, 0.1, 0.45, fp.d - 0.2, 16, pal.priD, pal.priM, pal.priT, INK_D)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 8), 0.55, 0.2, fp.w - 0.65, fp.d - 0.4, 8, pal.priD, pal.priM, pal.priT, INK_IN)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.55, 0.35, 0.4, 0.75, 5, pal.accD, pal.accM, pal.accT, INK_IN)
+      } else if (it.def === 'tv' && rotated) {
+        // Rotated 2×3 TV credenza matching the exact floorplan footprint
+        scratch.isoBoxD(Iw, 0.15, 0.1, fp.w - 0.3, fp.d - 0.2, 15, pal.woodD, pal.woodM, pal.woodL, INK_D)
+        scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.55, 0.35, 0.22, fp.d - 0.7, 22, '#181c2b', '#2b344d', '#4c5d80', INK_D)
+        scratch.polyRamp([Iw(0.77, 0.45, 17), Iw(0.77, fp.d - 0.45, 17), Iw(0.77, fp.d - 0.45, 35), Iw(0.77, 0.45, 35)], pal.screenOn ? ['#6ee8e6', '#299ead'] : ['#313d57', '#1c2233'])
       } else if (it.def === 'bed') {
         scratch.isoBoxD(Iw, 0.1, 0.1, 2.8, 0.35, 36, pal.woodD, pal.woodM, pal.woodL, INK_D)
         scratch.isoBoxD(Iw, 0.1, 0.45, 2.8, 2.35, 16, pal.secD, pal.secM, ['#fff8eb', '#e6d5bf'], INK_D)
@@ -459,6 +483,13 @@ export function Dollhouse({
         scratch.isoBoxD((u, v, z = 0) => Iw(u, v, z + 19), 0.7, 0.45, 0.45, 1.1, 13, '#181c2b', '#313d57', '#66d9ed', INK_D)
       } else if (it.def === 'table') {
         scratch.isoBoxD(Iw, 0.3, 0.3, 1.4, 1.4, 16, pal.woodD, '#fff4e0', '#fffcf2', INK_D)
+      } else if (it.def === 'kitchenCounter' && rotated) {
+        scratch.isoBoxD(Iw, 0.1, 0.05, 0.85, fp.d - 0.1, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
+        scratch.polyRamp([Iw(0.25, 0.3, 20), Iw(0.8, 0.3, 20), Iw(0.8, 1.1, 20), Iw(0.25, 1.1, 20)], ['#6e8496', '#425263'])
+        scratch.strokePoly([Iw(0.25, 0.3, 20), Iw(0.8, 0.3, 20), Iw(0.8, 1.1, 20), Iw(0.25, 1.1, 20)], INK_IN)
+        scratch.polyRamp([Iw(0.25, 1.7, 20), Iw(0.8, 1.7, 20), Iw(0.8, 2.6, 20), Iw(0.25, 2.6, 20)], '#2a2d3d')
+        scratch.discD(...Iw(0.52, 1.95, 20), 2.8, 1.6, '#ef6351', INK_D)
+        scratch.discD(...Iw(0.52, 2.38, 20), 2.4, 1.4, '#ffca3d', INK_D)
       } else if (it.def === 'kitchenCounter') {
         scratch.isoBoxD(Iw, 0.05, 0.1, 2.9, 0.85, 20, pal.priD, pal.priM, ['#fffaf0', '#e6dbcc'], INK_D)
         scratch.polyRamp([Iw(0.3, 0.25, 20), Iw(1.1, 0.25, 20), Iw(1.1, 0.8, 20), Iw(0.3, 0.8, 20)], ['#6e8496', '#425263'])
