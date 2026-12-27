@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest'
+import { createPxCore, topoSortBoxes, type Mood, type PaletteName, type SortBox } from '../src/game/pixel/core'
+import { getPalette, roomPal } from '../src/game/pixel/palettes'
+
+const HEX6 = /^#[0-9a-f]{6}$/i
+
+function collectHexes(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') {
+    if (value.startsWith('#')) out.push(value)
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectHexes(item, out)
+  } else if (value && typeof value === 'object') {
+    for (const v of Object.values(value)) collectHexes(v, out)
+  }
+  return out
+}
+
+describe('pixel core & palettes', () => {
+  it('uses only 6-digit hex colors across all 3 palettes and 3 moods', () => {
+    const palettes: PaletteName[] = ['teal', 'matcha', 'plum']
+    const moods: Mood[] = ['day', 'golden', 'night']
+    for (const p of palettes) {
+      for (const m of moods) {
+        const hexes = [...collectHexes(getPalette(p, m)), ...collectHexes(roomPal(m))]
+        expect(hexes.length).toBeGreaterThan(20)
+        for (const h of hexes) {
+          expect(h, `${p}/${m} -> ${h}`).toMatch(HEX6)
+        }
+      }
+    }
+  })
+
+  it('sorts overlapping isometric boxes strictly back-to-front', () => {
+    const toScreen = (gx: number, gy: number, z = 0): [number, number] => [400 + (gx - gy) * 24, 100 + (gx + gy) * 12 - z]
+    const boxes: SortBox[] = [
+      { id: 'frontWall', kind: 'wall', gx: 10, gy: 8.875, w: 3, d: 0.25 },
+      { id: 'bed', kind: 'item', gx: 10, gy: 1, w: 3, d: 3 },
+      { id: 'wall', kind: 'wall', gx: 8.875, gy: 0, w: 0.25, d: 3 },
+      { id: 'shelf', kind: 'item', gx: 6, gy: 0, w: 2, d: 2 },
+    ]
+    const order = topoSortBoxes(boxes, toScreen).map(b => b.id)
+    expect(order.indexOf('shelf')).toBeLessThan(order.indexOf('wall'))
+    expect(order.indexOf('wall')).toBeLessThan(order.indexOf('bed'))
+    expect(order.indexOf('bed')).toBeLessThan(order.indexOf('frontWall'))
+  })
+
+  it('stamps sprites 1:1 at exact integer coordinates without resampling', () => {
+    const src = createPxCore(4, 4)
+    src.set(1, 2, '#ef6351')
+    src.set(3, 0, '#299ead')
+    const spr = src.capture()
+
+    const dst = createPxCore(12, 12)
+    dst.stamp1to1(spr, 5, 4)
+    expect(dst.get(6, 6)).toBe('#ef6351')
+    expect(dst.get(8, 4)).toBe('#299ead')
+    expect(dst.get(5, 4)).toBeNull()
+  })
+})
