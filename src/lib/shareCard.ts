@@ -1,0 +1,229 @@
+import type { Product } from '../game/catalog'
+import type { computeHomeMbti } from '../game/home-mbti'
+
+type HomeMbti = ReturnType<typeof computeHomeMbti>
+import type { Pole } from '../game/mbti'
+import type { Mood, PaletteName } from '../game/pixel/core'
+import { HOUSE_PLANS, WORLD_H, WORLD_W, tileToScreen, type HomeType } from '../game/pixel/plans'
+import { getPalette, roomPal } from '../game/pixel/palettes'
+
+const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
+
+const AXIS_ROWS: [Pole, Pole, string, string][] = [
+  ['E', 'I', 'E สายสังคม', 'I สายส่วนตัว'],
+  ['S', 'N', 'S ใช้งานจริง', 'N บรรยากาศ'],
+  ['T', 'F', 'T เหตุผล', 'F ความรู้สึก'],
+  ['J', 'P', 'J มีแบบแผน', 'P ยืดหยุ่น'],
+]
+
+function kindLetter(kind?: Product['kind']): string {
+  if (kind === 'desktop') return 'B'
+  if (kind === 'theater') return 'C'
+  return 'A'
+}
+
+/** Loads an external image with CORS enabled; resolves null on error so canvas export never throws SecurityError. */
+export function loadImageCorsSafe(url: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined' || !url) return Promise.resolve(null)
+  return new Promise(resolve => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
+
+export async function renderShareCard(opts: {
+  homeType: HomeType
+  mood: Mood
+  palette: PaletteName
+  mbti: HomeMbti
+  placed: Record<string, string>
+  index: Record<string, Product>
+  totalSpent: number
+  sourceCanvases?: HTMLCanvasElement[]
+}): Promise<string> {
+  const W = 1080
+  const H = 1350
+  const cv = document.createElement('canvas')
+  cv.width = W
+  cv.height = H
+  const ctx = cv.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D unavailable')
+
+  const rp = roomPal(opts.mood)
+  const pal = getPalette(opts.palette, opts.mood)
+  const isNight = opts.mood === 'night'
+  const bg = isNight ? '#1e1629' : opts.mood === 'golden' ? '#f5dbc2' : '#fff5e6'
+  const panel = isNight ? '#2b203a' : '#fffaf0'
+  const ink = '#1f121d'
+  const textCol = isNight ? '#fff2e0' : '#1f121d'
+  const mutedCol = isNight ? '#cab8d8' : '#5e4453'
+
+  // Background & crisp pixel border
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.fillStyle = panel
+  ctx.fillRect(40, 40, W - 80, H - 80)
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 8
+  ctx.strokeRect(40, 40, W - 80, H - 80)
+
+  // Header band
+  ctx.fillStyle = '#2c1757'
+  ctx.fillRect(44, 44, W - 88, 132)
+  ctx.fillStyle = '#ffc845'
+  ctx.font = 'bold 34px "Prompt", "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText('VERDICT MALL · แต่งบ้านในฝัน', 86, 108)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '24px "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText(opts.homeType === 'apartment' ? 'แบบบ้าน: อพาร์ตเมนต์' : 'แบบบ้าน: บ้านเดี่ยว', 86, 148)
+
+  // MBTI block
+  ctx.fillStyle = '#ff6b4a'
+  ctx.font = 'bold 26px "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText('บุคลิกการแต่งบ้านของคุณ', 86, 232)
+
+  ctx.fillStyle = isNight ? '#ffc845' : '#4b2a8a'
+  ctx.font = 'bold 96px "Prompt", sans-serif'
+  ctx.fillText(opts.mbti.type, 86, 326)
+
+  ctx.fillStyle = textCol
+  ctx.font = 'bold 36px "Prompt", "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText(opts.mbti.persona.title, 360, 294)
+  ctx.fillStyle = mutedCol
+  ctx.font = '24px "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText(opts.mbti.persona.summary.slice(0, 44), 360, 332)
+
+  // 4 Axis bars
+  AXIS_ROWS.forEach(([a, b, la, lb], i) => {
+    const col = i % 2
+    const row = Math.floor(i / 2)
+    const bx = 86 + col * 468
+    const by = 368 + row * 72
+    const bw = 440
+    const pct = opts.mbti.scores[a]
+    ctx.fillStyle = textCol
+    ctx.font = 'bold 20px "IBM Plex Sans Thai", sans-serif'
+    ctx.fillText(`${la} ${pct}%`, bx, by)
+    const rightTxt = `${lb} ${opts.mbti.scores[b]}%`
+    ctx.textAlign = 'right'
+    ctx.fillText(rightTxt, bx + bw, by)
+    ctx.textAlign = 'left'
+
+    ctx.fillStyle = '#ff6b4a'
+    ctx.fillRect(bx, by + 12, bw, 22)
+    ctx.fillStyle = '#2fbf9b'
+    ctx.fillRect(bx, by + 12, Math.round((bw * pct) / 100), 22)
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 3
+    ctx.strokeRect(bx, by + 12, bw, 22)
+  })
+
+  // Whole-house snapshot frame
+  const hx = 86
+  const hy = 526
+  const hw = W - 172
+  const hh = 516
+  ctx.fillStyle = isNight ? '#1c122e' : opts.mood === 'golden' ? '#e8b38c' : '#edd9be'
+  ctx.fillRect(hx, hy, hw, hh)
+
+  if (opts.sourceCanvases?.length) {
+    ctx.imageSmoothingEnabled = false
+    for (const src of opts.sourceCanvases) {
+      try {
+        ctx.drawImage(src, hx + 8, hy + 8, hw - 16, hh - 16)
+      } catch {
+        // ignore tainted/unavailable source canvas
+      }
+    }
+  } else {
+    // Crisp fallback isometric floor silhouette
+    const plan = HOUSE_PLANS[opts.homeType]
+    const sx = (hw - 40) / WORLD_W
+    const sy = (hh - 40) / WORLD_H
+    const s = Math.min(sx, sy)
+    const ox = hx + (hw - WORLD_W * s) / 2
+    const oy = hy + (hh - WORLD_H * s) / 2
+    const drawPoly = (poly: [number, number][], fill: string) => {
+      ctx.beginPath()
+      poly.forEach(([gx, gy], idx) => {
+        const [px, py] = tileToScreen(plan, gx, gy, 0)
+        if (idx === 0) ctx.moveTo(ox + px * s, oy + py * s)
+        else ctx.lineTo(ox + px * s, oy + py * s)
+      })
+      ctx.closePath()
+      ctx.fillStyle = fill
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 3
+      ctx.stroke()
+    }
+    drawPoly(plan.rooms.living.poly, rp.floorL[0])
+    drawPoly(plan.rooms.bedroom.poly, rp.floorB[0])
+    drawPoly(plan.rooms.outdoor.poly, pal.accT[0])
+  }
+
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 6
+  ctx.strokeRect(hx, hy, hw, hh)
+
+  // Speakers strip (CORS-safe photo or Type A/B/C badge fallback)
+  const speakers = Object.values(opts.placed)
+    .map(id => opts.index[id])
+    .filter((p): p is Product => Boolean(p?.isSpeaker))
+    .slice(0, 4)
+
+  ctx.fillStyle = textCol
+  ctx.font = 'bold 26px "Prompt", "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText(`ลำโพงในบ้าน (${speakers.length} รุ่น) · ยอดรวม ${baht(opts.totalSpent)}`, 86, 1094)
+
+  for (let i = 0; i < speakers.length; i++) {
+    const p = speakers[i]
+    const cx = 86 + i * 232
+    const cy = 1118
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(cx, cy, 212, 134)
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 4
+    ctx.strokeRect(cx, cy, 212, 134)
+
+    const loaded = p.img ? await loadImageCorsSafe(p.img) : null
+    if (loaded) {
+      try {
+        ctx.drawImage(loaded, cx + 14, cy + 12, 76, 76)
+      } catch {
+        ctx.fillStyle = '#24315e'
+        ctx.fillRect(cx + 14, cy + 12, 76, 76)
+        ctx.fillStyle = '#ffc845'
+        ctx.font = 'bold 34px "Prompt", sans-serif'
+        ctx.fillText(kindLetter(p.kind), cx + 40, cy + 62)
+      }
+    } else {
+      ctx.fillStyle = '#24315e'
+      ctx.fillRect(cx + 14, cy + 12, 76, 76)
+      ctx.fillStyle = '#ffc845'
+      ctx.font = 'bold 34px "Prompt", sans-serif'
+      ctx.fillText(kindLetter(p.kind), cx + 40, cy + 62)
+    }
+
+    ctx.fillStyle = '#24315e'
+    ctx.font = 'bold 16px "IBM Plex Sans Thai", sans-serif'
+    ctx.fillText(p.brand.slice(0, 12), cx + 100, cy + 40)
+    ctx.fillStyle = '#1f121d'
+    ctx.font = 'bold 17px "IBM Plex Sans Thai", sans-serif'
+    ctx.fillText(p.name.slice(0, 12), cx + 100, cy + 66)
+    ctx.fillStyle = '#ff6b4a'
+    ctx.font = 'bold 18px "IBM Plex Sans Thai", sans-serif'
+    ctx.fillText(baht(p.thb), cx + 14, cy + 116)
+  }
+
+  // Footer
+  ctx.fillStyle = mutedCol
+  ctx.font = '18px "IBM Plex Sans Thai", sans-serif'
+  ctx.fillText('KMITL CE69-30 · Verdict Mall (เพื่อความสนุกในเกม ไม่ใช่แบบทดสอบ MBTI® ทางการ)', 86, 1288)
+
+  return cv.toDataURL('image/png')
+}
