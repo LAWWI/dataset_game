@@ -26,9 +26,9 @@ import {
   type HomeType,
   type WallStyle,
 } from '../game/pixel/plans'
+import { buildItemSprite } from '../game/pixel/itemSprites'
 import { buildSprite } from '../game/pixel/sprites'
 import { AvatarFigure } from './Avatar'
-import { ProductArt } from './ProductArt'
 
 export interface DollhouseProps {
   homeType: HomeType
@@ -82,11 +82,40 @@ const SPOT_TO_FIXTURE: Record<HomeType, Record<string, string>> = {
   },
 }
 
+function PixelItemBadge({ product, mood }: { product: Product; mood: Mood }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const spr = useMemo(() => buildItemSprite(product, mood), [product, mood])
+
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    if (cv.width !== spr.w || cv.height !== spr.h) {
+      cv.width = spr.w
+      cv.height = spr.h
+    }
+    ctx.imageSmoothingEnabled = false
+    ctx.clearRect(0, 0, spr.w, spr.h)
+    blitFast(ctx, spr.buf, spr.w, spr.h, 1)
+  }, [spr])
+
+  return (
+    <canvas
+      ref={ref}
+      width={spr.w}
+      height={spr.h}
+      className="px-canvas block drop-shadow-[0_3px_0_rgba(31,18,29,0.35)]"
+      style={{ width: spr.w, height: spr.h }}
+      aria-hidden="true"
+    />
+  )
+}
+
 function speakerSizeClass(item?: Product): string {
-  if (!item?.isSpeaker) return 'size-10 sm:size-12'
-  if (item.kind === 'theater') return 'size-12 sm:size-14'
-  if (item.kind === 'desktop') return 'size-11 sm:size-13'
-  return 'size-9 sm:size-11'
+  if (!item?.isSpeaker) return ''
+  if (item.kind === 'theater') return 'scale-105'
+  return ''
 }
 
 function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: number, h: number, alpha = 1) {
@@ -843,7 +872,7 @@ export function Dollhouse({
                   {item ? (
                     <span
                       key={placed[s.id]}
-                      className={`relative block border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] ${speakerSizeClass(item)} ${
+                      className={`relative block ${speakerSizeClass(item)} ${
                         justPlaced === s.id ? 'anim-pop' : ''
                       }`}
                     >
@@ -855,7 +884,7 @@ export function Dollhouse({
                           ♪
                         </span>
                       ) : null}
-                      <ProductArt p={item} />
+                      <PixelItemBadge product={item} mood={mood} />
                     </span>
                   ) : focusedRoom && focusedRoom === s.room ? (
                     <span
@@ -882,8 +911,8 @@ export function Dollhouse({
                   className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
-                  <span className="block size-9 border-2 border-[var(--px-ink)] bg-white p-0.5 shadow-[2px_2px_0_var(--px-ink)] sm:size-11">
-                    <ProductArt p={item} />
+                  <span className={`block ${speakerSizeClass(item)}`}>
+                    <PixelItemBadge product={item} mood={mood} />
                   </span>
                 </div>
               )

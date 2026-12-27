@@ -131,10 +131,13 @@ describe('room game: full play', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
     fireEvent.click(document.querySelector('[data-zone="bedroom"]')!)
     expect(document.querySelector('[data-scene="bedroom"]')).toBeTruthy()
+    expect(document.querySelector('[data-room-tray="bedroom"]')).toBeTruthy()
     fireEvent.click(document.querySelector('[data-zone="outdoor"]')!)
     expect(document.querySelector('[data-scene="outdoor"]')).toBeTruthy()
+    expect(document.querySelector('[data-room-tray="outdoor"]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /← ทั้งบ้าน/ }))
     expect(document.querySelector('[data-scene="house"]')).toBeTruthy()
+    expect(document.querySelector('[data-room-tray]')).toBeNull()
     // quests and stars
     fireEvent.click(screen.getByRole('button', { name: 'ภารกิจ' }))
     screen.getByText('ภารกิจขึ้นบ้านใหม่')

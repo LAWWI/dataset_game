@@ -57,6 +57,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [palette, setPalette] = useState<PaletteName>(homePrefs?.palette ?? 'teal')
   const [room, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<RoomId | null>(null)
+  const [showRoomTray, setShowRoomTray] = useState(false)
   const [moveMode, setMoveMode] = useState(false)
   const [fixturesByHome, setFixturesByHome] = useState<Record<HomeType, GridItem[]>>(() => ({
     house: defaultFixtures('house'),
@@ -99,6 +100,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     if (r !== room) sfx.door()
     setRoom(r)
     setFocusedRoom(r)
+    setShowRoomTray(true)
     const first = SPOTS.find(s => s.room === r)
     if (first && SPOT_COORDS[homeType][first.id]) {
       const c = SPOT_COORDS[homeType][first.id]
@@ -108,6 +110,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const handleFocusRoom = (r: RoomId | null) => {
     if (r === null) {
       setFocusedRoom(null)
+      setShowRoomTray(false)
       return
     }
     goRoom(r)
@@ -147,6 +150,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
       const up = homeScore(next, index).stars > score.stars
       setPlaced(next)
       setJustPlaced(visit.spot)
+      // Auto-close room tray so the player immediately admires the newly placed pixel item!
+      setShowRoomTray(false)
       if (up) { sfx.star(); setToast(`ความน่าอยู่เพิ่มเป็น ${homeScore(next, index).stars} ดาว!`) } else { sfx.buy(); setToast(`สั่งซื้อสำเร็จ ${index[result.bought].name} ส่งถึง${SPOT_BY_ID[visit.spot].name}แล้ว`) }
     } else if (result.removed) {
       const next = { ...placed }
@@ -235,6 +240,15 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 onClick={() => { sfx.tap(); setFocusedRoom(null) }}
               >
                 ← ทั้งบ้าน (Esc)
+              </button>
+            ) : null}
+            {focusedRoom && !moveMode && !showRoomTray ? (
+              <button
+                type="button"
+                className="px-btn min-h-11 bg-sun! px-3 text-xs font-bold text-ink! sm:text-sm"
+                onClick={() => { sfx.tap(); setShowRoomTray(true) }}
+              >
+                🛋 ช่องแต่งห้อง ({SPOTS.filter(s => s.room === focusedRoom).length})
               </button>
             ) : null}
             <div className="px-group" role="group" aria-label="แบบบ้าน">
@@ -348,9 +362,76 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
           {moveMode
             ? 'โหมดย้ายของ: แตะเฟอร์นิเจอร์เพื่อยก แล้วแตะช่องสีเขียวเพื่อวาง (กด Esc เพื่อยกเลิก)'
             : focusedRoom
-              ? `${ROOM_BY_ID[focusedRoom].blurb} · แตะจุดสีเหลืองเพื่อวางของใหม่`
-              : 'แตะห้องเพื่อซูมดู หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
+              ? `${ROOM_BY_ID[focusedRoom].blurb} · เลือกช่องแต่งห้องด้านล่าง หรือแตะจุดสีเหลือง`
+              : 'แตะห้องเพื่อซูมดูและเปิดช่องแต่งห้อง หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
         </p>
+
+        {/* Compact Pixel-Art Bottom Drawer showing furniture slots for the focused room */}
+        {focusedRoom && !moveMode && showRoomTray ? (() => {
+          const roomSpots = SPOTS.filter(s => s.room === focusedRoom)
+          const catEmoji: Record<string, string> = {
+            speaker: '🔊',
+            lamp: '💡',
+            plant: '🌿',
+            vase: '🏺',
+            scent: '🕯',
+            clock: '🕰',
+            lights: '✨',
+            chair: '🪑',
+          }
+          return (
+            <section
+              className="px-box anim-rise mt-3 p-3"
+              aria-label={`ช่องแต่ง${ROOM_BY_ID[focusedRoom].name}`}
+              data-room-tray={focusedRoom}
+            >
+              <div className="flex items-center justify-between gap-2 pb-2">
+                <p className="font-display text-sm font-bold sm:text-base">
+                  {ROOM_BY_ID[focusedRoom].name} · ช่องตกแต่ง ({roomSpots.filter(s => placed[s.id]).length}/{roomSpots.length})
+                </p>
+                <button
+                  type="button"
+                  className="px-btn min-h-11 px-3 text-xs font-semibold"
+                  onClick={() => { sfx.tap(); setShowRoomTray(false) }}
+                >
+                  ✕ ซ่อน
+                </button>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {roomSpots.map(s => {
+                  const item = placed[s.id] ? index[placed[s.id]] : undefined
+                  const icon = catEmoji[s.cats[0]] ?? '✨'
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => goSpot(s.id)}
+                      className="flex min-h-11 w-28 shrink-0 flex-col items-center gap-1 border-2 border-[var(--px-ink)] bg-white p-2 text-center text-ink shadow-[2px_2px_0_var(--px-ink)] transition hover:-translate-y-0.5 hover:bg-sun/20"
+                    >
+                      {item ? (
+                        <>
+                          <div className="size-12 shrink-0 p-0.5">
+                            <ProductArt p={item} />
+                          </div>
+                          <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{item.name}</span>
+                          <span className="text-[10px] font-bold text-coral">{baht(item.thb)}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="flex size-12 items-center justify-center border border-dashed border-[var(--px-ink)]/40 bg-[#f6f3ee] text-xl" aria-hidden="true">
+                            {icon}
+                          </span>
+                          <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{s.name}</span>
+                          <span className="text-[10px] font-medium text-[#5e4453]">แตะเลือกของ</span>
+                        </>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })() : null}
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--px-ink)] bg-plum-dark px-3 py-3 text-white">

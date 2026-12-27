@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Dollhouse } from '../src/components/Dollhouse'
-import { SPOTS } from '../src/game/catalog'
+import { SPOTS, buildShops, productIndex } from '../src/game/catalog'
 
 describe('Dollhouse', () => {
   it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 17 House spots', () => {
@@ -129,5 +129,25 @@ describe('Dollhouse', () => {
     expect(onFixturesChange).toHaveBeenCalledTimes(1)
     const moved = onFixturesChange.mock.calls[0][0].find((it: { id: string }) => it.id === 'h_din')
     expect(moved).toMatchObject({ gx: 6, gy: 8 })
+  })
+
+  it('renders placed items as 1:1 Style B pixel canvases instead of floating product photos', () => {
+    const shops = buildShops()
+    const index = productIndex(shops)
+    const speakerId = shops.l_tv.speaker![0].id
+    const { container } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom="living"
+        onFocusRoom={() => {}}
+        placed={{ l_tv: speakerId }}
+        index={index}
+      />,
+    )
+    const spotBtn = container.querySelector('button[data-spot="l_tv"]')!
+    expect(spotBtn.querySelector('canvas.px-canvas')).not.toBeNull()
+    expect(spotBtn.querySelector('img')).toBeNull()
   })
 })
