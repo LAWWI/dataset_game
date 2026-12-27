@@ -225,5 +225,21 @@ ADAM Audio|S3A|desktop|59900|minimal|balanced|wired|large|black|ดำ|box|ล�
 Bowers & Wilkins|805S|theater|79900|minimal|balanced|wired|medium|black|ดำ|pair|ลำโพงวางขาตั้งคู่ ทวีตเตอร์ทรงกลมบนหัว ใช้เป็นลำโพงหน้าได้
 Bowers & Wilkins|604|theater|29900|minimal|bass|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นคู่ ดอกลำโพงสี่ดอก เบสแน่น
 KEF|Q50a|theater|9900|minimal|surround|surround|compact|black|ดำ|box|ลำโพงยิงเสียงขึ้นเพดาน วางบนลำโพงหลัก ให้เสียงจากด้านบน
+Scosche|HANDLEIT (BMLS)|portable|1490|rugged|balanced|battery|compact|black|ดำ|tube|ลำโพงติดแฮนด์จักรยาน เป็นไฟฉายและแบตสำรองได้ด้วย
+Philips|OST 900|portable|5990|retro|bass|battery|large|black|ดำ|retro|ลำโพงบูมบ็อกซ์ย้อนยุค มีวิทยุ FM และบลูทูธ
+Ancoon|S01|portable|1990|rugged|bass|battery|medium|black|ดำส้ม|party|ลำโพงพกพามีหูหิ้ว ตัวถังทนทาน เบสหนัก
+Musiccube|Tiny Box D2|portable|9990|retro|vocal|battery|medium|wood|ลายไม้ส้ม|box|ลำโพงพกพาสำหรับเล่นดนตรีสด มีมิกเซอร์ในตัว
+Mordaunt-Short|MS 3.10|desktop|4990|retro|balanced|wired|compact|wood|ลายไม้เข้ม|woodpair|ลำโพงวางหิ้งคู่ตัวเล็ก ตัวถังลายไม้
+Eclipse|TD510Z MkII|desktop|79900|minimal|vocal|wired|medium|white|ขาว|pebble|ลำโพงทรงไข่บนขาตั้ง ดอกเดียว เสียงตรงชัด
+Spendor|Classic SP1/2R2|desktop|89900|retro|balanced|wired|large|wood|ลายไม้เชอร์รี|box|ลำโพงวางขาตั้งสไตล์คลาสสิกอังกฤษ ตัวไม้
+Braun|L710|desktop|7900|retro|balanced|wired|medium|wood|ลายไม้|box|ลำโพงวางหิ้งยุค 70 ดีไซน์เยอรมัน
+Celestion|Ditton 240|desktop|6990|retro|balanced|wired|medium|wood|ลายไม้|box|ลำโพงวางขาตั้ง 3 ทาง ของวินเทจอังกฤษ
+Quadral|Shogun Mk II|theater|29900|retro|balanced|wired|large|wood|ลายไม้เข้ม|woodpair|ลำโพงคู่ 3 ทาง ทวีตเตอร์ริบบอน ใช้เป็นลำโพงหน้าได้
+Nubert|nuPro A-700|theater|59900|minimal|bass|wired|large|white|ขาว|tower|ลำโพงตั้งพื้นแอคทีฟ มีแอมป์ในตัว ต่อทีวีได้เลย
+Nubert|AW-1000|theater|39900|minimal|bass|wired|large|wood|ลายไม้อ่อน|box|ซับวูฟเฟอร์ตัวใหญ่ เบสลึกสำหรับดูหนัง
+Nubert|CS-330|theater|14900|minimal|vocal|wired|medium|wood|ลายไม้อ่อน|box|ลำโพงเซ็นเตอร์วางใต้ทีวี เสียงพูดชัด
+Sharp|AN-SP230|theater|3990|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงของชุดเครื่องเสียงทีวี หน้าตะแกรงโลหะ
+Jamo|507|theater|49900|minimal|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นทรงเพรียว ตัวถังเหลี่ยมมุมตัด
+Braun|Atelier LS150|theater|19900|retro|bass|wired|large|wood|ลายไม้|tower|ลำโพงตั้งพื้นคู่ยุค 80 ดอกลำโพงสี่ดอก
 `
 export const MORE_SPEAKER_COLORS = C
