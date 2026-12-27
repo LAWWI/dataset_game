@@ -386,7 +386,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 
 /**
  * Per-home spot coordinates:
- * - House: all 19 exact spots from user's verdict-spots.json
+ * - House: all 18 exact spots from user's verdict-spots.json
  * - Apartment: tailored 12-spot list aligned to shelves, sofa, TV, desk, bed, dining table & entry
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
@@ -404,26 +404,25 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor' },
     o_garden: { gx: 1.5, gy: 11.5, z: 4, room: 'outdoor' },
     custom_13: { gx: 11.5, gy: 3.5, z: 12, room: 'outdoor' },
-    custom_14: { gx: 12.5, gy: 12.0, z: 12, room: 'bedroom' },
     custom_15: { gx: 3.0, gy: 11.5, z: 2, room: 'outdoor' },
-    custom_16: { gx: 10.0, gy: 2.0, z: 2, room: 'living' },
+    custom_16: { gx: 11.6, gy: 2.0, z: 12, room: 'outdoor' },
     custom_17: { gx: 6.5, gy: 1.0, z: 12, room: 'living' },
-    custom_18: { gx: 9.4, gy: 9.0, z: 28, room: 'living' },
+    custom_18: { gx: 9.4, gy: 9.0, z: 28, room: 'bedroom' },
     custom_19: { gx: 8.5, gy: 10.5, z: 12, room: 'living' },
   },
   apartment: {
     l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },
-    l_shelf: { gx: 0.9, gy: 5.0, z: 28, room: 'living' },
-    l_wall: { gx: 0.3, gy: 7.2, z: 36, room: 'living' },
-    l_sofa: { gx: 3.9, gy: 6.4, z: 16, room: 'living' },
-    l_floor: { gx: 5.2, gy: 4.5, z: 0, room: 'living' },
-    b_bedside: { gx: 2.8, gy: 2.2, z: 14, room: 'bedroom' },
-    b_desk: { gx: 3.9, gy: 0.9, z: 22, room: 'bedroom' },
+    l_shelf: { gx: 0.5, gy: 3.5, z: 18, room: 'living' },
+    l_wall: { gx: 0.4, gy: 8.4, z: 36, room: 'living' },
+    l_sofa: { gx: 2.9, gy: 6.4, z: 16, room: 'living' },
+    l_floor: { gx: 7.5, gy: 4.5, z: 0, room: 'living' },
+    b_bedside: { gx: 3.5, gy: 1.5, z: 14, room: 'bedroom' },
+    b_desk: { gx: 4.5, gy: 1.4, z: 22, room: 'bedroom' },
     b_wall: { gx: 0.3, gy: 1.4, z: 36, room: 'bedroom' },
     b_window: { gx: 3.0, gy: 0.3, z: 24, room: 'bedroom' },
     o_patio: { gx: 6.0, gy: 15.0, z: 8, room: 'outdoor' },
-    o_party: { gx: 4.9, gy: 10.9, z: 16, room: 'outdoor' },
-    o_garden: { gx: 6.4, gy: 1.0, z: 10, room: 'outdoor' },
+    o_party: { gx: 5.0, gy: 11.0, z: 16, room: 'outdoor' },
+    o_garden: { gx: 6.5, gy: 1.0, z: 10, room: 'outdoor' },
   },
 }
 

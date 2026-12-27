@@ -62,10 +62,10 @@ describe('pixel core & palettes', () => {
 })
 
 describe('floorplans & Style B sprites', () => {
-  it('maps all 19 House spots and Apartment tailored subset from SPOTS', () => {
+  it('maps all 18 House spots and Apartment tailored subset from SPOTS', () => {
     const allIds = SPOTS.map(s => s.id).sort()
     expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(allIds)
-    expect(Object.keys(SPOT_COORDS.house)).toHaveLength(19)
+    expect(Object.keys(SPOT_COORDS.house)).toHaveLength(18)
     expect(Object.keys(SPOT_COORDS.apartment)).toHaveLength(12)
     for (const id of Object.keys(SPOT_COORDS.apartment)) {
       expect(allIds).toContain(id)
