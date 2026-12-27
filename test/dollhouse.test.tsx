@@ -295,4 +295,35 @@ describe('Dollhouse', () => {
     expect(rayEl.querySelectorAll('line').length).toBeGreaterThanOrEqual(2)
     expect(rayEl.querySelectorAll('[data-dust-mote]').length).toBeGreaterThanOrEqual(6)
   })
+
+  it('covers past viewport edges with the dim overlay and zooms out when clicking outside a room', () => {
+    const onFocusRoom = vi.fn()
+    const { container } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom="patio"
+        onFocusRoom={onFocusRoom}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    const dimSvg = container.querySelector('[data-room-dim="patio"]')!
+    expect(dimSvg.getAttribute('class')).toContain('overflow-visible')
+    const dimRect = dimSvg.querySelector('rect[fill="#0a0612"]')!
+    expect(Number(dimRect.getAttribute('x'))).toBeLessThan(0)
+    expect(Number(dimRect.getAttribute('width'))).toBeGreaterThan(960)
+    const maskEl = dimSvg.querySelector('mask')!
+    expect(maskEl.getAttribute('maskUnits')).toBe('userSpaceOnUse')
+
+    // Clicking another room switches to it without zooming out
+    fireEvent.click(container.querySelector('[data-zone="bedroom"]')!)
+    expect(onFocusRoom).toHaveBeenCalledWith('bedroom')
+
+    // Clicking anywhere outside playable rooms zooms out
+    onFocusRoom.mockClear()
+    fireEvent.click(container.querySelector('[data-scene="patio"]')!)
+    expect(onFocusRoom).toHaveBeenCalledWith(null)
+  })
 })

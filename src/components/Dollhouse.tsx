@@ -1210,9 +1210,14 @@ export function Dollhouse({
 
   return (
     <div
-      className="px-box relative aspect-[960/560] w-full overflow-hidden select-none"
+      className={`px-box relative aspect-[960/560] w-full overflow-hidden select-none ${
+        isRoomFocused ? 'cursor-zoom-out' : ''
+      }`}
       style={{ background: bgGradient }}
       data-scene={focusedRoom ?? homeType}
+      onClick={() => {
+        if (interactive && !moveMode && focusedRoom) onFocusRoom(null)
+      }}
     >
       <canvas
         ref={bgRef}
@@ -1229,19 +1234,26 @@ export function Dollhouse({
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
 
-        {/* Dark vignette fade over non-selected rooms (ONLY when a room is selected!) */}
+        {/* Dark vignette fade over non-selected rooms — oversized + userSpaceOnUse mask so zoom-to-edge never clips! */}
         {!moveMode && interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-            className={`pointer-events-none absolute inset-0 z-[4] h-full w-full transition-opacity duration-200 ${
+            className={`pointer-events-none absolute inset-0 z-[4] h-full w-full overflow-visible transition-opacity duration-200 ${
               isRoomFocused ? 'opacity-100' : 'opacity-0'
             }`}
             data-room-dim={activeRoom ?? undefined}
             aria-hidden="true"
           >
             <defs>
-              <mask id={`room-spot-mask-${homeType}`}>
-                <rect width={WORLD_W} height={WORLD_H} fill="#ffffff" />
+              <mask
+                id={`room-spot-mask-${homeType}`}
+                maskUnits="userSpaceOnUse"
+                x={-WORLD_W}
+                y={-WORLD_H}
+                width={WORLD_W * 3}
+                height={WORLD_H * 3}
+              >
+                <rect x={-WORLD_W} y={-WORLD_H} width={WORLD_W * 3} height={WORLD_H * 3} fill="#ffffff" />
                 {activeRoom && plan.rooms[activeRoom] ? (
                   <polygon
                     points={plan.rooms[activeRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')}
@@ -1251,8 +1263,10 @@ export function Dollhouse({
               </mask>
             </defs>
             <rect
-              width={WORLD_W}
-              height={WORLD_H}
+              x={-WORLD_W}
+              y={-WORLD_H}
+              width={WORLD_W * 3}
+              height={WORLD_H * 3}
               fill="#0a0612"
               fillOpacity={0.56}
               mask={`url(#room-spot-mask-${homeType})`}
@@ -1470,7 +1484,10 @@ export function Dollhouse({
                   onMouseLeave={() => setHoveredRoom(prev => (prev === zid ? null : prev))}
                   onFocus={() => setHoveredRoom(zid)}
                   onBlur={() => setHoveredRoom(prev => (prev === zid ? null : prev))}
-                  onClick={() => onFocusRoom(zid)}
+                  onClick={e => {
+                    e.stopPropagation()
+                    onFocusRoom(zid)
+                  }}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
