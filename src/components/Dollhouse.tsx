@@ -799,12 +799,12 @@ export function Dollhouse({
                       onFocusRoom(zid)
                     }
                   }}
-                  className="cursor-pointer transition-opacity outline-none focus:outline-none focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
-                  fill={isFocus ? '#ffc845' : '#ffffff'}
-                  fillOpacity={isFocus ? 0.14 : 0}
-                  stroke={isFocus ? '#ffc845' : '#1f121d'}
-                  strokeWidth={isFocus ? 3 : 0}
-                  strokeDasharray={isFocus ? '6 4' : undefined}
+                  className={`cursor-pointer outline-none transition-all duration-150 focus:outline-none focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4] ${
+                    isFocus
+                      ? 'fill-[#ffc845]/[0.14] stroke-[#ffc845] stroke-[3]'
+                      : 'fill-white/0 stroke-[#ffc845]/0 stroke-[2.5] hover:fill-[#ffc845]/[0.20] hover:stroke-[#ffc845]'
+                  }`}
+                  strokeDasharray="6 4"
                 />
               )
             })}
@@ -870,7 +870,13 @@ export function Dollhouse({
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                   className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity ${
-                    moveMode ? 'pointer-events-none opacity-40' : inFocus ? 'z-20 opacity-100' : 'z-10 opacity-45 hover:opacity-90'
+                    moveMode
+                      ? 'pointer-events-none opacity-40'
+                      : !item
+                        ? 'pointer-events-none'
+                        : inFocus
+                          ? 'z-20 opacity-100'
+                          : 'z-10 opacity-45 hover:opacity-90'
                   }`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
@@ -891,12 +897,7 @@ export function Dollhouse({
                       ) : null}
                       <PixelItemBadge product={item} mood={mood} />
                     </span>
-                  ) : (
-                    <span
-                      className="block size-3 border border-[var(--px-ink)]/60 bg-sun/80 opacity-0 transition-all group-hover:scale-125 group-hover:opacity-100 group-focus-visible:scale-125 group-focus-visible:opacity-100"
-                      aria-hidden="true"
-                    />
-                  )}
+                  ) : null}
                 </button>
               )
             })
