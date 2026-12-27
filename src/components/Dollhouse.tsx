@@ -1125,10 +1125,10 @@ export function Dollhouse({
     setRenderTick(t => t + 1)
   }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures])
 
-  // Active room spotlight (focused takes priority; hover lifts & dims in overview)
-  const activeRoom = !moveMode && interactive ? (focusedRoom ?? hoveredRoom) : null
+  // Lift, dark fade & ray of light ONLY when a room is selected; hover shows ONLY a dashed colored outline!
   const isRoomFocused = Boolean(focusedRoom && !moveMode && interactive)
-  const liftPx = isRoomFocused ? 14 : activeRoom ? 8 : 0
+  const activeRoom = isRoomFocused ? focusedRoom : null
+  const liftPx = isRoomFocused ? 14 : 0
   const liftPct = (liftPx / WORLD_H) * 100
 
   // Blit the active room's crisp floor + furniture onto liftRef (zero double-alpha seams via source-in mask!)
@@ -1273,12 +1273,12 @@ export function Dollhouse({
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
 
-        {/* Dark vignette fade over non-selected rooms so the active room pops dramatically */}
+        {/* Dark vignette fade over non-selected rooms (ONLY when a room is selected!) */}
         {!moveMode && interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
             className={`pointer-events-none absolute inset-0 z-[4] h-full w-full transition-opacity duration-200 ${
-              activeRoom ? 'opacity-100' : 'opacity-0'
+              isRoomFocused ? 'opacity-100' : 'opacity-0'
             }`}
             data-room-dim={activeRoom ?? undefined}
             aria-hidden="true"
@@ -1298,15 +1298,16 @@ export function Dollhouse({
               width={WORLD_W}
               height={WORLD_H}
               fill="#0a0612"
-              fillOpacity={isRoomFocused ? 0.56 : 0.34}
+              fillOpacity={0.56}
               mask={`url(#room-spot-mask-${homeType})`}
             />
           </svg>
         ) : null}
 
-        {/* Upward ray of light: ONLY when a room is selected, strictly BEHIND the lifted room interior! */}
+        {/* Upward ray of light + floor rim outline: ONLY when selected, strictly BEHIND lifted furniture (z-[5] < z-[6])! */}
         {isRoomFocused && focusedRoom && plan.rooms[focusedRoom] ? (() => {
           const sPts = plan.rooms[focusedRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+          const rimPts = sPts.map(p => p.join(',')).join(' ')
           const rayH = 147 // 30% shorter than 210px
           const beamPts = buildRayBeamPts(sPts, rayH, 14)
           const minX = Math.min(...sPts.map(p => p[0]))
@@ -1324,14 +1325,14 @@ export function Dollhouse({
             >
               <defs>
                 <linearGradient id={`room-ray-grad-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.48 : 0.42} />
-                  <stop offset="32%" stopColor="#fff6cc" stopOpacity={mood === 'night' ? 0.16 : 0.14} />
-                  <stop offset="68%" stopColor="#fff8d6" stopOpacity="0.03" />
+                  <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.7 : 0.61} />
+                  <stop offset="32%" stopColor="#fff6cc" stopOpacity={mood === 'night' ? 0.23 : 0.2} />
+                  <stop offset="68%" stopColor="#fff8d6" stopOpacity="0.045" />
                   <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id={`room-ray-shaft-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#fffbe0" stopOpacity={mood === 'night' ? 0.2 : 0.22} />
-                  <stop offset="40%" stopColor="#fffbe0" stopOpacity="0.06" />
+                  <stop offset="0%" stopColor="#fffbe0" stopOpacity={mood === 'night' ? 0.29 : 0.32} />
+                  <stop offset="40%" stopColor="#fffbe0" stopOpacity="0.09" />
                   <stop offset="100%" stopColor="#fffbe0" stopOpacity="0" />
                 </linearGradient>
               </defs>
@@ -1344,11 +1345,19 @@ export function Dollhouse({
                 points={`${minX + (maxX - minX) * 0.56},${rayTop} ${minX + (maxX - minX) * 0.72},${rayTop} ${minX + (maxX - minX) * 0.78},${maxY - 14} ${minX + (maxX - minX) * 0.62},${maxY - 14}`}
                 fill={`url(#room-ray-shaft-${homeType})`}
               />
+              {/* Yellow floor edge glow sits BEHIND lifted furniture so it never cuts across beds/pillows! */}
+              <polygon
+                points={rimPts}
+                fill="none"
+                stroke="#fff0b3"
+                strokeOpacity={0.85}
+                strokeWidth={3.5}
+              />
             </svg>
           )
         })() : null}
 
-        {/* Lifted room canvas with crisp diorama shadow underneath */}
+        {/* Lifted room canvas with crisp diorama shadow underneath (ONLY when selected!) */}
         <canvas
           ref={liftRef}
           width={WORLD_W}
@@ -1356,11 +1365,9 @@ export function Dollhouse({
           data-lift-canvas={activeRoom ?? undefined}
           className="px-canvas pointer-events-none absolute inset-0 z-[6] h-full w-full transition-[transform,opacity,filter] duration-300 ease-out"
           style={{
-            opacity: activeRoom ? 1 : 0,
+            opacity: isRoomFocused ? 1 : 0,
             transform: liftPx ? `translateY(-${liftPct}%)` : 'translateY(0%)',
-            filter: liftPx
-              ? `drop-shadow(0 ${isRoomFocused ? 14 : 8}px 0 rgba(10, 6, 18, ${isRoomFocused ? 0.65 : 0.45}))`
-              : 'none',
+            filter: liftPx ? 'drop-shadow(0 14px 0 rgba(10, 6, 18, 0.65))' : 'none',
           }}
         />
 
@@ -1473,46 +1480,31 @@ export function Dollhouse({
               )
             })}
 
-            {/* Subtle solid perimeter rim glow (follows the lift cleanly without covering the interior!) */}
-            {activeRoom && plan.rooms[activeRoom] ? (
-              <polygon
-                points={plan.rooms[activeRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0).join(',')).join(' ')}
-                className="pointer-events-none transition-transform duration-300 ease-out"
-                style={{ transform: `translateY(-${liftPx}px)` }}
-                fill="none"
-                stroke="#fff0b3"
-                strokeOpacity={isRoomFocused ? 0.8 : 0.65}
-                strokeWidth={isRoomFocused ? 3 : 2.5}
-              />
-            ) : null}
-            {isRoomFocused && hoveredRoom && hoveredRoom !== focusedRoom && plan.rooms[hoveredRoom] ? (
+            {/* Hovering any non-selected room shows ONLY a crisp dashed colored outline (no lift, no dim, no ray!) */}
+            {hoveredRoom && hoveredRoom !== focusedRoom && plan.rooms[hoveredRoom] ? (
               <polygon
                 points={plan.rooms[hoveredRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0).join(',')).join(' ')}
+                data-hover-dash={hoveredRoom}
                 className="pointer-events-none"
                 fill="none"
-                stroke="#ffe899"
-                strokeOpacity={0.55}
-                strokeWidth={2}
+                stroke="#ffc845"
+                strokeWidth={isRoomFocused ? 2.5 : 3}
+                strokeDasharray="6 4"
               />
             ) : null}
           </svg>
         ) : null}
 
-        {/* Room label pills on overview (lift softly with hovered room!) */}
+        {/* Room label pills on overview */}
         {!focusedRoom
           ? playableZones.map(([zid, zone]) => {
               const [fx, fy] = tileToScreen(plan, ...zone.focus, 0)
               const label = zone.label.replace(/^\S+\s*/, '') || ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name || zid
-              const lifted = hoveredRoom === zid
               return (
                 <div
                   key={zid}
-                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-[top,opacity] duration-300 ease-out"
-                  style={{
-                    left: `${(fx / WORLD_W) * 100}%`,
-                    top: `${((fy - (lifted ? 8 : 0)) / WORLD_H) * 100}%`,
-                    opacity: hoveredRoom && !lifted ? 0.45 : 1,
-                  }}
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${(fx / WORLD_W) * 100}%`, top: `${(fy / WORLD_H) * 100}%` }}
                 >
                   <span className="border-2 border-[var(--px-ink)] bg-[var(--px-panel)]/90 px-2 py-0.5 text-[10px] font-bold text-[var(--px-text)] shadow-[2px_2px_0_var(--px-ink)] sm:text-xs">
                     {label}

@@ -246,7 +246,7 @@ describe('Dollhouse', () => {
     expect(bgCanvas?.className).toContain('blur-[2px]')
   })
 
-  it('shows upward ray of light only when selected (behind lifted room), never on hover', () => {
+  it('shows only dashed outline on hover; lifts, dims, and lights ray+floor rim behind furniture on select', () => {
     const { container, rerender } = render(
       <Dollhouse
         homeType="house"
@@ -259,15 +259,17 @@ describe('Dollhouse', () => {
       />,
     )
     const livingPoly = container.querySelector('[data-zone="living"]')!
-    expect(livingPoly.getAttribute('stroke-dasharray')).toBeNull()
 
-    // Hovering lifts & dims, with NO ray of light yet
+    // Hovering in overview shows ONLY a dashed outline — no lift, no dim, no ray
     fireEvent.mouseEnter(livingPoly)
-    expect(container.querySelector('[data-room-dim="living"]')).not.toBeNull()
-    expect(container.querySelector('[data-lift-canvas="living"]')).not.toBeNull()
+    const hoverDash = container.querySelector('[data-hover-dash="living"]')
+    expect(hoverDash).not.toBeNull()
+    expect(hoverDash?.getAttribute('stroke-dasharray')).toBe('6 4')
+    expect(container.querySelector('[data-room-dim="living"]')).toBeNull()
+    expect(container.querySelector('[data-lift-canvas="living"]')).toBeNull()
     expect(container.querySelector('[data-room-ray]')).toBeNull()
 
-    // Focusing deepens fade, lifts higher, and renders ray strictly behind liftRef (z-[5] vs z-[6])
+    // Focusing lifts, dark-dims other rooms, and renders ray + yellow floor rim behind liftRef (z-[5] < z-[6])
     rerender(
       <Dollhouse
         homeType="house"
@@ -287,5 +289,6 @@ describe('Dollhouse', () => {
     expect(liftEl.getAttribute('style')).toContain('translateY(-2.5%)')
     expect(rayEl.getAttribute('class')).toContain('z-[5]')
     expect(liftEl.getAttribute('class')).toContain('z-[6]')
+    expect(rayEl.querySelector('polygon[stroke="#fff0b3"]')).not.toBeNull()
   })
 })
