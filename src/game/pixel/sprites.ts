@@ -184,7 +184,7 @@ function buildShelf(mood: Mood): PxSprite {
   px.isoBoxD(Ib, 0, 0, 18, 10, 56, pal.woodD, pal.back, pal.woodL, INK_IN)
   px.isoBoxD(Ib, 0, 0, 1.8, 10, 56, pal.woodD, pal.woodM, pal.woodL, INK_IN)
   for (const sz of [0, 18.5, 37]) {
-    px.isoBoxD(Ib, 1.6, 0.8, 15.2, 9.2, 2.8, pal.woodD, pal.woodM, pal.woodL, INK_IN, pal.rim)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + sz), 1.6, 0.8, 15.2, 9.2, 2.8, pal.woodD, pal.woodM, pal.woodL, INK_IN, pal.rim)
   }
   const botBooks: [number, number, number, number, number, [string, string], [string, string]][] = [
     [2.4, 2.2, 1.9, 6.4, 12.6, ['#ff9f8e', '#f25c54'], ['#c2383c', '#91252e']],
