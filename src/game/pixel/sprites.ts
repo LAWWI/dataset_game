@@ -1,77 +1,48 @@
-import { INK_D, INK_IN, createPxCore, type Mood, type PaletteName, type PxSprite } from './core'
+import { INK_D, INK_IN, createPxCore, hexRgb, rgbHex, type Mood, type PaletteName, type PxSprite } from './core'
 import { getPalette } from './palettes'
 
 export type SpriteKey = 'sofa' | 'shelf' | 'tv' | 'speakers' | 'avatar'
 
-function buildSofa(mood: Mood): PxSprite {
+function normHex(h: string | undefined, fallback: string): string {
+  if (!h) return fallback
+  const s = h.trim()
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase()
+  if (/^#[0-9a-f]{3}$/i.test(s)) return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toLowerCase()
+  return fallback
+}
+
+function shade(hex: string, amt: number): string {
+  const [r, g, b] = hexRgb(normHex(hex, '#808080'))
+  if (amt >= 0) return rgbHex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt)
+  const f = 1 + amt
+  return rgbHex(r * f, g * f, b * f)
+}
+
+function buildSofa(palName: PaletteName, mood: Mood): PxSprite {
   const px = createPxCore(120, 96)
   const I = px.makeIso(62, 44)
-  const pal =
-    mood === 'night'
-      ? {
-          shadow: '#140e29',
-          woodL: ['#a86852', '#874d44'],
-          woodM: ['#7d4640', '#5a2f34'],
-          woodD: ['#522c33', '#361c28'],
-          grain: '#3f202a',
-          tealHi: '#7ee6eb',
-          tealT: ['#52bdd1', '#3196b0'],
-          tealM: ['#297d99', '#195575'],
-          tealD: ['#1b506e', '#10344d'],
-          seam: '#12334a',
-          musT: ['#ffe478', '#f0b83a'],
-          musM: ['#d9962b', '#a8671c'],
-          musD: ['#9c5e1c', '#733e18'],
-          corT: ['#ff9c96', '#e8686d'],
-          corM: ['#cc4e5b', '#9c3446'],
-          corD: ['#8f3042', '#662032'],
-          cream: '#f5e8f2',
-          creamD: '#bda8c9',
-          brass: '#ffd670',
-        }
-      : mood === 'golden'
-        ? {
-            shadow: '#271530',
-            woodL: ['#e8a468', '#c77c48'],
-            woodM: ['#ab5f3e', '#804132'],
-            woodD: ['#6e372e', '#4a2328'],
-            grain: '#572924',
-            tealHi: '#9ff7ee',
-            tealT: ['#62dce0', '#38b1bd'],
-            tealM: ['#2b91a6', '#1c6580'],
-            tealD: ['#1c5f78', '#124059'],
-            seam: '#134057',
-            musT: ['#ffea7d', '#f5b832'],
-            musM: ['#eb9e23', '#bd6d18'],
-            musD: ['#ab6016', '#7d4014'],
-            corT: ['#ffa894', '#f26a5e'],
-            corM: ['#de4f4e', '#ab323c'],
-            corD: ['#9c2f3c', '#70202e'],
-            cream: '#fff2dc',
-            creamD: '#d6b09a',
-            brass: '#ffe27a',
-          }
-        : {
-            shadow: '#9e847b',
-            woodL: ['#f5b473', '#d98f50'],
-            woodM: ['#bf7241', '#944f2c'],
-            woodD: ['#85452a', '#5e2e1e'],
-            grain: '#693420',
-            tealHi: '#aafff5',
-            tealT: ['#6ee8e6', '#3ac2c9'],
-            tealM: ['#299ead', '#1b768c'],
-            tealD: ['#1c6c82', '#124b61'],
-            seam: '#154e63',
-            musT: ['#ffef8a', '#ffca3d'],
-            musM: ['#f0a822', '#c77e14'],
-            musD: ['#bd7512', '#8f520d'],
-            corT: ['#ffb09e', '#ff7566'],
-            corM: ['#ed534c', '#bd353a'],
-            corD: ['#ad3237', '#7d2029'],
-            cream: '#fff8e8',
-            creamD: '#d9c0a0',
-            brass: '#ffe67a',
-          }
+  const gp = getPalette(palName, mood)
+  const moodDark = mood === 'night' ? -0.2 : mood === 'golden' ? -0.05 : 0
+  const pal = {
+    shadow: gp.shadow,
+    woodL: [shade(gp.woodL[0], moodDark), shade(gp.woodL[1], moodDark)] as [string, string],
+    woodM: [shade(gp.woodM[0], moodDark), shade(gp.woodM[1], moodDark)] as [string, string],
+    woodD: [shade(gp.woodD[0], moodDark), shade(gp.woodD[1], moodDark)] as [string, string],
+    grain: gp.grain,
+    tealHi: gp.priHi,
+    tealT: gp.priT,
+    tealM: gp.priM,
+    tealD: gp.priD,
+    seam: shade(gp.priD[1], -0.25),
+    musT: gp.accT,
+    musM: gp.accM,
+    musD: gp.accD,
+    corT: gp.secT,
+    corM: gp.secM,
+    corD: gp.secD,
+    cream: mood === 'night' ? '#f0e6f2' : '#fff8e8',
+    brass: mood === 'night' ? '#ffd670' : '#ffe67a',
+  }
 
   for (const [lu, lv] of [
     [1.6, 1.4],
@@ -126,51 +97,24 @@ function buildSofa(mood: Mood): PxSprite {
   return px.capture()
 }
 
-function buildShelf(mood: Mood): PxSprite {
+function buildShelf(palName: PaletteName, mood: Mood): PxSprite {
   const px = createPxCore(116, 128)
   const I = px.makeIso(52, 94)
-  const pal =
-    mood === 'night'
-      ? {
-          shadow: '#120c26',
-          woodL: ['#b06c54', '#8c4e43'],
-          woodM: ['#7d443d', '#592e33'],
-          woodD: ['#522a32', '#331a26'],
-          grain: '#3c1e28',
-          back: ['#1e1430', '#2c1d42'],
-          rim: '#d99878',
-          leaf: ['#82f2a0', '#3ab875', '#1d6952'],
-          pot: ['#ff9e82', '#d45d4a', '#8c3330'],
-          lamp: ['#fff3ad', '#ff9d42', '#cc5f2e'],
-          lampOn: true,
-        }
-      : mood === 'golden'
-        ? {
-            shadow: '#271530',
-            woodL: ['#e8a468', '#c47a46'],
-            woodM: ['#a65c3b', '#7a3d2f'],
-            woodD: ['#6b342b', '#472126'],
-            grain: '#522622',
-            back: ['#2b1a36', '#402642'],
-            rim: '#ffd99e',
-            leaf: ['#9ef794', '#40bd6c', '#1f7047'],
-            pot: ['#ffad8a', '#e6674a', '#99372e'],
-            lamp: ['#fff7b8', '#ffa440', '#d4662c'],
-            lampOn: true,
-          }
-        : {
-            shadow: '#9e847b',
-            woodL: ['#f5b473', '#db9151'],
-            woodM: ['#bd7140', '#914d2c'],
-            woodD: ['#824429', '#592c1d'],
-            grain: '#693420',
-            back: ['#382026', '#4f2f31'],
-            rim: '#ffe3b3',
-            leaf: ['#a6ff9e', '#3dc770', '#217849'],
-            pot: ['#ffb094', '#f26d4b', '#ab3d2c'],
-            lamp: ['#fff8bd', '#ffc233', '#d4821a'],
-            lampOn: false,
-          }
+  const gp = getPalette(palName, mood)
+  const moodDark = mood === 'night' ? -0.18 : mood === 'golden' ? -0.04 : 0
+  const pal = {
+    shadow: gp.shadow,
+    woodL: [shade(gp.woodL[0], moodDark), shade(gp.woodL[1], moodDark)] as [string, string],
+    woodM: [shade(gp.woodM[0], moodDark), shade(gp.woodM[1], moodDark)] as [string, string],
+    woodD: [shade(gp.woodD[0], moodDark), shade(gp.woodD[1], moodDark)] as [string, string],
+    grain: gp.grain,
+    back: (mood === 'night' ? ['#1e1430', '#2c1d42'] : mood === 'golden' ? ['#2b1a36', '#402642'] : ['#382026', '#4f2f31']) as [string, string],
+    rim: mood === 'night' ? '#d99878' : mood === 'golden' ? '#ffd99e' : '#ffe3b3',
+    leaf: (mood === 'night' ? ['#82f2a0', '#3ab875', '#1d6952'] : mood === 'golden' ? ['#9ef794', '#40bd6c', '#1f7047'] : ['#a6ff9e', '#3dc770', '#217849']) as [string, string, string],
+    pot: [gp.secT[0], gp.secM[0], gp.secD[1]] as [string, string, string],
+    lamp: gp.lamp,
+    lampOn: gp.lampOn,
+  }
 
   for (const [u, v] of [
     [0.8, 1.0],
@@ -342,9 +286,47 @@ function buildAvatar(palName: PaletteName, mood: Mood): PxSprite {
   return px.capture()
 }
 
+/** Compact 1:1 Style B pixel avatar matching the player's chosen shirt & hair colors. */
+export function buildPlayerSprite(shirtHex: string, hairHex: string, mood: Mood): PxSprite {
+  const px = createPxCore(40, 56)
+  const cx = 20
+  const fy = 49
+  const mDark = mood === 'night' ? -0.18 : mood === 'golden' ? -0.04 : 0
+  const shirt = normHex(shirtHex, '#ff6b4a')
+  const hair = normHex(hairHex, '#3d2224')
+  const skinHi = mood === 'night' ? '#f0cca8' : '#ffe6cc'
+  const skinMid = mood === 'night' ? '#d9ab84' : '#ffcaa3'
+  const skinLo = mood === 'night' ? '#b88363' : '#e09d79'
+  // Ground shadow
+  px.discD(cx, fy + 2, 9, 3.2, mood === 'night' ? '#120c26' : mood === 'golden' ? '#4a2a2e' : '#8c6d56')
+  // Shoes
+  px.rect(cx - 6, fy - 4, 5, 4, ['#fff8eb', '#d9c5b2'], INK_D)
+  px.rect(cx + 1, fy - 4, 5, 4, ['#fff8eb', '#d9c5b2'], INK_D)
+  // Jeans
+  px.rect(cx - 5, fy - 14, 4, 10, [shade('#4e6c99', mDark), shade('#31466e', mDark)], INK_D)
+  px.rect(cx + 1, fy - 14, 4, 10, [shade('#4e6c99', mDark), shade('#31466e', mDark)], INK_D)
+  // Shirt torso + sleeves
+  px.rect(cx - 7, fy - 27, 14, 13, [shade(shirt, mDark + 0.16), shade(shirt, mDark), shade(shirt, mDark - 0.18)], INK_D)
+  px.line(cx - 6, fy - 22, cx + 6, fy - 22, '#fff8eb')
+  px.rect(cx - 10, fy - 26, 3, 10, [shade(shirt, mDark + 0.08), shade(shirt, mDark - 0.14)], INK_D)
+  px.rect(cx + 7, fy - 26, 3, 10, [shade(shirt, mDark + 0.08), shade(shirt, mDark - 0.14)], INK_D)
+  // Head & hair cap
+  px.discD(cx, fy - 35, 8.2, 7.6, [skinHi, skinMid, skinLo], INK_D)
+  px.discD(cx, fy - 40, 8.8, 5.2, [shade(hair, mDark + 0.18), shade(hair, mDark), shade(hair, mDark - 0.22)], INK_D)
+  // Eyes w/ white sparkle, blush, smile
+  px.rect(cx - 4, fy - 36, 2, 3, INK_D)
+  px.rect(cx + 2, fy - 36, 2, 3, INK_D)
+  px.set(cx - 4, fy - 36, '#ffffff')
+  px.set(cx + 2, fy - 36, '#ffffff')
+  px.rect(cx - 6, fy - 32, 2, 1, '#ff948a')
+  px.rect(cx + 4, fy - 32, 2, 1, '#ff948a')
+  px.line(cx - 2, fy - 31, cx + 2, fy - 31, '#a84f4c')
+  return px.capture()
+}
+
 export function buildSprite(key: SpriteKey, palName: PaletteName, mood: Mood): PxSprite {
-  if (key === 'sofa') return buildSofa(mood)
-  if (key === 'shelf') return buildShelf(mood)
+  if (key === 'sofa') return buildSofa(palName, mood)
+  if (key === 'shelf') return buildShelf(palName, mood)
   if (key === 'tv') return buildTvSetup(palName, mood)
   if (key === 'speakers') return buildSpeakerTrio(palName, mood)
   return buildAvatar(palName, mood)

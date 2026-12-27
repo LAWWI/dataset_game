@@ -64,10 +64,11 @@ export function itemArchetype(p: Product): ItemArchetype {
   return 'chair'
 }
 
-/** Builds a compact, crisp 1:1 Style B pixel sprite tinted to the real product's color. */
-export function buildItemSprite(p: Product, mood: Mood): PxSprite {
+/** Builds a compact, crisp 1:1 Style B pixel sprite tinted to the product's color (or user colorOverride). */
+export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string): PxSprite {
   const kind = itemArchetype(p)
-  const r = makeRamp(normHex(p.tone), mood)
+  const baseHex = normHex(colorOverride || p.tone)
+  const r = makeRamp(baseHex, mood)
   const lampOn = mood !== 'day'
   const glowInner = '#fff3ad'
   const glowOuter = '#ff9d42'
@@ -75,7 +76,7 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
   if (kind === 'spk_portable') {
     const px = createPxCore(40, 36)
     const I = px.makeIso(20, 22)
-    px.isoBoxD(I, -3, -2, 6, 4, 11, r.dark, r.mid, r.top, INK_IN, shift(p.tone, 0.55))
+    px.isoBoxD(I, -3, -2, 6, 4, 11, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.55))
     // Woven front speaker grille & passive button accent
     const [cx, cy] = I(0, 2, 5.5)
     px.discD(cx, cy, 2.8, 2.8, ['#363b4d', '#1c202e'], INK_D)
@@ -90,7 +91,7 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
     const I = px.makeIso(26, 26)
     // Left & right bookshelf monitor pair
     for (const ox of [-5.8, 1.4]) {
-      px.isoBoxD(I, ox, -2.2, 4.4, 4.4, 16, r.dark, r.mid, r.top, INK_IN, shift(p.tone, 0.42))
+      px.isoBoxD(I, ox, -2.2, 4.4, 4.4, 16, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
       const [wx, wy] = I(ox + 2.2, 2.2, 6)
       px.discD(wx, wy, 2.6, 2.8, ['#ffe67a', '#d99e28', '#8f5d14'], INK_D)
       px.discD(wx, wy, 1.0, 1.0, '#1f121d')
@@ -105,9 +106,9 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
     const px = createPxCore(64, 44)
     const I = px.makeIso(30, 28)
     // Sleek soundbar + subwoofer box
-    px.isoBoxD(I, -8.5, -1.5, 11.5, 2.8, 5, r.dark, r.mid, r.top, INK_IN, shift(p.tone, 0.5))
+    px.isoBoxD(I, -8.5, -1.5, 11.5, 2.8, 5, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.5))
     px.line(...I(-7.5, 1.3, 2.5), ...I(2.0, 1.3, 2.5), lampOn ? '#5cf7ed' : '#748bb5')
-    px.isoBoxD(I, 4.2, -2.5, 5.2, 5.0, 14, r.dark, r.mid, r.top, INK_IN, shift(p.tone, 0.42))
+    px.isoBoxD(I, 4.2, -2.5, 5.2, 5.0, 14, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
     const [sx, sy] = I(6.8, 2.5, 6.5)
     px.discD(sx, sy, 3.1, 3.2, ['#3a4459', '#1c2233'], INK_D)
     px.set(sx - 1, sy - 1, '#9ab2d9')
@@ -121,7 +122,7 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
     // Tall ceramic/terracotta pot + lush monstera leaves
     const pot = makeRamp('#bf7241', mood)
     px.isoBoxD(I, -2.6, -2.6, 5.2, 5.2, 13, pot.dark, pot.mid, ['#6e4d3a', '#4a3026'], INK_IN)
-    const leafCol = makeRamp(normHex(p.tone, '#4e9e63'), mood)
+    const leafCol = makeRamp(normHex(colorOverride || p.tone, '#4e9e63'), mood)
     px.line(...I(0, 0, 13), ...I(0, 0, 27), '#2d6338')
     px.line(...I(0, 0, 18), ...I(-4, 0, 26), '#2d6338')
     px.line(...I(0, 0, 18), ...I(4, 0, 28), '#2d6338')
@@ -138,7 +139,7 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
     const I = px.makeIso(17, 24)
     const pot = makeRamp('#d48c6a', mood)
     px.isoBoxD(I, -2, -2, 4, 4, 7, pot.dark, pot.mid, ['#5e4235', '#3d2820'], INK_IN)
-    const leafCol = makeRamp(normHex(p.tone, '#58bd78'), mood)
+    const leafCol = makeRamp(normHex(colorOverride || p.tone, '#58bd78'), mood)
     px.discD(13, 14, 4, 3.2, leafCol.mid, INK_IN)
     px.discD(21, 14, 4, 3.2, leafCol.top, INK_IN)
     px.discD(17, 10, 4.2, 3.6, leafCol.top, INK_IN)
@@ -152,7 +153,7 @@ export function buildItemSprite(p: Product, mood: Mood): PxSprite {
     // Weighted base + brass pole + glowing shade
     px.discD(22, 50, 7, 3.5, ['#5c4c44', '#382c2a'], INK_D)
     px.rect(21, 20, 2, 29, ['#ffe67a', '#b88628'], INK_IN)
-    const shade = makeRamp(normHex(p.tone, '#f5d293'), mood)
+    const shade = makeRamp(normHex(colorOverride || p.tone, '#f5d293'), mood)
     px.polyRamp(
       [
         [14, 21],

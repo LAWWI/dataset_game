@@ -46,4 +46,12 @@ describe('itemSprites (Style B archetypes)', () => {
       }
     }
   })
+
+  it('recolors placed item sprites when colorOverride is supplied', () => {
+    const shops = buildShops()
+    const spk = shops.l_tv.speaker![0]
+    const pink = buildItemSprite(spk, 'day', '#f08aa8').buf.join(',')
+    const black = buildItemSprite(spk, 'day', '#2e2b36').buf.join(',')
+    expect(pink).not.toBe(black)
+  })
 })

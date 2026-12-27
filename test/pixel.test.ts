@@ -3,7 +3,7 @@ import { SPOTS } from '../src/game/catalog'
 import { createPxCore, topoSortBoxes, type Mood, type PaletteName, type SortBox } from '../src/game/pixel/core'
 import { getPalette, roomPal } from '../src/game/pixel/palettes'
 import { HOUSE_PLANS, SPOT_COORDS, canPlaceItem, defaultFixtures, tileToScreen } from '../src/game/pixel/plans'
-import { buildSprite, type SpriteKey } from '../src/game/pixel/sprites'
+import { buildPlayerSprite, buildSprite, type SpriteKey } from '../src/game/pixel/sprites'
 
 const HEX6 = /^#[0-9a-f]{6}$/i
 
@@ -19,15 +19,23 @@ function collectHexes(value: unknown, out: string[] = []): string[] {
 }
 
 describe('pixel core & palettes', () => {
-  it('uses only 6-digit hex colors across all 3 palettes and 3 moods', () => {
-    const palettes: PaletteName[] = ['teal', 'matcha', 'plum']
+  it('uses only 6-digit hex colors across all 5 palettes, 3 themes, and 3 moods', () => {
+    const palettes: PaletteName[] = ['teal', 'matcha', 'plum', 'pink', 'black']
     const moods: Mood[] = ['day', 'golden', 'night']
+    const themes = ['japandi', 'retro', 'lofi'] as const
     for (const p of palettes) {
       for (const m of moods) {
-        const hexes = [...collectHexes(getPalette(p, m)), ...collectHexes(roomPal(m))]
-        expect(hexes.length).toBeGreaterThan(20)
-        for (const h of hexes) {
+        for (const h of collectHexes(getPalette(p, m))) {
           expect(h, `${p}/${m} -> ${h}`).toMatch(HEX6)
+        }
+      }
+    }
+    for (const t of themes) {
+      for (const m of moods) {
+        const hexes = collectHexes(roomPal(m, t))
+        expect(hexes.length).toBeGreaterThan(15)
+        for (const h of hexes) {
+          expect(h, `${t}/${m} -> ${h}`).toMatch(HEX6)
         }
       }
     }
@@ -127,5 +135,20 @@ describe('floorplans & Style B sprites', () => {
   it('does not bake a static duplicate avatar into defaultFixtures', () => {
     expect(defaultFixtures('house').some(f => f.def === 'avatar')).toBe(false)
     expect(defaultFixtures('apartment').some(f => f.def === 'avatar')).toBe(false)
+  })
+
+  it('recolors Style B sofa & shelf sprites across color-base palettes and builds crisp pixel player avatar', () => {
+    const sofaPink = buildSprite('sofa', 'pink', 'day').buf.join(',')
+    const sofaBlack = buildSprite('sofa', 'black', 'day').buf.join(',')
+    expect(sofaPink).not.toBe(sofaBlack)
+
+    const shelfPink = buildSprite('shelf', 'pink', 'day').buf.join(',')
+    const shelfBlack = buildSprite('shelf', 'black', 'day').buf.join(',')
+    expect(shelfPink).not.toBe(shelfBlack)
+
+    const avatar = buildPlayerSprite('#ff6b4a', '#3d2224', 'day')
+    const painted = avatar.buf.filter((c): c is string => c !== null)
+    expect(painted.length).toBeGreaterThan(80)
+    for (const c of painted) expect(c).toMatch(HEX6)
   })
 })

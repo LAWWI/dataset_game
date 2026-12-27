@@ -3,7 +3,7 @@ import type { computeHomeMbti } from '../game/home-mbti'
 
 type HomeMbti = ReturnType<typeof computeHomeMbti>
 import type { Pole } from '../game/mbti'
-import type { Mood, PaletteName } from '../game/pixel/core'
+import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
 import { HOUSE_PLANS, WORLD_H, WORLD_W, tileToScreen, type HomeType } from '../game/pixel/plans'
 import { getPalette, roomPal } from '../game/pixel/palettes'
 
@@ -46,6 +46,7 @@ export async function renderShareCard(opts: {
   homeType: HomeType
   mood: Mood
   palette: PaletteName
+  theme?: ThemeStyle
   mbti: HomeMbti
   placed: Record<string, string>
   index: Record<string, Product>
@@ -60,7 +61,7 @@ export async function renderShareCard(opts: {
   const ctx = cv.getContext('2d')
   if (!ctx) throw new Error('Canvas 2D unavailable')
 
-  const rp = roomPal(opts.mood)
+  const rp = roomPal(opts.mood, opts.theme ?? 'japandi')
   const pal = getPalette(opts.palette, opts.mood)
   const isNight = opts.mood === 'night'
   const bg = isNight ? '#1e1629' : opts.mood === 'golden' ? '#f5dbc2' : '#fff5e6'

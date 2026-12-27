@@ -171,4 +171,27 @@ describe('Dollhouse', () => {
     fireEvent.click(rear!)
     expect(onFocusRoom).toHaveBeenCalledWith('patio')
   })
+
+  it('renders crisp 1:1 Style B pixel avatar and accepts theme + itemColors props', () => {
+    const shops = buildShops()
+    const index = productIndex(shops)
+    const speakerId = shops.l_tv.speaker![0].id
+    const { container } = render(
+      <Dollhouse
+        homeType="house"
+        mood="night"
+        palette="pink"
+        theme="lofi"
+        itemColors={{ l_tv: '#f08aa8' }}
+        focusedRoom={null}
+        onFocusRoom={() => {}}
+        placed={{ l_tv: speakerId }}
+        index={index}
+        playerPos={{ gx: 5, gy: 9, look: { shirt: '#ff6b4a', hair: '#3d2224' } }}
+      />,
+    )
+    const player = container.querySelector('[data-player]')!
+    expect(player.querySelector('canvas.px-canvas')).not.toBeNull()
+    expect(player.querySelector('svg')).toBeNull()
+  })
 })

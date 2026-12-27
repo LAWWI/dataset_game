@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
-import type { Mood, PaletteName } from '../game/pixel/core'
+import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
+import { ITEM_COLOR_SWATCHES } from '../game/pixel/palettes'
 import { SPOT_COORDS, HOUSE_PLANS, defaultFixtures, type GridItem, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
@@ -17,6 +18,8 @@ export interface HomePrefs {
   homeType: HomeType
   mood: Mood
   palette: PaletteName
+  theme: ThemeStyle
+  itemColors: Record<string, string>
 }
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
@@ -55,6 +58,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [homeType, setHomeType] = useState<HomeType>(homePrefs?.homeType ?? 'house')
   const [mood, setMood] = useState<Mood>(homePrefs?.mood ?? 'day')
   const [palette, setPalette] = useState<PaletteName>(homePrefs?.palette ?? 'teal')
+  const [theme, setTheme] = useState<ThemeStyle>(homePrefs?.theme ?? 'japandi')
+  const [itemColors, setItemColors] = useState<Record<string, string>>(homePrefs?.itemColors ?? {})
   const [room, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<string | null>(null)
   const [showRoomTray, setShowRoomTray] = useState(false)
@@ -83,7 +88,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   useEffect(() => { window.scrollTo(0, 0) }, [phase])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (!walking) return; const t = setTimeout(() => setWalking(false), 600); return () => clearTimeout(t) }, [walking, me])
-  useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette }) }, [homeType, mood, palette, onHomePrefsChange])
+  useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette, theme, itemColors }) }, [homeType, mood, palette, theme, itemColors, onHomePrefsChange])
 
   const total = spent(placed, index)
   const score = homeScore(placed, index)
@@ -163,6 +168,12 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
       const next = { ...placed }
       delete next[visit.spot]
       setPlaced(next)
+      setItemColors(prev => {
+        if (!(visit.spot in prev)) return prev
+        const copy = { ...prev }
+        delete copy[visit.spot]
+        return copy
+      })
       sfx.remove()
       setToast('เอาออกแล้ว')
     }
@@ -315,16 +326,37 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 </button>
               ))}
             </div>
+            <div className="px-group" role="group" aria-label="สไตล์ห้อง">
+              {([['japandi', 'Japandi'], ['retro', 'Retro'], ['lofi', 'Lo-Fi']] as const).map(([th, label]) => (
+                <button
+                  key={th}
+                  type="button"
+                  data-active={theme === th ? 'true' : 'false'}
+                  onClick={() => { sfx.tap(); setTheme(th) }}
+                  className="min-h-11 px-2 text-xs font-semibold"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="px-group" role="group" aria-label="โทนสี">
-              {([['teal', 'Teal'], ['matcha', 'Matcha'], ['plum', 'Plum']] as const).map(([p, label]) => (
+              {([
+                ['teal', 'Teal', '#299ead'],
+                ['matcha', 'Matcha', '#58bd78'],
+                ['plum', 'Plum', '#cf6496'],
+                ['pink', 'Pink', '#f28cab'],
+                ['black', 'Black', '#3a3642'],
+              ] as const).map(([p, label, dot]) => (
                 <button
                   key={p}
                   type="button"
                   data-active={palette === p ? 'true' : 'false'}
+                  aria-label={`โทนสี ${label}`}
                   onClick={() => { sfx.tap(); setPalette(p) }}
-                  className="min-h-11 px-2 text-xs font-semibold"
+                  className="flex min-h-11 items-center gap-1 px-2 text-xs font-semibold"
                 >
-                  {label}
+                  <span className="size-2.5 shrink-0 border border-[var(--px-ink)]" style={{ background: dot }} aria-hidden="true" />
+                  <span className="hidden sm:inline">{label}</span>
                 </button>
               ))}
             </div>
@@ -351,6 +383,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             homeType={homeType}
             mood={mood}
             palette={palette}
+            theme={theme}
+            itemColors={itemColors}
             focusedRoom={focusedRoom}
             onFocusRoom={handleFocusRoom}
             placed={placed}
@@ -409,31 +443,71 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 {roomSpots.map(s => {
                   const item = placed[s.id] ? index[placed[s.id]] : undefined
                   const icon = catEmoji[s.cats[0]] ?? '✨'
+                  const activeHex = itemColors[s.id] ?? ''
+                  if (!item) {
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => goSpot(s.id)}
+                        className="flex min-h-11 w-28 shrink-0 flex-col items-center gap-1 border-2 border-[var(--px-ink)] bg-white p-2 text-center text-ink shadow-[2px_2px_0_var(--px-ink)] transition hover:-translate-y-0.5 hover:bg-sun/20"
+                      >
+                        <span className="flex size-12 items-center justify-center border border-dashed border-[var(--px-ink)]/40 bg-[#f6f3ee] text-xl" aria-hidden="true">
+                          {icon}
+                        </span>
+                        <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{s.name}</span>
+                        <span className="text-[10px] font-medium text-[#5e4453]">แตะเลือกของ</span>
+                      </button>
+                    )
+                  }
                   return (
-                    <button
+                    <div
                       key={s.id}
-                      type="button"
-                      onClick={() => goSpot(s.id)}
-                      className="flex min-h-11 w-28 shrink-0 flex-col items-center gap-1 border-2 border-[var(--px-ink)] bg-white p-2 text-center text-ink shadow-[2px_2px_0_var(--px-ink)] transition hover:-translate-y-0.5 hover:bg-sun/20"
+                      className="flex w-32 shrink-0 flex-col items-center gap-1.5 border-2 border-[var(--px-ink)] bg-white p-2 text-center text-ink shadow-[2px_2px_0_var(--px-ink)]"
                     >
-                      {item ? (
-                        <>
-                          <div className="size-12 shrink-0 p-0.5">
-                            <ProductArt p={item} />
-                          </div>
-                          <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{item.name}</span>
-                          <span className="text-[10px] font-bold text-coral">{baht(item.thb)}</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="flex size-12 items-center justify-center border border-dashed border-[var(--px-ink)]/40 bg-[#f6f3ee] text-xl" aria-hidden="true">
-                            {icon}
-                          </span>
-                          <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{s.name}</span>
-                          <span className="text-[10px] font-medium text-[#5e4453]">แตะเลือกของ</span>
-                        </>
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => goSpot(s.id)}
+                        className="flex w-full flex-col items-center gap-1 transition hover:opacity-85"
+                      >
+                        <div className="size-12 shrink-0 p-0.5">
+                          <ProductArt p={item} />
+                        </div>
+                        <span className="line-clamp-1 w-full text-[11px] font-semibold leading-tight">{item.name}</span>
+                        <span className="text-[10px] font-bold text-coral">{baht(item.thb)}</span>
+                      </button>
+                      <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={`เปลี่ยนสี${item.name}`}>
+                        {ITEM_COLOR_SWATCHES.map(sw => {
+                          const selected = activeHex === sw.hex
+                          return (
+                            <button
+                              key={sw.id}
+                              type="button"
+                              title={sw.label}
+                              aria-label={`สี${sw.label}`}
+                              aria-pressed={selected}
+                              onClick={e => {
+                                e.stopPropagation()
+                                sfx.tap()
+                                setItemColors(prev => {
+                                  if (!sw.hex) {
+                                    if (!(s.id in prev)) return prev
+                                    const copy = { ...prev }
+                                    delete copy[s.id]
+                                    return copy
+                                  }
+                                  return { ...prev, [s.id]: sw.hex }
+                                })
+                              }}
+                              className={`size-5 border border-[var(--px-ink)] transition-transform ${
+                                selected ? 'scale-110 ring-2 ring-[#ffc845]' : 'hover:scale-110'
+                              }`}
+                              style={{ background: sw.hex || item.tone || '#299ead' }}
+                            />
+                          )
+                        })}
+                      </div>
+                    </div>
                   )
                 })}
               </div>

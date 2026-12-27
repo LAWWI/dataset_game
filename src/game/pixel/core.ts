@@ -1,5 +1,6 @@
 export type Mood = 'day' | 'golden' | 'night'
-export type PaletteName = 'teal' | 'matcha' | 'plum'
+export type ThemeStyle = 'japandi' | 'retro' | 'lofi'
+export type PaletteName = 'teal' | 'matcha' | 'plum' | 'pink' | 'black'
 export type Pt = [number, number]
 export type ColorRamp = string | readonly string[]
 export type IsoProjector = (u: number, v: number, z?: number) => Pt
@@ -74,6 +75,7 @@ export interface PxCore {
   rect: (x: number, y: number, rw: number, rh: number, ramp: ColorRamp, outline?: string | null) => void
   autoOutline: (c?: string) => void
   shadowUnderlay: (pts: Pt[], color: string, density?: number) => void
+  shadowBand: (pts: Pt[], color: string, amt?: number) => void
   ditherGlow: (cx: number, cy: number, radius: number, inner: string, outer: string, airDensity?: number) => void
   ditherBeam: (topL: number, topR: number, botL: number, botR: number, colorHex: string, airHex?: string | null) => void
   stamp1to1: (spr: PxSprite, dx: number, dy: number) => void
@@ -302,6 +304,38 @@ export function createPxCore(w: number, h: number): PxCore {
     }
   }
 
+  const shadowBand = (pts: Pt[], color: string, amt = 0.24) => {
+    const [r2, g2, b2] = hexRgb(color)
+    let minX = w
+    let maxX = 0
+    let minY = h
+    let maxY = 0
+    for (const [x, y] of pts) {
+      minX = Math.min(minX, Math.floor(x))
+      maxX = Math.max(maxX, Math.ceil(x))
+      minY = Math.min(minY, Math.floor(y))
+      maxY = Math.max(maxY, Math.ceil(y))
+    }
+    for (let y = Math.max(0, minY); y <= Math.min(h - 1, maxY); y++) {
+      for (let x = Math.max(0, minX); x <= Math.min(w - 1, maxX); x++) {
+        const b = get(x, y)
+        if (!b) continue
+        let inside = false
+        const px = x + 0.5
+        const py = y + 0.5
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i]
+          const [xj, yj] = pts[j]
+          if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside
+        }
+        if (inside && amt > bayer(x, y) * 0.75) {
+          const [r1, g1, b1] = hexRgb(b)
+          set(x, y, rgbHex(r1 + (r2 - r1) * amt, g1 + (g2 - g1) * amt, b1 + (b2 - b1) * amt))
+        }
+      }
+    }
+  }
+
   const blendOver = (x: number, y: number, hex: string, amt: number) => {
     const b = get(x, y)
     if (!b) return
@@ -395,6 +429,7 @@ export function createPxCore(w: number, h: number): PxCore {
     rect,
     autoOutline,
     shadowUnderlay,
+    shadowBand,
     ditherGlow,
     ditherBeam,
     stamp1to1,
