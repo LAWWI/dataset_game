@@ -169,4 +169,9 @@ describe('floorplans & Style B sprites', () => {
     }
     expect(pink.wallL[0]).not.toBe(black.wallL[0])
   })
+
+  it('includes balcony railing on apartment ระเบียงห้อง and renames house patio to สนามหลังบ้าน', () => {
+    expect(HOUSE_PLANS.apartment.rail).toEqual({ y: 0, x0: 5, x1: 8, x: 8, y0: 0, y1: 4 })
+    expect(HOUSE_PLANS.house.rooms.patio.label).toContain('สนามหลังบ้าน')
+  })
 })

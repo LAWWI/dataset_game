@@ -225,4 +225,24 @@ describe('Dollhouse', () => {
     expect(container.textContent).toContain('ระเบียงห้อง')
     expect(container.textContent).not.toContain('หน้าบ้าน')
   })
+
+  it('labels house rear zone as "สนามหลังบ้าน" and renders a separate blurred bg canvas', () => {
+    const { container } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom={null}
+        onFocusRoom={() => {}}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    expect(container.querySelector('[data-zone="patio"]')?.getAttribute('aria-label')).toContain('สนามหลังบ้าน')
+    expect(container.textContent).toContain('สนามหลังบ้าน')
+    expect(container.textContent).not.toContain('ระเบียงหลังบ้าน')
+    const bgCanvas = container.querySelector('canvas[data-bg-canvas]')
+    expect(bgCanvas).not.toBeNull()
+    expect(bgCanvas?.className).toContain('blur-[2px]')
+  })
 })

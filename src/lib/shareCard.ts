@@ -140,14 +140,17 @@ export async function renderShareCard(opts: {
   ctx.fillRect(hx, hy, hw, hh)
 
   if (opts.sourceCanvases?.length) {
-    ctx.imageSmoothingEnabled = false
     for (const src of opts.sourceCanvases) {
       try {
+        const isBg = src.dataset?.bgCanvas !== undefined
+        ctx.imageSmoothingEnabled = isBg
+        if ('filter' in ctx) ctx.filter = isBg ? 'blur(2.5px)' : 'none'
         ctx.drawImage(src, hx, hy, hw, hh)
       } catch {
         // ignore tainted/unavailable source canvas
       }
     }
+    if ('filter' in ctx) ctx.filter = 'none'
   } else {
     // Crisp fallback isometric floor silhouette
     const plan = HOUSE_PLANS[opts.homeType]

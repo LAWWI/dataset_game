@@ -235,7 +235,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
         focus: [3, 12],
       },
       patio: {
-        label: '🌿 ระเบียงหลังบ้าน',
+        label: '🌿 สนามหลังบ้าน',
         playable: true,
         poly: [
           [11, 0],
@@ -393,7 +393,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
     windows: [{ wall: 'back', gx0: 3, gx1: 5, z0: 24, z1: 50 }],
     rugRect: [2.4, 4.6, 6.2, 8.4],
     deckRect: null,
-    rail: null,
+    rail: { y: 0, x0: 5, x1: 8, x: 8, y0: 0, y1: 4 },
   },
 }
 

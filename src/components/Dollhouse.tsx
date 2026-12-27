@@ -5,6 +5,7 @@ import {
   INK_IN,
   createPxCore,
   hexRgb,
+  rgbHex,
   topoSortBoxes,
   type Mood,
   type PaletteName,
@@ -52,7 +53,7 @@ export interface DollhouseProps {
 
 type WallNode = SortBox & {
   kind: 'wall'
-  style: WallStyle | 'railWood'
+  style: WallStyle | 'railWood' | 'railGlass'
   h: number
   hasPrev: boolean
   hasNext: boolean
@@ -194,60 +195,186 @@ function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: numb
   ctx.drawImage(tmp, 0, 0)
 }
 
+function mix6(a: string, b: string, t: number): string {
+  const [r1, g1, b1] = hexRgb(a)
+  const [r2, g2, b2] = hexRgb(b)
+  return rgbHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
+}
+
+function drawCloud(bg: PxCore, cx: number, cy: number, r: number, hi: string, mid: string, shade: string) {
+  bg.discD(cx, cy + 4, r * 1.05, r * 0.32, shade)
+  bg.discD(cx - r * 0.56, cy + 2, r * 0.52, r * 0.3, [mid, shade])
+  bg.discD(cx + r * 0.54, cy + 3, r * 0.48, r * 0.28, [mid, shade])
+  bg.discD(cx, cy - 2, r * 0.86, r * 0.34, [hi, mid])
+  bg.discD(cx - r * 0.36, cy - 6, r * 0.42, r * 0.24, hi)
+  bg.discD(cx + r * 0.28, cy - 5, r * 0.38, r * 0.22, hi)
+}
+
 function drawHouseYardBg(
   bg: PxCore,
   mood: Mood,
   rp: ReturnType<typeof roomPal>,
 ) {
-  // Subtle horizon bands + sky glow
-  const skyTop = mood === 'night' ? '#14122e' : mood === 'golden' ? '#e68c7a' : '#bfe3f7'
-  const skyBot = mood === 'night' ? '#2c224a' : mood === 'golden' ? '#ffd09e' : '#f7f1e1'
-  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 315], [0, 315]], [skyTop, skyBot], 'y')
+  // Multi-stop atmospheric sky harmonized subtly with the chosen color-base theme
+  const skyTop = mix6(mood === 'night' ? '#10102a' : mood === 'golden' ? '#b85f74' : '#7ec2eb', rp.bg, mood === 'night' ? 0.22 : 0.16)
+  const skyMid = mix6(mood === 'night' ? '#201c45' : mood === 'golden' ? '#eb946e' : '#c6e8fa', rp.bg, mood === 'night' ? 0.24 : 0.2)
+  const skyBot = mix6(mood === 'night' ? '#362957' : mood === 'golden' ? '#ffd9a3' : '#f7f2e4', rp.bg, 0.26)
+  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 310], [0, 310]], [skyTop, skyMid, skyBot], 'y')
 
-  // Night stars & crescent moon OR soft pixel clouds
   if (mood === 'night') {
-    const stars: [number, number][] = [
-      [54, 42], [118, 86], [192, 34], [268, 72], [352, 28], [442, 66],
-      [548, 32], [634, 78], [712, 38], [798, 62], [866, 30], [912, 92],
-      [84, 152], [218, 134], [748, 128], [886, 158], [148, 206], [836, 198],
-    ]
-    for (const [sx, sy] of stars) bg.rect(sx, sy, 2, 2, '#fff5cc')
-    bg.discD(848, 82, 24, 24, ['#fff7cf', '#ffe28a'])
-    bg.discD(838, 76, 20, 20, skyTop)
+    // Twinkling multi-size starfield + glowing crescent moon + soft nebula haze
+    bg.ditherGlow(822, 82, 86, '#5c528c', skyTop, 0.24)
+    const bigStars: [number, number][] = [[88, 52], [238, 42], [652, 48], [768, 128], [162, 134], [912, 152]]
+    for (const [sx, sy] of bigStars) {
+      bg.rect(sx - 1, sy - 1, 3, 3, '#fff7cc')
+      bg.line(sx - 3, sy, sx + 3, sy, '#d9d0ff')
+      bg.line(sx, sy - 3, sx, sy + 3, '#d9d0ff')
+    }
+    for (let i = 0; i < 42; i++) {
+      const sx = (i * 197 + 31) % (WORLD_W - 20) + 10
+      const sy = (i * 89 + 17) % 210 + 12
+      bg.set(sx, sy, i % 3 === 0 ? '#fff5cc' : '#cfd6ff')
+    }
+    bg.discD(822, 82, 26, 26, ['#fffbe0', '#ffe38c'])
+    bg.discD(810, 75, 22, 22, skyTop)
   } else {
-    const cl = mood === 'golden' ? ['#ffe8c4', '#ffd1ad'] : ['#ffffff', '#eaf5fc']
-    const clouds: [number, number, number][] = [[120, 74, 34], [240, 118, 24], [740, 68, 38], [858, 122, 26]]
-    for (const [cx, cy, r] of clouds) {
-      bg.discD(cx, cy, r, r * 0.42, cl)
-      bg.discD(cx - r * 0.55, cy + 5, r * 0.55, r * 0.34, cl)
-      bg.discD(cx + r * 0.52, cy + 6, r * 0.5, r * 0.32, cl)
+    // Warm sunlit halo + disc
+    const sunX = mood === 'golden' ? 792 : 178
+    const sunY = mood === 'golden' ? 178 : 74
+    const halo = mood === 'golden' ? '#ffbc7a' : '#fff7cf'
+    bg.ditherGlow(sunX, sunY, mood === 'golden' ? 128 : 88, '#fff7cc', halo, 0.36)
+    bg.discD(sunX, sunY, mood === 'golden' ? 32 : 24, mood === 'golden' ? 32 : 24, ['#fffef0', mood === 'golden' ? '#ffc46b' : '#ffe88f'])
+    // Detailed multi-lobe pixel clouds
+    const hi = mood === 'golden' ? '#fff0cf' : '#ffffff'
+    const mid = mood === 'golden' ? '#ffd0a6' : '#edf6fc'
+    const sh = mood === 'golden' ? '#e69f8c' : '#c5def0'
+    drawCloud(bg, 118, 86, 42, hi, mid, sh)
+    drawCloud(bg, 274, 128, 30, hi, mid, sh)
+    drawCloud(bg, 688, 72, 46, hi, mid, sh)
+    drawCloud(bg, 858, 124, 34, hi, mid, sh)
+    drawCloud(bg, 492, 62, 26, hi, mid, sh)
+  }
+
+  // Far misty mountain / hill ridge
+  const hillFar = mix6(mood === 'night' ? '#243045' : mood === 'golden' ? '#b07b7a' : '#9ed4b8', rp.bg, 0.22)
+  const hillMid = mix6(mood === 'night' ? '#1f363c' : mood === 'golden' ? '#8c665f' : '#80c482', rp.bg, 0.14)
+  const hillNear = mix6(mood === 'night' ? '#192e30' : mood === 'golden' ? '#6c584d' : '#63ad64', rp.bg, 0.1)
+  bg.discD(120, 318, 250, 96, hillFar)
+  bg.discD(455, 332, 280, 74, hillFar)
+  bg.discD(840, 316, 270, 108, hillFar)
+  bg.discD(210, 348, 290, 92, hillMid)
+  bg.discD(775, 358, 315, 98, hillMid)
+
+  // Distant neighbor cottage silhouettes perched on the hillside!
+  const drawCottage = (cx: number, cy: number, flip = 1) => {
+    const body = mood === 'night' ? '#2c2538' : mood === 'golden' ? '#a67668' : '#efe3d2'
+    const roof = mood === 'night' ? '#402636' : mood === 'golden' ? '#7a3f42' : '#c96f5b'
+    const win = mood === 'night' ? '#ffe082' : mood === 'golden' ? '#ffd88a' : '#94d6f0'
+    bg.rect(cx, cy - 18, 34, 18, body)
+    bg.polyRamp([[cx - 4, cy - 18], [cx + 38, cy - 18], [cx + 17, cy - 32]], [roof, mix6(roof, INK_D, 0.3)], 'y')
+    bg.rect(cx + (flip > 0 ? 24 : 6), cy - 34, 5, 10, mix6(roof, INK_D, 0.25))
+    bg.rect(cx + 8, cy - 13, 6, 6, win)
+    bg.rect(cx + 20, cy - 13, 6, 6, win)
+    // Chimney smoke puff
+    bg.discD(cx + (flip > 0 ? 27 : 9), cy - 41, 4, 3, mood === 'night' ? '#4d4666' : '#f2ede6')
+    bg.discD(cx + (flip > 0 ? 32 : 4), cy - 48, 5, 3.5, mood === 'night' ? '#3d3754' : '#e8e2db')
+  }
+  drawCottage(136, 268, 1)
+  drawCottage(794, 272, -1)
+
+  // Closer meadow ridge & garden lawn plane with subtle mowed stripes
+  bg.discD(480, 390, 460, 86, hillNear)
+  const lawnA = mix6(mood === 'night' ? '#1c3632' : mood === 'golden' ? '#6c8a52' : '#80c973', rp.bg, 0.08)
+  const lawnB = mix6(mood === 'night' ? '#172e2c' : mood === 'golden' ? '#5c7848' : '#71bd66', rp.bg, 0.08)
+  const lawnBot = mix6(mood === 'night' ? '#112121' : mood === 'golden' ? '#44593c' : '#4e914d', rp.bg, 0.12)
+  bg.polyRamp([[0, 310], [WORLD_W, 310], [WORLD_W, WORLD_H], [0, WORLD_H]], [lawnA, lawnBot], 'y')
+  for (let sy = 326; sy < WORLD_H; sy += 26) {
+    bg.polyRamp([[0, sy], [WORLD_W, sy], [WORLD_W, sy + 12], [0, sy + 12]], [lawnB, mix6(lawnB, lawnBot, 0.35)], 'y')
+  }
+
+  // Cozy wooden picket fence along left & right garden perimeter
+  const fence = mood === 'night' ? '#54465e' : mood === 'golden' ? '#c99c80' : '#f5ece0'
+  const fenceD = mood === 'night' ? '#362a3d' : mood === 'golden' ? '#8f644d' : '#cbb49c'
+  for (const [fx0, fx1] of [[0, 210], [750, WORLD_W]] as const) {
+    bg.rect(fx0, 294, fx1 - fx0, 4, fenceD)
+    bg.rect(fx0, 306, fx1 - fx0, 4, fenceD)
+    for (let x = fx0 + 4; x < fx1; x += 14) {
+      bg.rect(x, 286, 7, 30, [fence, fenceD], INK_IN)
+      bg.polyRamp([[x, 286], [x + 7, 286], [x + 3.5, 280]], fence)
     }
   }
 
-  // Rolling distant hills
-  const hillBack = mood === 'night' ? '#24363e' : mood === 'golden' ? '#9c786e' : '#9ad19c'
-  const hillFront = mood === 'night' ? '#1c2b33' : mood === 'golden' ? '#7a5c57' : '#73b87a'
-  bg.discD(170, 355, 290, 96, hillBack)
-  bg.discD(790, 365, 310, 108, hillBack)
-  bg.discD(470, 395, 380, 92, hillFront)
-
-  // Cozy garden lawn ground plane framing the detached house
-  const lawnTop = mood === 'night' ? '#1d3633' : mood === 'golden' ? '#6d8c5a' : '#85cc78'
-  const lawnBot = mood === 'night' ? '#142626' : mood === 'golden' ? '#4d6644' : '#5ea65b'
-  bg.polyRamp([[0, 315], [WORLD_W, 315], [WORLD_W, WORLD_H], [0, WORLD_H]], [lawnTop, lawnBot], 'y')
-
-  // Stylized pixel trees framing left & right edges (clear of center house)
-  const trunk = mood === 'night' ? '#24171f' : '#5c3c2e'
-  const leafA = mood === 'night' ? ['#295449', '#193632'] : mood === 'golden' ? ['#9cb36b', '#587049'] : ['#7bd984', '#409457']
-  const leafB = mood === 'night' ? ['#346958', '#1f423a'] : mood === 'golden' ? ['#c99e63', '#826142'] : ['#a2eb98', '#52ad67']
-  const trees: [number, number, number][] = [[48, 304, 1], [108, 326, 0.8], [866, 324, 0.85], [916, 298, 1.05]]
-  for (const [tx, ty, sc] of trees) {
-    bg.rect(tx - 5 * sc, ty - 28 * sc, 10 * sc, 34 * sc, trunk, INK_D)
-    bg.discD(tx, ty - 42 * sc, 26 * sc, 22 * sc, leafA, INK_D)
-    bg.discD(tx - 10 * sc, ty - 52 * sc, 16 * sc, 14 * sc, leafB)
+  // Stepping stone path peek at lower-left leading toward yard
+  const stone = mood === 'night' ? '#45485c' : mood === 'golden' ? '#bf9a86' : '#dfd7cc'
+  for (const [sx, sy, rx, ry] of [[86, 478, 22, 8], [134, 496, 20, 7], [176, 514, 18, 6], [62, 462, 16, 6]]) {
+    bg.discD(sx, sy, rx, ry, [stone, mix6(stone, INK_D, 0.25)])
   }
 
-  // Soft garden shadow vignette beneath house so the diorama pops
+  // Multi-cluster stylized pine & oak trees framing left & right edges
+  const trunk = mood === 'night' ? '#24171f' : '#5e3c2c'
+  const oakA = mood === 'night' ? ['#295449', '#193632'] : mood === 'golden' ? ['#9cb36b', '#526b42'] : ['#7bd984', '#3d8f52']
+  const oakB = mood === 'night' ? ['#3a6e5c', '#20453c'] : mood === 'golden' ? ['#d49c5d', '#875c3d'] : ['#a8f09c', '#52ad67']
+  const pine = mood === 'night' ? ['#1d423b', '#122929'] : mood === 'golden' ? ['#58754e', '#364d36'] : ['#52ad67', '#2b6b45']
+
+  const drawOak = (tx: number, ty: number, sc: number) => {
+    bg.discD(tx, ty + 6 * sc, 30 * sc, 9 * sc, mix6(lawnBot, INK_D, 0.35))
+    bg.rect(tx - 6 * sc, ty - 34 * sc, 12 * sc, 40 * sc, [mix6(trunk, '#8c624a', 0.25), trunk], INK_D)
+    bg.line(tx - 2 * sc, ty - 30 * sc, tx - 2 * sc, ty + 2 * sc, mix6(trunk, '#000000', 0.2))
+    bg.discD(tx + 8 * sc, ty - 44 * sc, 28 * sc, 23 * sc, oakA, INK_D)
+    bg.discD(tx - 16 * sc, ty - 48 * sc, 21 * sc, 17 * sc, oakA, INK_D)
+    bg.discD(tx - 2 * sc, ty - 62 * sc, 24 * sc, 20 * sc, oakB, INK_D)
+    bg.discD(tx - 10 * sc, ty - 68 * sc, 12 * sc, 10 * sc, oakB[0])
+  }
+  const drawPine = (tx: number, ty: number, sc: number) => {
+    bg.discD(tx, ty + 4 * sc, 18 * sc, 6 * sc, mix6(lawnBot, INK_D, 0.3))
+    bg.rect(tx - 3 * sc, ty - 14 * sc, 6 * sc, 18 * sc, trunk)
+    for (let t = 0; t < 3; t++) {
+      const yB = ty - (12 + t * 18) * sc
+      const half = (24 - t * 5) * sc
+      const tri: [number, number][] = [[tx - half, yB], [tx + half, yB], [tx, yB - 28 * sc]]
+      bg.polyRamp(tri, pine, 'y')
+      bg.strokePoly(tri, INK_IN)
+    }
+  }
+  drawPine(196, 326, 0.85)
+  drawPine(768, 328, 0.9)
+  drawOak(42, 336, 1.15)
+  drawOak(124, 388, 0.82)
+  drawOak(918, 338, 1.15)
+  drawOak(842, 412, 0.86)
+  drawPine(58, 470, 0.95)
+  drawPine(904, 468, 1.0)
+
+  // Flowering bushes & scattered garden wildflowers + grass tufts
+  const blossomCols = ['#ff9ec4', '#ffe67a', '#fff8f0', '#ffb085']
+  const bushes: [number, number, number][] = [[76, 362, 18], [166, 356, 14], [794, 364, 17], [876, 360, 15], [38, 520, 22], [918, 522, 24]]
+  for (const [bx, by, r] of bushes) {
+    bg.discD(bx, by, r, r * 0.62, oakA, INK_IN)
+    bg.discD(bx - r * 0.35, by - r * 0.25, r * 0.55, r * 0.38, oakB)
+    for (let f = 0; f < 4; f++) {
+      const fx = bx + ((f * 13 + bx) % Math.max(8, r)) - r * 0.5
+      const fy = by + ((f * 7 + by) % 10) - 6
+      bg.rect(fx, fy, 2, 2, blossomCols[(bx + f) % blossomCols.length])
+    }
+  }
+  for (let i = 0; i < 46; i++) {
+    const gx = (i * 173 + 23) % WORLD_W
+    const gy = 332 + ((i * 61) % 214)
+    if (gx > 235 && gx < 735 && gy < 465) continue
+    bg.line(gx, gy, gx - 2, gy - 4, mix6(lawnA, '#fff8eb', 0.22))
+    bg.line(gx, gy, gx + 2, gy - 3, mix6(lawnBot, INK_D, 0.2))
+    if (i % 3 === 0) bg.rect(gx + 3, gy - 2, 2, 2, blossomCols[i % blossomCols.length])
+  }
+
+  // Night fireflies OR golden pollen motes
+  if (mood === 'night' || mood === 'golden') {
+    const mote = mood === 'night' ? '#ffe885' : '#fff6c2'
+    for (const [fx, fy] of [[92, 342], [186, 408], [64, 442], [818, 358], [892, 422], [752, 474], [244, 502], [682, 514]]) {
+      bg.ditherGlow(fx, fy, 11, mote, '#ffbe55', 0.28)
+      bg.rect(fx, fy, 2, 2, '#fffef0')
+    }
+  }
+
   bg.shadowBand([[0, 0], [WORLD_W, 0], [WORLD_W, WORLD_H], [0, WORLD_H]], rp.ao, 0.14)
 }
 
@@ -256,60 +383,129 @@ function drawApartmentSkylineBg(
   mood: Mood,
   rp: ReturnType<typeof roomPal>,
 ) {
-  const skyTop = mood === 'night' ? '#0f1029' : mood === 'golden' ? '#b8687a' : '#8ec6eb'
-  const skyMid = mood === 'night' ? '#222147' : mood === 'golden' ? '#f29e74' : '#d6ecf7'
-  const skyBot = mood === 'night' ? '#362c5e' : mood === 'golden' ? '#ffd9a8' : '#f7f2eb'
-  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 330], [0, 330]], [skyTop, skyMid, skyBot], 'y')
-  bg.polyRamp([[0, 330], [WORLD_W, 330], [WORLD_W, WORLD_H], [0, WORLD_H]], [skyBot, rp.slab], 'y')
+  // Multi-stop high-rise sky gradient gently tinted to harmonize with chosen palette
+  const skyTop = mix6(mood === 'night' ? '#0b0c24' : mood === 'golden' ? '#7a4970' : '#5aa6e0', rp.bg, mood === 'night' ? 0.25 : 0.18)
+  const skyMid = mix6(mood === 'night' ? '#1c1a45' : mood === 'golden' ? '#d97a6c' : '#a8d6f5', rp.bg, 0.22)
+  const skyBot = mix6(mood === 'night' ? '#3d2c63' : mood === 'golden' ? '#ffd494' : '#f7f1e8', rp.bg, 0.26)
+  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 345], [0, 345]], [skyTop, skyMid, skyBot], 'y')
+  bg.polyRamp([[0, 345], [WORLD_W, 345], [WORLD_W, WORLD_H], [0, WORLD_H]], [skyBot, rp.slab], 'y')
 
   if (mood === 'night') {
-    const stars: [number, number][] = [
-      [42, 34], [104, 72], [186, 26], [262, 64], [338, 30], [428, 52],
-      [536, 28], [622, 68], [708, 34], [794, 58], [872, 26], [924, 76],
-      [96, 128], [234, 118], [744, 112], [892, 134],
-    ]
-    for (const [sx, sy] of stars) bg.rect(sx, sy, 2, 2, '#fff5cc')
-    bg.discD(132, 82, 24, 24, ['#fff7cf', '#ffe28a'])
-    bg.discD(142, 76, 20, 20, skyTop)
+    bg.ditherGlow(138, 78, 84, '#4c4680', skyTop, 0.25)
+    for (let i = 0; i < 48; i++) {
+      const sx = (i * 193 + 29) % (WORLD_W - 20) + 10
+      const sy = (i * 71 + 19) % 195 + 10
+      bg.set(sx, sy, i % 4 === 0 ? '#fff6cf' : '#c9d4ff')
+    }
+    const bigStars: [number, number][] = [[64, 48], [284, 34], [612, 42], [798, 56], [902, 114]]
+    for (const [sx, sy] of bigStars) {
+      bg.rect(sx - 1, sy - 1, 2, 2, '#fff9db')
+      bg.line(sx - 3, sy, sx + 3, sy, '#cfd6ff')
+      bg.line(sx, sy - 3, sx, sy + 3, '#cfd6ff')
+    }
+    bg.discD(138, 78, 26, 26, ['#fffbe0', '#ffe38c'])
+    bg.discD(149, 71, 22, 22, skyTop)
   } else {
-    const cl = mood === 'golden' ? ['#ffe0ba', '#ffc09e'] : ['#ffffff', '#e6f2fa']
-    const clouds: [number, number, number][] = [[148, 86, 38], [818, 76, 40], [272, 138, 26], [716, 128, 24]]
-    for (const [cx, cy, r] of clouds) {
-      bg.discD(cx, cy, r, r * 0.36, cl)
-      bg.discD(cx - r * 0.55, cy + 5, r * 0.52, r * 0.3, cl)
-      bg.discD(cx + r * 0.5, cy + 5, r * 0.48, r * 0.28, cl)
+    // Sun / sunset glow + high-altitude cloud streaks
+    const sunX = mood === 'golden' ? 210 : 792
+    const sunY = mood === 'golden' ? 212 : 84
+    bg.ditherGlow(sunX, sunY, mood === 'golden' ? 132 : 90, '#fff7cc', mood === 'golden' ? '#ff9e6e' : '#fff5c2', 0.34)
+    bg.discD(sunX, sunY, mood === 'golden' ? 30 : 22, mood === 'golden' ? 30 : 22, ['#fffef0', mood === 'golden' ? '#ffc266' : '#ffe899'])
+    const hi = mood === 'golden' ? '#ffe8bf' : '#ffffff'
+    const mid = mood === 'golden' ? '#ffc29e' : '#e6f2fa'
+    const sh = mood === 'golden' ? '#d98880' : '#bdd6eb'
+    drawCloud(bg, 152, 88, 44, hi, mid, sh)
+    drawCloud(bg, 314, 140, 28, hi, mid, sh)
+    drawCloud(bg, 738, 74, 42, hi, mid, sh)
+    drawCloud(bg, 872, 136, 30, hi, mid, sh)
+  }
+
+  // LAYER A: Far misty skyscrapers, spires, stepped Art-Deco crowns & red aviation beacons
+  const farCol = mix6(mood === 'night' ? '#25214d' : mood === 'golden' ? '#b06d7a' : '#adc6db', rp.bg, 0.2)
+  const midCol = mix6(mood === 'night' ? '#1c193d' : mood === 'golden' ? '#8c5468' : '#85a6c2', rp.bg, 0.16)
+  const nearCol = mix6(mood === 'night' ? '#14122e' : mood === 'golden' ? '#633c54' : '#5e7fa0', rp.bg, 0.14)
+  const nearEdge = mix6(nearCol, '#ffffff', 0.14)
+  const winWarm = mood === 'night' ? '#ffe082' : mood === 'golden' ? '#ffefad' : '#dff2ff'
+  const winCool = mood === 'night' ? '#7cdcf5' : mood === 'golden' ? '#ffc7a3' : '#b8d7f0'
+  const winDark = mix6(nearCol, '#000000', 0.26)
+  const beacon = '#ff5c6c'
+
+  const farTowers: [number, number, number, 'spire' | 'step' | 'flat'][] = [
+    [0, 206, 56, 'flat'], [58, 156, 48, 'spire'], [110, 214, 52, 'step'], [166, 138, 60, 'spire'],
+    [232, 194, 48, 'flat'], [286, 232, 54, 'step'], [626, 218, 52, 'flat'], [684, 178, 56, 'step'],
+    [746, 128, 62, 'spire'], [814, 186, 54, 'flat'], [874, 148, 52, 'spire'], [928, 212, 34, 'flat'],
+  ]
+  for (const [tx, ty, tw, crown] of farTowers) {
+    bg.rect(tx, ty, tw, WORLD_H - ty, farCol)
+    if (crown === 'step') {
+      bg.rect(tx + 8, ty - 14, tw - 16, 14, farCol)
+      bg.rect(tx + 18, ty - 24, tw - 36, 10, farCol)
+    } else if (crown === 'spire') {
+      bg.rect(tx + 10, ty - 12, tw - 20, 12, farCol)
+      bg.line(tx + tw / 2, ty - 12, tx + tw / 2, ty - 44, farCol)
+      bg.rect(tx + tw / 2 - 1, ty - 46, 3, 3, beacon)
     }
   }
 
-  // Far low-contrast skyline towers
-  const farCol = mood === 'night' ? '#24224a' : mood === 'golden' ? '#b87680' : '#b2cce0'
-  const nearCol = mood === 'night' ? '#191736' : mood === 'golden' ? '#825269' : '#85a6c2'
-  const winLit = mood === 'night' ? '#ffe082' : mood === 'golden' ? '#fff0ad' : '#eef8ff'
-  const farTowers: [number, number, number][] = [
-    [0, 224, 62], [68, 178, 54], [128, 240, 48], [182, 164, 66], [254, 208, 52],
-    [664, 198, 58], [728, 152, 64], [798, 214, 52], [856, 172, 62], [922, 220, 38],
-  ]
-  for (const [tx, ty, tw] of farTowers) {
-    bg.rect(tx, ty, tw, WORLD_H - ty, farCol)
-  }
+  // Soft horizon mist separating far and mid skylines
+  const mist = mix6(skyBot, '#ffffff', mood === 'night' ? 0.08 : 0.35)
+  bg.shadowBand([[0, 210], [WORLD_W, 210], [WORLD_W, 330], [0, 330]], mist, 0.24)
 
-  // Near crisp pixel skyline towers flanking left & right edges with lit apartment windows
-  const nearTowers: [number, number, number][] = [
-    [0, 256, 76], [82, 212, 64], [154, 272, 68], [230, 318, 56],
-    [680, 314, 58], [744, 242, 72], [822, 204, 68], [896, 266, 64],
+  // LAYER B: Mid-ground buildings with rooftop water towers, AC penthouses & subtle glow signs
+  const midTowers: [number, number, number][] = [
+    [12, 232, 68], [88, 194, 62], [158, 248, 64], [228, 224, 58],
+    [662, 234, 64], [734, 198, 66], [808, 228, 62], [878, 184, 72],
   ]
-  for (const [tx, ty, tw] of nearTowers) {
-    bg.rect(tx, ty, tw, WORLD_H - ty, nearCol, INK_D)
-    // Rooftop parapet trim
-    bg.line(tx + 2, ty + 2, tx + tw - 2, ty + 2, farCol)
-    // Crisp grid of tiny lit windows
-    for (let wy = ty + 14; wy < WORLD_H - 24; wy += 18) {
-      for (let wx = tx + 10; wx < tx + tw - 14; wx += 14) {
-        if ((wx * 7 + wy * 13) % 5 !== 0) {
-          bg.rect(wx, wy, 5, 7, (wx + wy) % 3 === 0 ? winLit : farCol)
-        }
+  for (const [tx, ty, tw] of midTowers) {
+    bg.rect(tx, ty, tw, WORLD_H - ty, midCol, INK_IN)
+    // Rooftop mechanical unit + occasional water tank
+    bg.rect(tx + 10, ty - 10, 20, 10, mix6(midCol, '#000000', 0.14))
+    if (tx % 3 === 0) {
+      bg.rect(tx + tw - 20, ty - 12, 2, 12, INK_IN)
+      bg.rect(tx + tw - 12, ty - 12, 2, 12, INK_IN)
+      bg.rect(tx + tw - 22, ty - 22, 14, 11, mix6(midCol, '#c98a5b', 0.35), INK_IN)
+    }
+    if (mood === 'night' || mood === 'golden') {
+      bg.rect(tx + 6, ty + 8, tw - 12, 5, tx % 2 === 0 ? '#5cf7ed' : '#ff94b8')
+    }
+    for (let wy = ty + 20; wy < WORLD_H - 18; wy += 16) {
+      for (let wx = tx + 8; wx < tx + tw - 10; wx += 11) {
+        const seed = (wx * 13 + wy * 7) % 11
+        bg.rect(wx, wy, 5, 7, seed < 3 ? winWarm : seed === 4 ? winCool : mix6(midCol, '#000000', 0.2))
       }
     }
+  }
+
+  // LAYER C: Near hero apartment towers flanking left & right with recessed balconies & multi-tone windows
+  const nearTowers: [number, number, number][] = [
+    [0, 266, 86], [92, 224, 74], [172, 286, 72],
+    [714, 276, 76], [796, 212, 82], [884, 256, 76],
+  ]
+  for (const [tx, ty, tw] of nearTowers) {
+    bg.rect(tx, ty, tw, WORLD_H - ty, [nearEdge, nearCol], INK_D)
+    // Crisp parapet trim & vertical architectural highlight edge
+    bg.line(tx + 2, ty + 2, tx + tw - 2, ty + 2, farCol)
+    bg.line(tx + 3, ty + 4, tx + 3, WORLD_H - 1, nearEdge)
+    // Rooftop antenna / beacon
+    bg.line(tx + tw - 18, ty, tx + tw - 18, ty - 26, INK_D)
+    bg.rect(tx + tw - 19, ty - 28, 3, 3, beacon)
+    // Window grid + horizontal balcony slab stripes
+    for (let wy = ty + 16; wy < WORLD_H - 14; wy += 20) {
+      bg.line(tx + 2, wy + 12, tx + tw - 2, wy + 12, mix6(nearCol, '#000000', 0.35))
+      for (let wx = tx + 10; wx < tx + tw - 14; wx += 15) {
+        const seed = (wx * 11 + wy * 17) % 13
+        const wCol = seed < 4 ? winWarm : seed < 6 ? winCool : winDark
+        bg.rect(wx, wy, 7, 9, wCol)
+        if (wCol === winWarm) bg.line(wx, wy, wx + 6, wy, '#fffef0')
+      }
+    }
+  }
+
+  // Soft city bokeh lights twinkling along the low horizon
+  const bokehCols = mood === 'night' ? ['#ffe082', '#70f5e8', '#ff8cb8'] : mood === 'golden' ? ['#ffd994', '#ff9e80', '#fff2c2'] : ['#ffffff', '#d9efff']
+  for (const [bx, by, br] of [[42, 488, 9], [118, 512, 12], [216, 496, 8], [748, 504, 11], [834, 486, 10], [916, 514, 12]]) {
+    bg.ditherGlow(bx, by, br * 2.2, bokehCols[bx % bokehCols.length], rp.bg, 0.28)
+    bg.discD(bx, by, br * 0.55, br * 0.55, bokehCols[(bx + by) % bokehCols.length])
   }
 
   bg.shadowBand([[0, 0], [WORLD_W, 0], [WORLD_W, WORLD_H], [0, WORLD_H]], rp.ao, 0.14)
@@ -388,10 +584,10 @@ export function Dollhouse({
   onFixturesChange,
   playerPos,
 }: DollhouseProps) {
+  const bgRef = useRef<HTMLCanvasElement>(null)
   const backRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
   const furnRef = useRef<HTMLCanvasElement>(null)
-  const frontRef = useRef<HTMLCanvasElement>(null)
 
   const plan = HOUSE_PLANS[homeType]
   const coords = SPOT_COORDS[homeType]
@@ -432,21 +628,21 @@ export function Dollhouse({
   }, [interactive, focusedRoom, activePickedId, onFocusRoom])
 
   useEffect(() => {
+    const bgCv = bgRef.current
     const backCv = backRef.current
     const floorCv = floorRef.current
     const furnCv = furnRef.current
-    const frontCv = frontRef.current
-    if (!backCv || !floorCv || !furnCv || !frontCv) return
+    if (!bgCv || !backCv || !floorCv || !furnCv) return
 
+    const bgCtx = bgCv.getContext('2d')
     const bCtx = backCv.getContext('2d')
     const flCtx = floorCv.getContext('2d')
     const fuCtx = furnCv.getContext('2d')
-    const frCtx = frontCv.getContext('2d')
-    if (!bCtx || !flCtx || !fuCtx || !frCtx) return
+    if (!bgCtx || !bCtx || !flCtx || !fuCtx) return
 
+    const bgCore = createPxCore(WORLD_W, WORLD_H)
     const backW = createPxCore(WORLD_W, WORLD_H)
     const floorC = createPxCore(WORLD_W, WORLD_H)
-    const frontW = createPxCore(WORLD_W, WORLD_H)
 
     const pal = getPalette(palette, mood)
     const rp = roomPal(mood, theme, palette)
@@ -456,9 +652,9 @@ export function Dollhouse({
     const my = plan.gd
     const wt = 0.25
 
-    // LAYER 0: DISTINCT LAYOUT PIXEL-ART BACKDROP (House yard vs Apartment city skyline)
-    if (homeType === 'apartment') drawApartmentSkylineBg(backW, mood, rp)
-    else drawHouseYardBg(backW, mood, rp)
+    // LAYER 0: RICHLY DETAILED PIXEL-ART BACKDROP (rendered on its own subtly blurred canvas!)
+    if (homeType === 'apartment') drawApartmentSkylineBg(bgCore, mood, rp)
+    else drawHouseYardBg(bgCore, mood, rp)
 
     // LAYER 1: 2 FULL BACK EXTERIOR WALLS (Cozy Lived-In: stripes + baseboards + curtains + mullions!)
     const bl = plan.backLeftEnd
@@ -632,13 +828,15 @@ export function Dollhouse({
       }
     }
 
-    const rH = 11
+    const isBalcony = plan.outdoorKind === 'balcony'
+    const rH = isBalcony ? 18 : 11
+    const railStyle = isBalcony ? 'railGlass' : 'railWood'
     if (plan.rail) {
       for (let x = plan.rail.x0; x < plan.rail.x1; x += 1) {
         nodes.push({
           id: `rx_${wallIdx++}`,
           kind: 'wall',
-          style: 'railWood',
+          style: railStyle,
           gx: x,
           gy: plan.rail.y - 0.08,
           w: 1,
@@ -652,7 +850,7 @@ export function Dollhouse({
         nodes.push({
           id: `ry_${wallIdx++}`,
           kind: 'wall',
-          style: 'railWood',
+          style: railStyle,
           gx: plan.rail.x - 0.08,
           gy: y,
           w: 0.16,
@@ -700,6 +898,32 @@ export function Dollhouse({
           scratch.line(...gPts[2], ...gPts[3], INK_D)
           if (!node.hasPrev) scratch.line(...gPts[3], ...gPts[0], INK_D)
           if (!node.hasNext) scratch.line(...gPts[1], ...gPts[2], INK_D)
+        } else if (node.style === 'railGlass') {
+          // Modern condo balcony railing: low curb, slim metal posts, translucent glass panel & top handrail
+          const horiz = node.w > node.d
+          const p0 = I(node.gx, node.gy, 0)
+          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
+          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
+          const p3 = I(node.gx, node.gy, node.h)
+          const c1 = horiz ? I(node.gx + node.w, node.gy, 3) : I(node.gx, node.gy + node.d, 3)
+          const c0 = I(node.gx, node.gy, 3)
+          const metal = mood === 'night' ? '#36324d' : '#3a4254'
+          scratch.polyRamp([c0, c1, p2, p3], rp.glass, 'diag', 0.65)
+          // Subtle glass sheen diagonal streak
+          const midA = horiz ? I(node.gx + node.w * 0.28, node.gy, 5) : I(node.gx, node.gy + node.d * 0.28, 5)
+          const midB = horiz ? I(node.gx + node.w * 0.68, node.gy, node.h - 2) : I(node.gx, node.gy + node.d * 0.68, node.h - 2)
+          scratch.line(...midA, ...midB, '#eef9ff')
+          // Concrete curb + top steel handrail + end posts
+          scratch.polyRamp([p0, p1, c1, c0], [rp.cap, rp.trim], 'y')
+          scratch.line(...p0, ...p1, INK_D)
+          scratch.line(...c0, ...c1, INK_IN)
+          scratch.line(...p3, ...p2, metal)
+          scratch.line(p3[0], p3[1] - 1, p2[0], p2[1] - 1, '#9ab2c9')
+          scratch.line(p3[0], p3[1] - 2, p2[0], p2[1] - 2, INK_D)
+          scratch.line(...p0, ...p3, metal)
+          scratch.line(...p1, ...p2, metal)
+          if (!node.hasPrev) scratch.line(p0[0] + (horiz ? 1 : -1), p0[1], p3[0] + (horiz ? 1 : -1), p3[1], INK_D)
+          if (!node.hasNext) scratch.line(p1[0] + (horiz ? -1 : 1), p1[1], p2[0] + (horiz ? -1 : 1), p2[1], INK_D)
         } else if (node.style === 'railWood') {
           const horiz = node.w > node.d
           const p0 = I(node.gx, node.gy, 0)
@@ -825,6 +1049,10 @@ export function Dollhouse({
       fuCtx.globalAlpha = 1
     }
 
+    if (bgCv.width !== WORLD_W || bgCv.height !== WORLD_H) {
+      bgCv.width = WORLD_W
+      bgCv.height = WORLD_H
+    }
     if (backCv.width !== WORLD_W || backCv.height !== WORLD_H) {
       backCv.width = WORLD_W
       backCv.height = WORLD_H
@@ -833,14 +1061,10 @@ export function Dollhouse({
       floorCv.width = WORLD_W
       floorCv.height = WORLD_H
     }
-    if (frontCv.width !== WORLD_W || frontCv.height !== WORLD_H) {
-      frontCv.width = WORLD_W
-      frontCv.height = WORLD_H
-    }
 
+    blitFast(bgCtx, bgCore.buf, WORLD_W, WORLD_H, 1)
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
-    blitFast(frCtx, frontW.buf, WORLD_W, WORLD_H, 1)
   }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures])
 
   const findItemAt = (gx: number, gy: number): GridItem | undefined =>
@@ -913,6 +1137,13 @@ export function Dollhouse({
       style={{ background: bgGradient }}
       data-scene={focusedRoom ?? homeType}
     >
+      <canvas
+        ref={bgRef}
+        width={WORLD_W}
+        height={WORLD_H}
+        data-bg-canvas=""
+        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.04] blur-[2px]"
+      />
       <div
         className="absolute inset-0 origin-center transition-transform duration-500 ease-out"
         style={zoomStyle}
@@ -920,7 +1151,6 @@ export function Dollhouse({
         <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
-        <canvas ref={frontRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
 
         {interactive && moveMode ? (
           <svg
