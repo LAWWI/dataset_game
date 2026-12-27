@@ -49,6 +49,7 @@ describe('remastered House fixtures', () => {
     expect(byId.h_shelf.facing).toBe('px')
     expect(byId.h_cntr1.facing).toBe('nx')
     expect(byId.h_cntr1.variant).toBe('island')
+    expect(byId.h_trsh?.def).toBe('trashCan')
     expect(byId.h_cntr2.facing).toBe('px')
     expect(byId.h_sink.facing).toBe('px')
     expect(byId.h_drsr?.def).toBe('dresser')
@@ -58,9 +59,9 @@ describe('remastered House fixtures', () => {
     expect(byId.h_boxes?.def).toBe('storageBoxes')
   })
 
-  it('draws all 16 House fixtures with strictly 6-digit hex pixels across moods and palettes', () => {
+  it('draws all 17 House fixtures with strictly 6-digit hex pixels across moods and palettes', () => {
     const house = defaultFixtures('house')
-    expect(house).toHaveLength(16)
+    expect(house).toHaveLength(17)
     for (const mood of ['day', 'golden', 'night'] as const) {
       for (const palName of ['teal', 'pink', 'black'] as const) {
         for (const it of house) {

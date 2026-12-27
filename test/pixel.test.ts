@@ -174,4 +174,13 @@ describe('floorplans & Style B sprites', () => {
     expect(HOUSE_PLANS.apartment.rail).toEqual({ y: 0, x0: 5, x1: 8, x: 8, y0: 0, y1: 4 })
     expect(HOUSE_PLANS.house.rooms.patio.label).toContain('สนามหลังบ้าน')
   })
+
+  it('shifts furniture palette colors across day, golden, and night moods', () => {
+    const day = getPalette('teal', 'day')
+    const golden = getPalette('teal', 'golden')
+    const night = getPalette('teal', 'night')
+    expect(golden.priT[0]).not.toBe(day.priT[0])
+    expect(night.priT[0]).not.toBe(day.priT[0])
+    expect(golden.woodL[0]).not.toBe(night.woodL[0])
+  })
 })

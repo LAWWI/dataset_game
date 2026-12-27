@@ -484,6 +484,7 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
   return [
     { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1, facing: 'px' },
     { id: 'h_cntr1', def: 'kitchenCounter', gx: 3, gy: 0, w: 1, d: 3, facing: 'nx', variant: 'island' },
+    { id: 'h_trsh', def: 'trashCan', gx: 3, gy: 3, w: 1, d: 1, facing: 'px' },
     { id: 'h_cntr2', def: 'kitchenCounter', gx: 0, gy: 1, w: 1, d: 3, facing: 'px', variant: 'main' },
     { id: 'h_aqua', def: 'aquarium', gx: 5, gy: 0, w: 3, d: 2, facing: 'py' },
     { id: 'h_din', def: 'table', gx: 5, gy: 2, w: 2, d: 3, facing: 'py' },

@@ -157,8 +157,23 @@ export function getPalette(palName: PaletteName, mood: Mood): PixelPalette {
               }
 
   if (mood === 'night') {
+    const nt = (pair: [string, string]): [string, string] => mixPair(pair, '#221a42', 0.4)
     return {
       ...base,
+      priT: nt(base.priT),
+      priM: nt(base.priM),
+      priD: nt(base.priD),
+      priHi: mixHex(base.priHi, '#6a6399', 0.4),
+      accT: nt(base.accT),
+      accM: nt(base.accM),
+      accD: nt(base.accD),
+      secT: nt(base.secT),
+      secM: nt(base.secM),
+      secD: nt(base.secD),
+      woodL: nt(base.woodL),
+      woodM: nt(base.woodM),
+      woodD: nt(base.woodD),
+      grain: mixHex(base.grain, '#1a1230', 0.4),
       shadow: '#120c26',
       lamp: ['#fff3ad', '#ff9d42', '#cc5f2e'],
       lampOn: true,
@@ -170,8 +185,23 @@ export function getPalette(palName: PaletteName, mood: Mood): PixelPalette {
     }
   }
   if (mood === 'golden') {
+    const gt = (pair: [string, string]): [string, string] => mixPair(pair, '#ffaa63', 0.22)
     return {
       ...base,
+      priT: gt(base.priT),
+      priM: gt(base.priM),
+      priD: gt(base.priD),
+      priHi: mixHex(base.priHi, '#ffdca8', 0.24),
+      accT: gt(base.accT),
+      accM: gt(base.accM),
+      accD: gt(base.accD),
+      secT: gt(base.secT),
+      secM: gt(base.secM),
+      secD: gt(base.secD),
+      woodL: gt(base.woodL),
+      woodM: gt(base.woodM),
+      woodD: gt(base.woodD),
+      grain: mixHex(base.grain, '#5e2c1f', 0.22),
       shadow: '#271530',
       lamp: ['#fff7b8', '#ffa440', '#d4662c'],
       lampOn: true,

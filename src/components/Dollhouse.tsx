@@ -1037,6 +1037,23 @@ export function Dollhouse({
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
 
+    // Atmospheric time-of-day color wash over painted furniture pixels (keeps transparent bg untouched!)
+    const moodWash =
+      mood === 'night'
+        ? 'rgba(26, 18, 58, 0.34)'
+        : mood === 'golden'
+          ? 'rgba(255, 148, 72, 0.16)'
+          : null
+    const applyMoodWash = (ctx: CanvasRenderingContext2D) => {
+      if (!moodWash) return
+      const prev = ctx.globalCompositeOperation
+      ctx.globalCompositeOperation = 'source-atop'
+      ctx.fillStyle = moodWash
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+      ctx.globalCompositeOperation = prev
+    }
+    applyMoodWash(fuCtx)
+
     // Populate lifted room canvas strictly from the room's own floor polygon + its own tile-owned fixtures!
     const liftCv = liftRef.current
     const lCtx = liftCv?.getContext('2d')
@@ -1069,6 +1086,7 @@ export function Dollhouse({
           drawFixture(it)
           tctx.clearRect(0, 0, WORLD_W, WORLD_H)
           blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+          applyMoodWash(tctx)
           lCtx.drawImage(tmpCv, 0, 0)
         }
       }
