@@ -41,6 +41,9 @@ function renderOne(it: GridItem, mood: Mood = 'day', palName: PaletteName = 'tea
 describe('remastered House fixtures', () => {
   it('assigns exact facing directions to all corrected House fixtures', () => {
     const byId = Object.fromEntries(defaultFixtures('house').map(it => [it.id, it]))
+    expect(byId.h_frdg.facing).toBe('px')
+    expect(byId.h_aqua?.def).toBe('aquarium')
+    expect(byId.h_din).toMatchObject({ gx: 5, gy: 2, w: 2, d: 3 })
     expect(byId.h_tv.facing).toBe('px')
     expect(byId.h_sofa.facing).toBe('nx')
     expect(byId.h_shelf.facing).toBe('px')
@@ -48,13 +51,16 @@ describe('remastered House fixtures', () => {
     expect(byId.h_cntr1.variant).toBe('island')
     expect(byId.h_cntr2.facing).toBe('px')
     expect(byId.h_sink.facing).toBe('px')
+    expect(byId.h_drsr?.def).toBe('dresser')
     expect(byId.h_desk.facing).toBe('nx')
     expect(byId.h_bed.facing).toBe('py')
+    expect(byId.h_rack?.def).toBe('clothesRack')
+    expect(byId.h_boxes?.def).toBe('storageBoxes')
   })
 
-  it('draws all 13 House fixtures with strictly 6-digit hex pixels across moods and palettes', () => {
+  it('draws all 16 House fixtures with strictly 6-digit hex pixels across moods and palettes', () => {
     const house = defaultFixtures('house')
-    expect(house).toHaveLength(13)
+    expect(house).toHaveLength(16)
     for (const mood of ['day', 'golden', 'night'] as const) {
       for (const palName of ['teal', 'pink', 'black'] as const) {
         for (const it of house) {
@@ -74,5 +80,7 @@ describe('remastered House fixtures', () => {
     expect(renderOne(byId.h_sink).join(',')).not.toBe(renderOne({ ...byId.h_sink, facing: 'py' }).join(','))
     expect(renderOne(byId.h_cntr1).join(',')).not.toBe(renderOne({ ...byId.h_cntr2, gx: byId.h_cntr1.gx, gy: byId.h_cntr1.gy }).join(','))
     expect(renderOne(byId.h_desk).join(',')).not.toBe(renderOne({ ...byId.h_desk, facing: 'py' }).join(','))
+    expect(renderOne(byId.h_frdg).join(',')).not.toBe(renderOne({ ...byId.h_frdg, facing: 'py' }).join(','))
+    expect(renderOne(byId.h_din).join(',')).not.toBe(renderOne({ ...byId.h_din, d: 2 }).join(','))
   })
 })

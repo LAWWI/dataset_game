@@ -755,12 +755,29 @@ export function Dollhouse({
         } else if (t === 'bedroom' || t === 'closet') {
           floorC.polyRamp(quad, gx % 2 === 0 ? rp.floorB : rp.floorB2, 'diag')
         } else if (t === 'outdoor') {
-          floorC.polyRamp(quad, gy % 2 === 0 ? outFloorA : outFloorB, 'diag')
+          const isBackYard = homeType === 'house' && gx >= 11 && gy < 4
+          if (isBackYard) {
+            const gA: [string, string] = [rp.grass[0], rp.grass[1]]
+            const gB: [string, string] = [mix6(rp.grass[0], '#1f3824', 0.14), mix6(rp.grass[1], '#14261a', 0.14)]
+            floorC.polyRamp(quad, (gx + gy) % 2 === 0 ? gA : gB, 'diag')
+            // Subtle pixel grass tufts & tiny clover specks
+            const [tx, ty] = I(gx + 0.5, gy + 0.5)
+            const tuft = mix6(rp.grass[0], '#f2ffe0', 0.28)
+            floorC.line(tx - 4, ty + 2, tx - 5, ty - 1, tuft)
+            floorC.line(tx - 4, ty + 2, tx - 2, ty - 1, tuft)
+            if ((gx + gy) % 3 === 0) {
+              floorC.line(tx + 7, ty - 3, tx + 6, ty - 6, tuft)
+              floorC.line(tx + 7, ty - 3, tx + 9, ty - 5, tuft)
+            }
+            if ((gx * 7 + gy * 11) % 5 === 0) floorC.set(tx + 1, ty + 4, '#fff2a6')
+          } else {
+            floorC.polyRamp(quad, gy % 2 === 0 ? outFloorA : outFloorB, 'diag')
+          }
         } else {
           floorC.polyRamp(quad, gx % 2 === 0 ? rp.floorL : rp.floorL2, 'diag')
         }
-        // Subtle wood plank seam across plank floors
-        if (t !== 'bath' && t !== 'kitchen') {
+        // Subtle wood plank seam across plank floors (skip grass backyard!)
+        if (t !== 'bath' && t !== 'kitchen' && !(homeType === 'house' && t === 'outdoor' && gx >= 11 && gy < 4)) {
           floorC.line(...I(gx + 0.5, gy), ...I(gx + 0.5, gy + 1), rp.tileLine)
         }
         // Subtle slab thickness on any front-facing exposed edge

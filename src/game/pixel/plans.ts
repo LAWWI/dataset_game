@@ -56,15 +56,19 @@ export type FixtureDefKey =
   | 'shelf'
   | 'sofa'
   | 'speakers'
+  | 'aquarium'
   | 'avatar'
   | 'bed'
   | 'desk'
+  | 'dresser'
   | 'table'
   | 'kitchenCounter'
   | 'fridge'
   | 'tub'
   | 'toilet'
   | 'vanity'
+  | 'clothesRack'
+  | 'storageBoxes'
 
 export interface FixtureDef {
   name: string
@@ -122,15 +126,19 @@ export const FIXTURE_DEFS: Record<FixtureDefKey, FixtureDef> = {
   shelf: { name: 'Bookshelf', w: 2, d: 2, kind: 'sprite', sprKey: 'shelf', ax: -56, ay: -118 },
   sofa: { name: 'Sofa', w: 3, d: 2, kind: 'sprite', sprKey: 'sofa', ax: -54, ay: -80 },
   speakers: { name: 'Speaker Trio', w: 3, d: 2, kind: 'sprite', sprKey: 'speakers', ax: -64, ay: -86 },
+  aquarium: { name: 'Aquarium', w: 3, d: 2, kind: 'proc' },
   avatar: { name: 'Avatar', w: 1, d: 1, kind: 'sprite', sprKey: 'avatar', ax: -48, ay: -92 },
   bed: { name: 'Queen Bed', w: 3, d: 3, kind: 'proc' },
   desk: { name: 'Studio Desk', w: 2, d: 2, kind: 'proc' },
+  dresser: { name: 'Small Dresser', w: 1, d: 1, kind: 'proc' },
   table: { name: 'Patio Table', w: 2, d: 2, kind: 'proc' },
   kitchenCounter: { name: 'Kitchen Counter', w: 3, d: 1, kind: 'proc' },
   fridge: { name: 'Retro Fridge', w: 1, d: 1, kind: 'proc' },
   tub: { name: 'Bathtub', w: 2, d: 1, kind: 'proc' },
   toilet: { name: 'WC', w: 1, d: 1, kind: 'proc' },
   vanity: { name: 'Sink Vanity', w: 1, d: 1, kind: 'proc' },
+  clothesRack: { name: 'Clothes Rack', w: 2, d: 1, kind: 'proc' },
+  storageBoxes: { name: 'Storage Boxes', w: 2, d: 1, kind: 'proc' },
 }
 
 export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
@@ -465,19 +473,22 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
     ]
   }
   return [
-    { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1, facing: 'py' },
+    { id: 'h_frdg', def: 'fridge', gx: 0, gy: 0, w: 1, d: 1, facing: 'px' },
     { id: 'h_cntr1', def: 'kitchenCounter', gx: 3, gy: 0, w: 1, d: 3, facing: 'nx', variant: 'island' },
     { id: 'h_cntr2', def: 'kitchenCounter', gx: 0, gy: 1, w: 1, d: 3, facing: 'px', variant: 'main' },
-    { id: 'h_spk', def: 'speakers', gx: 5, gy: 0, w: 3, d: 2, facing: 'py' },
-    { id: 'h_din', def: 'table', gx: 5, gy: 3, w: 2, d: 2, facing: 'py' },
+    { id: 'h_aqua', def: 'aquarium', gx: 5, gy: 0, w: 3, d: 2, facing: 'py' },
+    { id: 'h_din', def: 'table', gx: 5, gy: 2, w: 2, d: 3, facing: 'py' },
     { id: 'h_tv', def: 'tv', gx: 0, gy: 6, w: 2, d: 3, facing: 'px' },
     { id: 'h_shelf', def: 'shelf', gx: 0, gy: 9, w: 2, d: 2, facing: 'px' },
     { id: 'h_sofa', def: 'sofa', gx: 4, gy: 6, w: 2, d: 3, facing: 'nx' },
     { id: 'h_tub', def: 'tub', gx: 13, gy: 4, w: 2, d: 1, facing: 'py' },
     { id: 'h_wc', def: 'toilet', gx: 12, gy: 4, w: 1, d: 1, facing: 'py' },
     { id: 'h_sink', def: 'vanity', gx: 11, gy: 6, w: 1, d: 1, facing: 'px' },
+    { id: 'h_drsr', def: 'dresser', gx: 11, gy: 7, w: 1, d: 1, facing: 'py' },
     { id: 'h_bed', def: 'bed', gx: 12, gy: 7, w: 3, d: 3, facing: 'py' },
     { id: 'h_desk', def: 'desk', gx: 13, gy: 11, w: 2, d: 2, facing: 'nx' },
+    { id: 'h_rack', def: 'clothesRack', gx: 6, gy: 11, w: 2, d: 1, facing: 'py' },
+    { id: 'h_boxes', def: 'storageBoxes', gx: 6, gy: 12, w: 2, d: 1, facing: 'py' },
   ]
 }
 

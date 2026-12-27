@@ -62,6 +62,76 @@ export function drawFixtureToPx(
     return
   }
 
+  // ---- AQUARIUM (replaces h_spk on House back wall; lush planted tank w/ glowing LED & tropical fish!) ----
+  if (it.def === 'aquarium') {
+    const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 2.5)
+    // Short recessed plinth legs
+    for (const [lu, lv] of [
+      [0.2, 0.2],
+      [fp.w - 0.42, 0.2],
+      [0.2, fp.d - 0.72],
+      [fp.w - 0.42, fp.d - 0.72],
+    ]) {
+      px.isoBoxD(Iw, lu, lv, 0.22, 0.22, 2.5, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+    }
+    // Walnut cabinet stand w/ 3 recessed doors & brass pulls
+    px.isoBoxD(Ib, 0.14, 0.12, fp.w - 0.28, fp.d - 0.56, 17.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+    const fY = fp.d - 0.44
+    px.line(...Ib(1.05, fY, 1.8), ...Ib(1.05, fY, 16), INK_IN)
+    px.line(...Ib(1.95, fY, 1.8), ...Ib(1.95, fY, 16), INK_IN)
+    px.set(...Ib(0.88, fY, 11.5), brass)
+    px.set(...Ib(1.22, fY, 11.5), brass)
+    px.set(...Ib(2.12, fY, 11.5), brass)
+
+    // Framed glass tank sitting on cabinet
+    const It = (u: number, v: number, z = 0) => Ib(u, v, z + 17.5)
+    const tankW = fp.w - 0.42
+    const tankD = fp.d - 0.7
+    const tH = 26
+    // Bottom black trim + deep-teal-to-aqua water volume
+    px.isoBoxD(It, 0.21, 0.18, tankW, tankD, 1.6, '#141a24', '#1f2836', '#334257', INK_D)
+    px.isoBoxD((u, v, z = 0) => It(u, v, z + 1.6), 0.24, 0.21, tankW - 0.06, tankD - 0.06, tH - 3.6, ['#16667d', '#0f4659'], ['#5bd9eb', '#1e7f99'], ['#b8f7ff', '#6de0f2'], INK_IN)
+    // Sandy gravel bed across the bottom front
+    px.polyRamp([It(0.24, tankD + 0.15, 1.6), It(tankW + 0.18, tankD + 0.15, 1.6), It(tankW + 0.18, tankD + 0.15, 5.2), It(0.24, tankD + 0.15, 5.2)], ['#f0d3a3', '#bd9462'], 'y')
+    // Mossy aquascape rocks + swaying green aquatic plants
+    px.discD(...It(0.8, tankD + 0.15, 6.2), 5.2, 3.2, ['#6b737d', '#3e444d'], INK_IN)
+    for (const [pu, pz, ph, col] of [
+      [0.46, 5.2, 13, '#58bd78'],
+      [0.62, 5.4, 10, '#aef2b5'],
+      [1.82, 5.2, 14, '#3ea669'],
+      [2.02, 5.2, 16, '#87ed9c'],
+      [2.2, 5.2, 11, '#58bd78'],
+    ] as const) {
+      px.line(...It(pu, tankD + 0.15, pz), ...It(pu + 0.04, tankD + 0.15, pz + ph), col)
+      px.line(...It(pu + 0.04, tankD + 0.15, pz + ph * 0.5), ...It(pu - 0.08, tankD + 0.15, pz + ph * 0.8), '#aef2b5')
+    }
+    // Colorful pixel tropical fish (orange clownfish, yellow tang, neon tetra!)
+    const [f1x, f1y] = It(1.05, tankD + 0.15, 14.5)
+    px.rect(f1x, f1y, 5, 3, '#ff7b47')
+    px.set(f1x + 2, f1y + 1, '#fff8eb')
+    px.rect(f1x - 2, f1y + 1, 2, 2, '#ff7b47')
+    const [f2x, f2y] = It(1.62, tankD + 0.15, 18.2)
+    px.rect(f2x, f2y, 4, 3, '#ffe052')
+    px.set(f2x + 4, f2y + 1, '#ffbc33')
+    const [f3x, f3y] = It(1.28, tankD + 0.15, 9.8)
+    px.rect(f3x, f3y, 4, 2, '#5cf7ed')
+    px.set(f3x + 3, f3y + 1, '#ff5c7a')
+    // Rising air bubbles + diagonal glass sheen highlight
+    for (const [bu, bz] of [[0.52, 15], [0.58, 19], [0.5, 22], [2.1, 14], [2.16, 18]]) {
+      px.set(...It(bu, tankD + 0.15, bz), '#e8fcff')
+    }
+    px.line(...It(0.42, tankD + 0.15, 6), ...It(0.92, tankD + 0.15, 22), '#c9f8ff')
+    px.line(...It(1.52, tankD + 0.15, 8), ...It(1.88, tankD + 0.15, 20), '#e0fbff')
+    // Canopy rim + glowing overhead aquarium LED bar
+    px.isoBoxD((u, v, z = 0) => It(u, v, z + tH - 2), 0.18, 0.15, tankW + 0.06, tankD + 0.06, 2.8, '#141a24', '#263142', '#445369', INK_D)
+    px.line(...It(0.32, tankD + 0.18, tH - 2), ...It(tankW + 0.08, tankD + 0.18, tH - 2), mood === 'day' ? '#c9f8ff' : '#80fff5')
+    if (pal.lampOn) {
+      const [gx, gy] = It(tankW * 0.5 + 0.2, tankD * 0.5 + 0.2, 14)
+      px.ditherGlow(gx, gy, 24, '#80f5ff', '#28a8c7', mood === 'night' ? 0.34 : 0.2)
+    }
+    return
+  }
+
   // ---- TV CREDENZA (faces +x toward sofa, or uses crisp sprite when facing +y) ----
   if (it.def === 'tv') {
     if (!rotated && facing === 'py' && def.ax !== undefined && def.ay !== undefined) {
@@ -224,12 +294,44 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- DINING TABLE (4 real wood legs + 4 tucked chairs + runner + bowl/plates) ----
+  // ---- DINING TABLE (4-seat for 2×2 Apartment; 6-seat extended upper-right for 2×3 House!) ----
   if (it.def === 'table') {
-    // Far chairs first (-y, -x)
+    const isLong = fp.d >= 3
+    if (isLong) {
+      // Far head chair (-y) + 2 left side chairs (-x) draw FIRST
+      drawMiniChair(px, Iw, 0.72, 0.02, 'py', pal)
+      drawMiniChair(px, Iw, 0.02, 0.68, 'px', pal)
+      drawMiniChair(px, Iw, 0.02, 1.72, 'px', pal)
+      // 4 real table legs
+      for (const [lu, lv] of [
+        [0.46, 0.48],
+        [fp.w - 0.64, 0.48],
+        [0.46, fp.d - 0.68],
+        [fp.w - 0.64, fp.d - 0.68],
+      ]) {
+        px.isoBoxD(Iw, lu, lv, 0.16, 0.16, 13.5, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+      }
+      // Beveled long oak tabletop
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 13.5), 0.34, 0.34, fp.w - 0.68, fp.d - 0.68, 3, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+      // Long woven runner + center bowl + 4 side place settings
+      const It = (u: number, v: number, z = 0) => Iw(u, v, z + 16.5)
+      px.polyRamp([It(0.84, 0.38), It(1.18, 0.38), It(1.18, fp.d - 0.38), It(0.84, fp.d - 0.38)], pal.priT, 'diag')
+      const [bx, by] = It(1.0, 1.5, 1.5)
+      px.discD(bx, by, 4.8, 3.0, [cream, creamD], INK_IN)
+      px.set(bx - 1, by - 1, '#ff7566')
+      px.set(bx + 1, by - 1, '#ffca3d')
+      for (const [pu, pv] of [[0.58, 0.96], [1.42, 0.96], [0.58, 2.04], [1.42, 2.04]]) {
+        px.discD(...It(pu, pv), 2.8, 1.6, cream, INK_IN)
+      }
+      // Near right side chairs (+x) + near head chair (+y) draw LAST
+      drawMiniChair(px, Iw, fp.w - 0.58, 0.68, 'nx', pal)
+      drawMiniChair(px, Iw, fp.w - 0.58, 1.72, 'nx', pal)
+      drawMiniChair(px, Iw, 0.72, fp.d - 0.58, 'ny', pal)
+      return
+    }
+    // Compact 4-seat table (Apartment)
     drawMiniChair(px, Iw, 0.72, 0.04, 'py', pal)
     drawMiniChair(px, Iw, 0.04, 0.72, 'px', pal)
-    // 4 real table legs
     for (const [lu, lv] of [
       [0.44, 0.44],
       [fp.w - 0.62, 0.44],
@@ -238,9 +340,7 @@ export function drawFixtureToPx(
     ]) {
       px.isoBoxD(Iw, lu, lv, 0.16, 0.16, 13.5, pal.woodD, pal.woodM, pal.woodL, INK_IN)
     }
-    // Beveled oak tabletop
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 13.5), 0.32, 0.32, fp.w - 0.64, fp.d - 0.64, 3, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-    // Woven table runner + small plates & low center bowl
     const It = (u: number, v: number, z = 0) => Iw(u, v, z + 16.5)
     px.polyRamp([It(0.84, 0.36), It(1.18, 0.36), It(1.18, fp.d - 0.36), It(0.84, fp.d - 0.36)], pal.priT, 'diag')
     const [bx, by] = It(1.0, 1.0, 1.5)
@@ -249,28 +349,34 @@ export function drawFixtureToPx(
     px.set(bx + 1, by - 1, '#ffca3d')
     px.discD(...It(0.56, 1.0), 3.0, 1.7, cream, INK_IN)
     px.discD(...It(1.44, 1.0), 3.0, 1.7, cream, INK_IN)
-    // Near chairs last (+x, +y)
     drawMiniChair(px, Iw, fp.w - 0.6, 0.72, 'nx', pal)
     drawMiniChair(px, Iw, 0.72, fp.d - 0.6, 'ny', pal)
     return
   }
 
-  // ---- RETRO FRIDGE (faces +y into kitchen; magnets + clean top!) ----
+  // ---- RETRO FRIDGE (faces +x into kitchen in House; +y fallback in Apartment!) ----
   if (it.def === 'fridge') {
     const fTop: [string, string] = ['#ffffff', '#eaf5f2']
     const fLeft: [string, string] = ['#eaf5f2', '#c8e0de']
     const fRight: [string, string] = ['#b8d4d6', '#91b3b8']
     px.isoBoxD(Iw, 0.1, 0.1, 0.84, 0.84, 2.2, pal.woodD, '#2f2936', '#4a4354', INK_D)
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 2.2), 0.08, 0.08, 0.86, 0.86, 38, fRight, fLeft, fTop, INK_D, '#ffffff')
-    // Freezer split seam & chrome/brass handles on +y face
-    px.line(...Iw(0.08, 0.94, 26), ...Iw(0.94, 0.94, 26), INK_IN)
-    px.line(...Iw(0.8, 0.94, 30), ...Iw(0.8, 0.94, 36.5), brass)
-    px.line(...Iw(0.8, 0.94, 12), ...Iw(0.8, 0.94, 22), brass)
-    // Tiny cheerful magnets
-    px.set(...Iw(0.32, 0.94, 32), '#ff7566')
-    px.set(...Iw(0.46, 0.94, 29), '#ffca3d')
-    px.set(...Iw(0.3, 0.94, 19), '#299ead')
-    // Small ceramic bowl on top corner
+    if (facing === 'px') {
+      // Doors, handles & magnets on +x (down-right) face opening cleanly into the kitchen!
+      px.line(...Iw(0.94, 0.08, 26), ...Iw(0.94, 0.94, 26), INK_IN)
+      px.line(...Iw(0.94, 0.8, 30), ...Iw(0.94, 0.8, 36.5), brass)
+      px.line(...Iw(0.94, 0.8, 12), ...Iw(0.94, 0.8, 22), brass)
+      px.set(...Iw(0.94, 0.34, 32), '#ff7566')
+      px.set(...Iw(0.94, 0.48, 29), '#ffca3d')
+      px.set(...Iw(0.94, 0.32, 19), '#299ead')
+    } else {
+      px.line(...Iw(0.08, 0.94, 26), ...Iw(0.94, 0.94, 26), INK_IN)
+      px.line(...Iw(0.8, 0.94, 30), ...Iw(0.8, 0.94, 36.5), brass)
+      px.line(...Iw(0.8, 0.94, 12), ...Iw(0.8, 0.94, 22), brass)
+      px.set(...Iw(0.32, 0.94, 32), '#ff7566')
+      px.set(...Iw(0.46, 0.94, 29), '#ffca3d')
+      px.set(...Iw(0.3, 0.94, 19), '#299ead')
+    }
     const [bx, by] = Iw(0.36, 0.36, 41)
     px.discD(bx, by, 3.6, 2.2, pal.accT, INK_IN)
     return
@@ -430,6 +536,73 @@ export function drawFixtureToPx(
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 0.26, 0.5, 1.04, 0.62, 5, creamD, cream, '#fffef7', INK_IN)
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16), 1.66, 0.5, 1.04, 0.62, 5, creamD, cream, '#fffef7', INK_IN)
     px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 18), 1.18, 0.68, 0.64, 0.46, 4.2, pal.priD, pal.priM, pal.priT, INK_IN)
+    return
+  }
+
+  // ---- SMALL 3-DRAWER DRESSER (natural light-oak IKEA-style chest beside bed; flat top for b_bedside!) ----
+  if (it.def === 'dresser') {
+    const oakT: [string, string] = mood === 'night' ? ['#c4ad8b', '#9e896e'] : ['#f5e3c1', '#e0c69a']
+    const oakF: [string, string] = mood === 'night' ? ['#ab9475', '#877259'] : ['#ebd4ab', '#cfa876']
+    const oakS: [string, string] = mood === 'night' ? ['#877259', '#665442'] : ['#cfb080', '#ad8a5c']
+    const knob = mood === 'night' ? '#8c7458' : '#b89464'
+    // Subtle recessed base rail
+    px.isoBoxD(Iw, 0.08, 0.14, 0.84, 0.72, 2.2, oakS, oakF, oakT, INK_IN)
+    // Main chest body w/ crisp wood side rails
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 2.2), 0.06, 0.12, 0.88, 0.76, 17.6, oakS, oakF, oakT, INK_D, '#fff6e0')
+    // 3 equal horizontal drawer fronts + centered round wooden knobs on +y face
+    for (const dz of [7.8, 13.6]) {
+      px.line(...Iw(0.1, 0.88, dz), ...Iw(0.9, 0.88, dz), INK_IN)
+    }
+    px.line(...Iw(0.1, 0.88, 2.6), ...Iw(0.1, 0.88, 19.2), INK_IN)
+    px.line(...Iw(0.9, 0.88, 2.6), ...Iw(0.9, 0.88, 19.2), INK_IN)
+    for (const kz of [5.0, 10.7, 16.5]) {
+      const [kx, ky] = Iw(0.5, 0.88, kz)
+      px.discD(kx, ky, 1.5, 1.5, [oakT[0], knob], INK_IN)
+    }
+    return
+  }
+
+  // ---- CLOSET CLOTHES RACK (sleek wood/metal hanging bar w/ colorful shirts & shoe box) ----
+  if (it.def === 'clothesRack') {
+    // Low base shoe box tucked beneath hanging clothes
+    px.isoBoxD(Iw, 0.28, 0.26, 0.62, 0.42, 4.2, ['#b88d65', '#8c6546'], ['#dec09a', '#b88d65'], ['#ebd4b5', '#cfa982'], INK_IN)
+    px.line(...Iw(0.28, 0.68, 3.2), ...Iw(0.9, 0.68, 3.2), INK_IN)
+    // Two A-frame metal uprights + top hanging bar
+    px.line(...Iw(0.16, 0.46, 0), ...Iw(0.16, 0.46, 30), '#4a4654')
+    px.line(...Iw(1.84, 0.46, 0), ...Iw(1.84, 0.46, 30), '#4a4654')
+    px.line(...Iw(0.16, 0.46, 30), ...Iw(1.84, 0.46, 30), '#c9d2db')
+    // 5 colorful hanging garments (shirt, hoodie, jacket, tee, dress)
+    const garments: [number, [string, string], [string, string], number][] = [
+      [0.3, pal.priT, pal.priM, 14],
+      [0.6, ['#ffe6a8', '#e0b86b'], ['#c99c4d', '#a37b35'], 12],
+      [0.9, pal.secT, pal.secM, 16],
+      [1.2, ['#94c2ed', '#5685ba'], ['#406999', '#2b4b73'], 13],
+      [1.5, [cream, creamD], [creamD, '#a8998a'], 15],
+    ]
+    for (const [gu, gTop, gSide, gh] of garments) {
+      px.line(...Iw(gu + 0.12, 0.46, 29.5), ...Iw(gu + 0.12, 0.46, 26), '#d9e0e6')
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + (26 - gh)), gu, 0.34, 0.24, 0.28, gh, gSide, gTop, gTop, INK_IN)
+    }
+    return
+  }
+
+  // ---- CLOSET STORAGE BOXES & FOLDED CLOTHES ----
+  if (it.def === 'storageBoxes') {
+    const kTop: [string, string] = mood === 'night' ? ['#ab835c', '#856244'] : ['#e3bf94', '#c99f72']
+    const kLeft: [string, string] = mood === 'night' ? ['#8f6a49', '#6e4f38'] : ['#c99f72', '#a87d56']
+    const kRight: [string, string] = mood === 'night' ? ['#6b4d38', '#4f382a'] : ['#a37852', '#825c3f']
+    // Bottom large cardboard moving box + packing tape & label
+    px.isoBoxD(Iw, 0.12, 0.12, 0.78, 0.76, 11, kRight, kLeft, kTop, INK_D)
+    px.line(...Iw(0.12, 0.5, 11), ...Iw(0.9, 0.5, 11), '#f2e8cf')
+    px.line(...Iw(0.12, 0.5, 11), ...Iw(0.12, 0.5, 8.5), '#f2e8cf')
+    px.rect(...Iw(0.32, 0.88, 6.2), 5, 3, '#fff9eb')
+    // Smaller stacked box angled neatly on top
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 11), 0.2, 0.2, 0.62, 0.6, 8, kRight, kLeft, kTop, INK_D)
+    px.line(...Iw(0.2, 0.5, 19), ...Iw(0.82, 0.5, 19), '#f2e8cf')
+    // Neat folded clothes stack right next to the boxes!
+    px.isoBoxD(Iw, 1.06, 0.18, 0.72, 0.64, 3.6, ['#406999', '#2b4b73'], ['#73a4d9', '#4a7cb5'], ['#a6ccf2', '#73a4d9'], INK_IN)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 3.6), 1.08, 0.2, 0.68, 0.6, 3.4, pal.secD, pal.secM, pal.secT, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 7.0), 1.1, 0.22, 0.64, 0.56, 3.2, pal.accD, pal.accM, pal.accT, INK_IN)
     return
   }
 
