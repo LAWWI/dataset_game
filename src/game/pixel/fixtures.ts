@@ -344,9 +344,10 @@ export function drawFixtureToPx(
       drawMiniChair(px, Iw, 0.72, fp.d - 0.58, 'ny', pal)
       return
     }
-    // Compact 4-seat table (Apartment)
+    // Compact 2-seat (top-right + bottom-right) or 4-seat table
+    const twoSeat = it.variant === 'twoSeat'
     drawMiniChair(px, Iw, 0.72, 0.04, 'py', pal)
-    drawMiniChair(px, Iw, 0.04, 0.72, 'px', pal)
+    if (!twoSeat) drawMiniChair(px, Iw, 0.04, 0.72, 'px', pal)
     for (const [lu, lv] of [
       [0.44, 0.44],
       [fp.w - 0.62, 0.44],
@@ -362,10 +363,15 @@ export function drawFixtureToPx(
     px.discD(bx, by, 4.5, 2.8, [cream, creamD], INK_IN)
     px.set(bx - 1, by - 1, '#ff7566')
     px.set(bx + 1, by - 1, '#ffca3d')
-    px.discD(...It(0.56, 1.0), 3.0, 1.7, cream, INK_IN)
-    px.discD(...It(1.44, 1.0), 3.0, 1.7, cream, INK_IN)
+    if (twoSeat) {
+      px.discD(...It(1.0, 0.62), 2.8, 1.6, cream, INK_IN)
+      px.discD(...It(1.42, 1.0), 2.8, 1.6, cream, INK_IN)
+    } else {
+      px.discD(...It(0.56, 1.0), 3.0, 1.7, cream, INK_IN)
+      px.discD(...It(1.44, 1.0), 3.0, 1.7, cream, INK_IN)
+    }
     drawMiniChair(px, Iw, fp.w - 0.6, 0.72, 'nx', pal)
-    drawMiniChair(px, Iw, 0.72, fp.d - 0.6, 'ny', pal)
+    if (!twoSeat) drawMiniChair(px, Iw, 0.72, fp.d - 0.6, 'ny', pal)
     return
   }
 
@@ -616,6 +622,50 @@ export function drawFixtureToPx(
     return
   }
 
+  // ---- TWO-DOOR DRESSER / WARDROBE CABINET (replaces right bookshelf in Apartment, facing +x!) ----
+  if (it.def === 'twoDoorDresser') {
+    const backD = 0.96
+    for (const [lu, lv] of [
+      [0.14, 0.16],
+      [backD - 0.24, 0.16],
+      [0.14, fp.d - 0.36],
+      [backD - 0.24, fp.d - 0.36],
+    ]) {
+      px.isoBoxD(Iw, lu, lv, 0.18, 0.2, 4, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+    }
+    const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 4)
+    // Solid oak/walnut two-door chest flat against x=0 wall
+    px.isoBoxD(Ib, 0.08, 0.08, backD, fp.d - 0.16, 40, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+    // Beveled overhanging top cap (keeps top clean for decor!)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 40), 0.04, 0.04, backD + 0.12, fp.d - 0.08, 2.6, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
+    const fX = backD + 0.08
+    const midV = fp.d * 0.5
+    // Center split seam + two subtle recessed door panels on +x face
+    px.line(...Ib(fX, midV, 2.2), ...Ib(fX, midV, 38), INK_IN)
+    px.line(...Ib(fX, 0.22, 4), ...Ib(fX, 0.22, 36.5), pal.grain)
+    px.line(...Ib(fX, fp.d - 0.22, 4), ...Ib(fX, fp.d - 0.22, 36.5), pal.grain)
+    px.line(...Ib(fX, 0.22, 36.5), ...Ib(fX, midV - 0.1, 36.5), pal.grain)
+    px.line(...Ib(fX, midV + 0.1, 36.5), ...Ib(fX, fp.d - 0.22, 36.5), pal.grain)
+    // Two vertical brass door handles
+    px.line(...Ib(fX, midV - 0.18, 17), ...Ib(fX, midV - 0.18, 25), brass)
+    px.line(...Ib(fX, midV + 0.18, 17), ...Ib(fX, midV + 0.18, 25), brass)
+    return
+  }
+
+  // ---- SMALL TRASH CAN WITH LID (tucked beside upper Apartment kitchen counter!) ----
+  if (it.def === 'trashCan') {
+    const canT: [string, string] = mood === 'night' ? ['#cfc7d6', '#9e95a8'] : ['#e8eef2', '#c2ccd4']
+    const canL: [string, string] = mood === 'night' ? ['#a69db0', '#7c7387'] : ['#c9d3db', '#9ba8b3']
+    const canR: [string, string] = mood === 'night' ? ['#736a7d', '#544c5e'] : ['#919fa8', '#6e7c85']
+    // Foot pedal bar + matte step-bin body
+    px.isoBoxD(Iw, 0.14, 0.68, 0.22, 0.12, 1.5, '#302c38', '#4a4654', '#7a7585', INK_IN)
+    px.isoBoxD(Iw, 0.08, 0.22, 0.5, 0.48, 15, canR, canL, canT, INK_D)
+    // Domed beveled lid + top rim highlight & tiny tab
+    px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 15), 0.06, 0.2, 0.54, 0.52, 2.8, canR, canT, ['#ffffff', canT[0]], INK_D, '#ffffff')
+    px.line(...Iw(0.24, 0.46, 17.9), ...Iw(0.42, 0.46, 17.9), '#545b66')
+    return
+  }
+
   // ---- CLOSET CLOTHES RACK (sleek wood/metal hanging bar w/ colorful shirts & shoe box) ----
   if (it.def === 'clothesRack') {
     // Low base shoe box tucked beneath hanging clothes
@@ -640,11 +690,22 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- CLOSET STORAGE BOXES & FOLDED CLOTHES ----
+  // ---- CLOSET STORAGE BOXES & FOLDED CLOTHES (compact 1×1 for Apartment alcove; 2×1 for House closet) ----
   if (it.def === 'storageBoxes') {
     const kTop: [string, string] = mood === 'night' ? ['#ab835c', '#856244'] : ['#e3bf94', '#c99f72']
     const kLeft: [string, string] = mood === 'night' ? ['#8f6a49', '#6e4f38'] : ['#c99f72', '#a87d56']
     const kRight: [string, string] = mood === 'night' ? ['#6b4d38', '#4f382a'] : ['#a37852', '#825c3f']
+    if (fp.w <= 1) {
+      // Compact stacked moving box + colorful folded clothes right inside the 1×1 alcove!
+      px.isoBoxD(Iw, 0.1, 0.12, 0.78, 0.76, 10, kRight, kLeft, kTop, INK_D)
+      px.line(...Iw(0.1, 0.5, 10), ...Iw(0.88, 0.5, 10), '#f2e8cf')
+      px.line(...Iw(0.1, 0.5, 10), ...Iw(0.1, 0.5, 7.6), '#f2e8cf')
+      px.rect(...Iw(0.32, 0.88, 5.5), 4, 2, '#fff9eb')
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 10), 0.18, 0.2, 0.62, 0.58, 3.2, ['#406999', '#2b4b73'], ['#73a4d9', '#4a7cb5'], ['#a6ccf2', '#73a4d9'], INK_IN)
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 13.2), 0.2, 0.22, 0.58, 0.54, 3.0, pal.secD, pal.secM, pal.secT, INK_IN)
+      px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 16.2), 0.22, 0.24, 0.54, 0.5, 2.8, pal.accD, pal.accM, pal.accT, INK_IN)
+      return
+    }
     // Bottom large cardboard moving box + packing tape & label
     px.isoBoxD(Iw, 0.12, 0.12, 0.78, 0.76, 11, kRight, kLeft, kTop, INK_D)
     px.line(...Iw(0.12, 0.5, 11), ...Iw(0.9, 0.5, 11), '#f2e8cf')

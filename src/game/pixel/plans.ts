@@ -61,12 +61,14 @@ export type FixtureDefKey =
   | 'bed'
   | 'desk'
   | 'dresser'
+  | 'twoDoorDresser'
   | 'table'
   | 'kitchenCounter'
   | 'fridge'
   | 'tub'
   | 'toilet'
   | 'vanity'
+  | 'trashCan'
   | 'clothesRack'
   | 'storageBoxes'
   | 'planterBox'
@@ -90,8 +92,8 @@ export interface GridItem {
   d?: number
   /** Facing direction in tile space: +x down-right, -x up-left, +y down-left, -y up-right. */
   facing?: Facing
-  /** Optional variant hint (e.g. 'island' turns a kitchen counter into a prep/coffee bar). */
-  variant?: 'island' | 'main'
+  /** Optional variant hint (e.g. 'island' coffee bar or 'twoSeat' 2-chair table). */
+  variant?: 'island' | 'main' | 'twoSeat'
 }
 
 const T_MAP: Record<string, TileRoom> = {
@@ -132,12 +134,14 @@ export const FIXTURE_DEFS: Record<FixtureDefKey, FixtureDef> = {
   bed: { name: 'Queen Bed', w: 3, d: 3, kind: 'proc' },
   desk: { name: 'Studio Desk', w: 2, d: 2, kind: 'proc' },
   dresser: { name: 'Small Dresser', w: 1, d: 1, kind: 'proc' },
+  twoDoorDresser: { name: 'Two-Door Dresser', w: 2, d: 2, kind: 'proc' },
   table: { name: 'Patio Table', w: 2, d: 2, kind: 'proc' },
   kitchenCounter: { name: 'Kitchen Counter', w: 3, d: 1, kind: 'proc' },
   fridge: { name: 'Retro Fridge', w: 1, d: 1, kind: 'proc' },
   tub: { name: 'Bathtub', w: 2, d: 1, kind: 'proc' },
   toilet: { name: 'WC', w: 1, d: 1, kind: 'proc' },
   vanity: { name: 'Sink Vanity', w: 1, d: 1, kind: 'proc' },
+  trashCan: { name: 'Trash Can', w: 1, d: 1, kind: 'proc' },
   clothesRack: { name: 'Clothes Rack', w: 2, d: 1, kind: 'proc' },
   storageBoxes: { name: 'Storage Boxes', w: 2, d: 1, kind: 'proc' },
   planterBox: { name: 'Planter Box', w: 1, d: 2, kind: 'proc' },
@@ -462,17 +466,19 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
       { id: 'a_bed', def: 'bed', gx: 0, gy: 0, w: 3, d: 3, facing: 'py' },
       { id: 'a_desk', def: 'desk', gx: 3, gy: 0, w: 2, d: 2, facing: 'py' },
       { id: 'a_plnt', def: 'planterBox', gx: 7, gy: 2, w: 1, d: 2, facing: 'nx' },
-      { id: 'a_shelf1', def: 'shelf', gx: 0, gy: 4, w: 2, d: 2, facing: 'px' },
+      { id: 'a_drsr', def: 'twoDoorDresser', gx: 0, gy: 4, w: 2, d: 2, facing: 'px' },
       { id: 'a_shelf2', def: 'shelf', gx: 0, gy: 6, w: 2, d: 2, facing: 'px' },
       { id: 'a_sofa', def: 'sofa', gx: 3, gy: 5, w: 2, d: 3, facing: 'px' },
       { id: 'a_tv', def: 'tv', gx: 6, gy: 5, w: 2, d: 3, facing: 'nx' },
       { id: 'a_cntr1', def: 'kitchenCounter', gx: 0, gy: 9, w: 3, d: 1, facing: 'py', variant: 'main' },
+      { id: 'a_trsh', def: 'trashCan', gx: 3, gy: 9, w: 1, d: 1, facing: 'py' },
       { id: 'a_frdg', def: 'fridge', gx: 0, gy: 11, w: 1, d: 1, facing: 'ny' },
       { id: 'a_cntr2', def: 'kitchenCounter', gx: 1, gy: 11, w: 3, d: 1, facing: 'ny', variant: 'island' },
-      { id: 'a_tbl', def: 'table', gx: 4, gy: 10, w: 2, d: 2, facing: 'py' },
+      { id: 'a_tbl', def: 'table', gx: 4, gy: 10, w: 2, d: 2, facing: 'py', variant: 'twoSeat' },
       { id: 'a_tub', def: 'tub', gx: 0, gy: 15, w: 2, d: 1, facing: 'ny' },
       { id: 'a_wc', def: 'toilet', gx: 0, gy: 12, w: 1, d: 1, facing: 'py' },
       { id: 'a_sink', def: 'vanity', gx: 2, gy: 12, w: 1, d: 1, facing: 'py' },
+      { id: 'a_box', def: 'storageBoxes', gx: 4, gy: 15, w: 1, d: 1, facing: 'ny' },
     ]
   }
   return [
