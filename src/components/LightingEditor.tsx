@@ -5,7 +5,6 @@ import {
   DEFAULT_LIGHTING_TUNING,
   applyLightingTuning,
   collectLightSources,
-  defaultLayerForSource,
   type CustomLightSpec,
   type LightShape,
   type LightSource,
@@ -177,7 +176,6 @@ export function LightingEditor() {
       id,
       label: `Custom ${tuning.custom[homeType].length + 1}`,
       shape: 'square',
-      layer: 'top',
       cx: Math.round(WORLD_W * 0.5),
       cy: Math.round(WORLD_H * 0.5),
       rx: 38,
@@ -186,7 +184,7 @@ export function LightingEditor() {
       outerHex: '#ffaa33',
       cutAlpha: 0.92,
       cutScale: 1.0,
-      cutSoftness: 0.58,
+      cutSoftness: 0.55,
       tintAlpha: 0.24,
       dotScale: 0.95,
     }
@@ -331,11 +329,11 @@ export function LightingEditor() {
       return <polygon points={pts} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
     }
     if (cShape === 'square') {
-      const rx = s.rx * 1.15 * cScale
-      const ry = s.ry * 1.15 * cScale
+      const rx = s.rx * 1.45 * cScale
+      const ry = s.ry * 1.45 * cScale
       return <rect x={s.cx - rx} y={s.cy - ry} width={rx * 2} height={ry * 2} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
     }
-    return <ellipse cx={s.cx} cy={s.cy} rx={s.rx * 1.08 * cScale} ry={s.ry * 1.08 * cScale} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
+    return <ellipse cx={s.cx} cy={s.cy} rx={s.rx * 1.45 * cScale} ry={s.ry * 1.45 * cScale} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
   }
 
   const overlay = showOutlines ? (
@@ -352,7 +350,7 @@ export function LightingEditor() {
       {activeSources.map(s => {
         const selected = s.id === activeSelectedId
         const isCustom = customIds.has(s.id)
-        const stroke = selected ? '#ffe066' : isCustom ? '#ff72b8' : defaultLayerForSource(s) === 'top' ? '#5ef2d6' : '#7ac8ff'
+        const stroke = selected ? '#ffe066' : isCustom ? '#ff72b8' : '#5ef2d6'
         const sw = (selected ? 2.1 : 1.0) / Math.max(1, zoom * 0.75)
         const rHandle = (selected ? 6.5 : 4.5) / Math.max(1, zoom * 0.7)
         const startDrag = (e: React.PointerEvent) => {
@@ -604,8 +602,8 @@ export function LightingEditor() {
             </div>
 
             <p className="text-xs opacity-75">
-              Scroll to zoom (100–400%), drag empty space to pan, drag dots to move lights. Outlines: <span className="font-semibold text-[#7ac8ff]">blue</span> = behind furn,{' '}
-              <span className="font-semibold text-[#2fbf9b]">mint</span> = above furn, <span className="font-semibold text-[#d9a21b]">yellow</span> = selected light,{' '}
+              Scroll to zoom (100–400%), drag empty space to pan, drag dots to move lights. Outlines: <span className="font-semibold text-[#2fbf9b]">mint</span> = light,{' '}
+              <span className="font-semibold text-[#ff72b8]">pink</span> = custom light, <span className="font-semibold text-[#d9a21b]">yellow</span> = selected light,{' '}
               <span className="font-semibold">white dotted</span> = darkness cutout hole.
             </p>
           </div>
@@ -733,37 +731,6 @@ export function LightingEditor() {
                     })}
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold opacity-80">Layer</span>
-                  <div className="px-group">
-                    {(['floor', 'top'] as const).map(ly => {
-                      const cur = selCustom ? selCustom.layer : selOv.layer ?? (selBase ? defaultLayerForSource(selBase) : 'floor')
-                      return (
-                        <button
-                          key={ly}
-                          type="button"
-                          data-active={cur === ly ? 'true' : 'false'}
-                          onClick={() => (selCustom ? updateCustom(selCustom.id, { layer: ly }) : updateOverride(activeSelectedId, { layer: ly }))}
-                          className="px-2 py-0.5 text-[11px] font-semibold"
-                        >
-                          {ly === 'floor' ? 'Behind Furn' : 'Above Furn'}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {!selCustom ? (
-                  <label className="flex items-center gap-2 text-xs font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={selOv.useClip !== false}
-                      onChange={e => updateOverride(activeSelectedId, { useClip: e.target.checked })}
-                    />
-                    Clip to room walls
-                  </label>
-                ) : null}
 
                 {selCustom ? (
                   <>

@@ -5,9 +5,7 @@ import {
   LIGHT_DOT_DENSITY,
   applyLightingTuning,
   collectLightSources,
-  defaultLayerForSource,
-  renderFloorLightLayer,
-  renderTopLightLayer,
+  renderLightingFrame,
 } from '../src/game/pixel/lighting'
 import { HOUSE_PLANS, SPOT_COORDS, defaultFixtures } from '../src/game/pixel/plans'
 
@@ -15,11 +13,11 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 
 function makeMockCtx() {
   const grad = { addColorStop: () => {} }
-  const ops: { globalCompositeOperation: string; history: string[]; rects: number; clips: number } = {
+  const ops: { globalCompositeOperation: string; history: string[]; rects: number; gradients: number } = {
     globalCompositeOperation: 'source-over',
     history: [],
     rects: 0,
-    clips: 0,
+    gradients: 0,
   }
   const ctx = {
     imageSmoothingEnabled: false,
@@ -46,27 +44,30 @@ function makeMockCtx() {
     moveTo: () => {},
     lineTo: () => {},
     closePath: () => {},
-    clip: () => {
-      ops.clips++
-    },
     arc: () => {},
     fill: () => {},
     stroke: () => {},
     drawImage: () => {},
-    createLinearGradient: () => grad,
-    createRadialGradient: () => grad,
+    createLinearGradient: () => {
+      ops.gradients++
+      return grad
+    },
+    createRadialGradient: () => {
+      ops.gradients++
+      return grad
+    },
   } as unknown as CanvasRenderingContext2D
   return { ctx, ops }
 }
 
-describe('cozy carved cutout & room-layered stipple lighting', () => {
+describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
   const shops = buildShops()
   const index = productIndex(shops)
   const lampId = Object.keys(index).find(id => index[id].cat === 'lamp')!
   const lightsId = Object.keys(index).find(id => index[id].cat === 'lights')!
   const speakerId = Object.keys(index).find(id => index[id].isSpeaker)!
 
-  it('locks dot density at 45%, omits door lights, and clips sources to rooms', () => {
+  it('locks dot density at 45%, omits door lights, and preserves shaped emitters', () => {
     expect(LIGHT_DOT_DENSITY).toBe(0.45)
 
     for (const homeType of ['house', 'apartment'] as const) {
@@ -81,9 +82,8 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
         mood: 'night',
       })
 
-      // Door light effect removed as requested
       expect(sources.some(s => (s.kind as string) === 'door')).toBe(false)
-      expect(sources.some(s => s.kind === 'window' && s.shape === 'quad' && s.alwaysOn && s.wallClip)).toBe(true)
+      expect(sources.some(s => s.kind === 'window' && s.shape === 'quad' && s.alwaysOn)).toBe(true)
       expect(sources.some(s => s.kind === 'tv' && s.shape === 'quad')).toBe(true)
       expect(sources.some(s => s.kind === 'monitor' && s.shape === 'square')).toBe(true)
       expect(sources.some(s => s.kind === 'stove' && s.shape === 'round')).toBe(true)
@@ -99,12 +99,11 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
       for (const s of sources) {
         expect(s.innerHex, s.id).toMatch(HEX6)
         expect(s.outerHex, s.id).toMatch(HEX6)
-        expect(s.clipPoly?.length ?? 0, `${homeType}:${s.id}`).toBeGreaterThanOrEqual(3)
       }
     }
   })
 
-  it('applies silhouette destination-in mask and destination-out cutouts cleanly', () => {
+  it('renders carved destination-out darkness & stipple dots cleanly with lights ON and OFF', () => {
     const plan = HOUSE_PLANS.house
     const sources = collectLightSources({
       plan,
@@ -116,38 +115,29 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
       mood: 'night',
     })
 
-    const floorOn = makeMockCtx()
-    renderFloorLightLayer(floorOn.ctx, sources, { mood: 'night', lightsOn: true, timeSec: 1.2, animate: true })
-    expect(floorOn.ops.clips).toBeGreaterThan(5)
-    expect(floorOn.ops.rects).toBeGreaterThan(100)
-
-    const topOn = makeMockCtx()
-    const darkOn = makeMockCtx()
-    const fakeSil = {} as HTMLCanvasElement
-    renderTopLightLayer(
-      topOn.ctx,
-      { getContext: () => darkOn.ctx } as unknown as HTMLCanvasElement,
-      fakeSil,
+    const onMain = makeMockCtx()
+    const onDark = makeMockCtx()
+    renderLightingFrame(
+      onMain.ctx,
+      { getContext: () => onDark.ctx } as unknown as HTMLCanvasElement,
       sources,
-      { mood: 'night', lightsOn: true, timeSec: 1.2, animate: true },
+      { mood: 'night', lightsOn: true, timeSec: 1.5, animate: true },
     )
-    expect(darkOn.ops.history).toContain('destination-in')
-    expect(darkOn.ops.history).toContain('destination-out')
-    expect(darkOn.ops.clips).toBeGreaterThan(5)
+    expect(onDark.ops.history).toContain('destination-out')
+    expect(onMain.ops.rects).toBeGreaterThan(200)
 
-    const topOff = makeMockCtx()
-    const darkOff = makeMockCtx()
-    renderTopLightLayer(
-      topOff.ctx,
-      { getContext: () => darkOff.ctx } as unknown as HTMLCanvasElement,
-      fakeSil,
+    const offMain = makeMockCtx()
+    const offDark = makeMockCtx()
+    renderLightingFrame(
+      offMain.ctx,
+      { getContext: () => offDark.ctx } as unknown as HTMLCanvasElement,
       sources,
-      { mood: 'night', lightsOn: false, timeSec: 1.2, animate: false },
+      { mood: 'night', lightsOn: false, timeSec: 1.5, animate: false },
     )
-    expect(topOff.ops.rects).toBeLessThan(topOn.ops.rects)
+    expect(offMain.ops.rects).toBeLessThan(onMain.ops.rects)
   })
 
-  it('applies LightingTuning overrides (disable, shift, shape, layer, colors, custom lights)', () => {
+  it('applies LightingTuning overrides and global cutout toggle', () => {
     const plan = HOUSE_PLANS.house
     const base = collectLightSources({
       plan,
@@ -164,17 +154,7 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
         ...DEFAULT_LIGHTING_TUNING,
         sources: {
           ceil_bath: { enabled: false },
-          fx_h_tv: {
-            dx: 12,
-            dy: -8,
-            shape: 'square',
-            layer: 'top',
-            outerHex: '#ff88cc',
-            useClip: false,
-            cutScale: 1.4,
-            cutSoftness: 0.1,
-            cutShape: 'round',
-          },
+          fx_h_tv: { dx: 12, dy: -8, shape: 'square', outerHex: '#ff88cc', cutScale: 1.4, cutSoftness: 0.1, cutShape: 'round' },
         },
         custom: {
           house: [
@@ -182,7 +162,6 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
               id: 'custom_1',
               label: 'Custom 1',
               shape: 'round',
-              layer: 'top',
               cx: 480,
               cy: 280,
               rx: 32,
@@ -205,24 +184,20 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
     expect(tv.cx).toBe(baseTv.cx + 12)
     expect(tv.cy).toBe(baseTv.cy - 8)
     expect(tv.shape).toBe('square')
-    expect(defaultLayerForSource(tv)).toBe('top')
-    expect(tv.clipPoly).toBeUndefined()
     expect(tv.outerHex).toBe('#ff88cc')
     expect(tv.cutScale).toBe(1.4)
     expect(tv.cutSoftness).toBe(0.1)
     expect(tv.cutShape).toBe('round')
     expect(tuned.some(s => s.id === 'custom_1')).toBe(true)
 
-    // Global cutout toggle disables destination-out carving
-    const topNoCut = makeMockCtx()
+    const mainNoCut = makeMockCtx()
     const darkNoCut = makeMockCtx()
-    renderTopLightLayer(
-      topNoCut.ctx,
+    renderLightingFrame(
+      mainNoCut.ctx,
       { getContext: () => darkNoCut.ctx } as unknown as HTMLCanvasElement,
-      {} as HTMLCanvasElement,
       base,
       { mood: 'night', lightsOn: true, timeSec: 0, animate: false, tuning: { ...DEFAULT_LIGHTING_TUNING, cutoutEnabled: false } },
     )
-    expect(darkNoCut.ops.clips).toBe(0)
+    expect(darkNoCut.ops.gradients).toBe(0)
   })
 })

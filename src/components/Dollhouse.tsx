@@ -33,8 +33,7 @@ import { buildItemSprite } from '../game/pixel/itemSprites'
 import {
   applyLightingTuning,
   collectLightSources,
-  renderFloorLightLayer,
-  renderTopLightLayer,
+  renderLightingFrame,
   type LightingTuning,
 } from '../game/pixel/lighting'
 import { buildPlayerSprite, buildSprite } from '../game/pixel/sprites'
@@ -650,11 +649,9 @@ export function Dollhouse({
   const bgRef = useRef<HTMLCanvasElement>(null)
   const backRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
-  const floorLightRef = useRef<HTMLCanvasElement>(null)
   const furnRef = useRef<HTMLCanvasElement>(null)
   const lightRef = useRef<HTMLCanvasElement>(null)
   const liftRef = useRef<HTMLCanvasElement>(null)
-  const silhouetteRef = useRef<HTMLCanvasElement | null>(null)
 
   const plan = HOUSE_PLANS[homeType]
   const coords = SPOT_COORDS[homeType]
@@ -1057,21 +1054,8 @@ export function Dollhouse({
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
 
-    // Cache exact diorama silhouette (back walls ∪ floors/slab ∪ furniture/half-walls)
-    // so the carved destination-out darkness mask NEVER darkens the sky/yard/city backdrop!
-    if (typeof document !== 'undefined') {
-      const sil = silhouetteRef.current ?? document.createElement('canvas')
-      sil.width = WORLD_W
-      sil.height = WORLD_H
-      const sctx = sil.getContext('2d')
-      if (sctx) {
-        sctx.clearRect(0, 0, WORLD_W, WORLD_H)
-        sctx.drawImage(backCv, 0, 0)
-        sctx.drawImage(floorCv, 0, 0)
-        sctx.drawImage(furnCv, 0, 0)
-      }
-      silhouetteRef.current = sil
-    }
+    // Subtle base tint over furniture; the carved destination-out darkness mask handles deep shadows cleanly!
+    applyCanvasMoodWash(fuCtx, WORLD_W, WORLD_H, mood, 1.0)
 
     // Populate lifted room canvas strictly from the room's own floor polygon + its own tile-owned fixtures!
     const liftCv = liftRef.current
@@ -1105,6 +1089,7 @@ export function Dollhouse({
           drawFixture(it)
           tctx.clearRect(0, 0, WORLD_W, WORLD_H)
           blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+          applyCanvasMoodWash(tctx, WORLD_W, WORLD_H, mood, 0.65)
           lCtx.drawImage(tmpCv, 0, 0)
         }
       }
@@ -1192,19 +1177,13 @@ export function Dollhouse({
   }, [plan, homeType, fixtures, placed, index, itemColors, coords, mood, lightingTuning])
 
   useEffect(() => {
-    const floorCv = floorLightRef.current
-    const topCv = lightRef.current
-    if (!floorCv || !topCv) return
-    const flCtx = floorCv.getContext('2d')
-    const topCtx = topCv.getContext('2d')
-    if (!flCtx || !topCtx) return
-    if (floorCv.width !== WORLD_W || floorCv.height !== WORLD_H) {
-      floorCv.width = WORLD_W
-      floorCv.height = WORLD_H
-    }
-    if (topCv.width !== WORLD_W || topCv.height !== WORLD_H) {
-      topCv.width = WORLD_W
-      topCv.height = WORLD_H
+    const cv = lightRef.current
+    if (!cv) return
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    if (cv.width !== WORLD_W || cv.height !== WORLD_H) {
+      cv.width = WORLD_W
+      cv.height = WORLD_H
     }
     const darkCv = document.createElement('canvas')
     darkCv.width = WORLD_W
@@ -1218,15 +1197,8 @@ export function Dollhouse({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const draw = (timeSec: number) => {
-      renderFloorLightLayer(flCtx, lightSources, {
-        mood,
-        lightsOn,
-        timeSec,
-        animate: !reduced,
-        tuning: lightingTuning,
-      })
-      renderTopLightLayer(topCtx, darkCv, silhouetteRef.current, lightSources, {
+    const draw = (timeSec: number) =>
+      renderLightingFrame(ctx, darkCv, lightSources, {
         mood,
         lightsOn,
         timeSec,
@@ -1234,7 +1206,6 @@ export function Dollhouse({
         excludeDarkPoly,
         tuning: lightingTuning,
       })
-    }
 
     draw(0)
     if (reduced || typeof requestAnimationFrame !== 'function') return
@@ -1250,7 +1221,7 @@ export function Dollhouse({
     }
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [lightSources, mood, lightsOn, lightingTuning, isRoomFocused, focusedRoom, plan, palette, theme, showGrid, fixtures, moveMode, interactive])
+  }, [lightSources, mood, lightsOn, lightingTuning, isRoomFocused, focusedRoom, plan])
 
   // Smooth zoom transform toward focused room
   const zoomStyle = useMemo(() => {
@@ -1287,16 +1258,9 @@ export function Dollhouse({
         className="absolute inset-0 origin-center transition-transform duration-500 ease-out"
         style={zoomStyle}
       >
-        <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 z-0 h-full w-full" />
-        <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 z-0 h-full w-full" />
-        <canvas
-          ref={floorLightRef}
-          width={WORLD_W}
-          height={WORLD_H}
-          data-floor-light-canvas=""
-          className="px-canvas pointer-events-none absolute inset-0 z-[1] h-full w-full"
-        />
-        <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 z-[2] h-full w-full" />
+        <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas
           ref={lightRef}
           width={WORLD_W}
