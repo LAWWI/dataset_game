@@ -23,7 +23,7 @@ const AXIS_LABELS: [Pole, Pole, string, string][] = [
 export function Result({ state, index, respondent, quiz, typeUses, onRestart, homePrefs }: {
   state: GameState; index: Record<string, Product>; respondent: string; quiz: QuizAnswer[]; typeUses: TypeUses; onRestart: () => void; homePrefs?: HomePrefs
 }) {
-  const prefs: HomePrefs = homePrefs ?? { homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {} }
+  const prefs: HomePrefs = homePrefs ?? { homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {}, lightsOn: true }
   const speakers = Object.values(state.placed).map(id => index[id]).filter(p => p?.isSpeaker)
   const mbti = computeHomeMbti(quiz, typeUses, state, index)
   const houseWrapRef = useRef<HTMLDivElement>(null)
@@ -117,6 +117,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
           palette={prefs.palette}
           theme={prefs.theme}
           itemColors={prefs.itemColors}
+          lightsOn={prefs.lightsOn ?? true}
           focusedRoom={null}
           onFocusRoom={() => {}}
           placed={state.placed}

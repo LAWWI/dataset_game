@@ -20,6 +20,7 @@ export interface HomePrefs {
   palette: PaletteName
   theme: ThemeStyle
   itemColors: Record<string, string>
+  lightsOn?: boolean
 }
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
@@ -60,6 +61,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [palette, setPalette] = useState<PaletteName>(homePrefs?.palette ?? 'teal')
   const [theme, setTheme] = useState<ThemeStyle>(homePrefs?.theme ?? 'japandi')
   const [itemColors, setItemColors] = useState<Record<string, string>>(homePrefs?.itemColors ?? {})
+  const [lightsOn, setLightsOn] = useState<boolean>(homePrefs?.lightsOn ?? true)
   const [room, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<string | null>(null)
   const [showRoomTray, setShowRoomTray] = useState(false)
@@ -88,7 +90,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   useEffect(() => { window.scrollTo(0, 0) }, [phase])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (!walking) return; const t = setTimeout(() => setWalking(false), 600); return () => clearTimeout(t) }, [walking, me])
-  useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette, theme, itemColors }) }, [homeType, mood, palette, theme, itemColors, onHomePrefsChange])
+  useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette, theme, itemColors, lightsOn }) }, [homeType, mood, palette, theme, itemColors, lightsOn, onHomePrefsChange])
 
   const total = spent(placed, index)
   const score = homeScore(placed, index)
@@ -326,6 +328,16 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              data-lights-toggle=""
+              data-active={lightsOn ? 'true' : 'false'}
+              aria-pressed={lightsOn}
+              onClick={() => { sfx.tap(); setLightsOn(on => !on) }}
+              className="px-btn min-h-11 px-2.5 text-xs font-semibold"
+            >
+              {lightsOn ? '💡 เปิดไฟ' : '🕯 ปิดไฟ'}
+            </button>
             <div className="px-group" role="group" aria-label="สไตล์ห้อง">
               {([['japandi', 'Japandi'], ['retro', 'Retro'], ['lofi', 'Lo-Fi']] as const).map(([th, label]) => (
                 <button
@@ -385,6 +397,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             palette={palette}
             theme={theme}
             itemColors={itemColors}
+            lightsOn={lightsOn}
             focusedRoom={focusedRoom}
             onFocusRoom={handleFocusRoom}
             placed={placed}

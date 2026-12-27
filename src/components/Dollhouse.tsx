@@ -30,6 +30,7 @@ import {
 } from '../game/pixel/plans'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
 import { buildItemSprite } from '../game/pixel/itemSprites'
+import { collectLightSources, renderLightingFrame } from '../game/pixel/lighting'
 import { buildPlayerSprite, buildSprite } from '../game/pixel/sprites'
 
 export interface DollhouseProps {
@@ -38,6 +39,7 @@ export interface DollhouseProps {
   palette: PaletteName
   theme?: ThemeStyle
   itemColors?: Record<string, string>
+  lightsOn?: boolean
   focusedRoom: string | null
   onFocusRoom: (room: string | null) => void
   placed: Record<string, string>
@@ -84,7 +86,32 @@ const SPOT_TO_FIXTURE: Record<HomeType, Record<string, string>> = {
   },
 }
 
-function PixelItemBadge({ product, mood, colorOverride }: { product: Product; mood: Mood; colorOverride?: string }) {
+function applyCanvasMoodWash(ctx: CanvasRenderingContext2D, w: number, h: number, mood: Mood, strength = 1) {
+  const base =
+    mood === 'night'
+      ? { rgb: '26, 18, 58', a: 0.16 * strength }
+      : mood === 'golden'
+        ? { rgb: '255, 148, 72', a: 0.09 * strength }
+        : null
+  if (!base || base.a <= 0.005) return
+  const prev = ctx.globalCompositeOperation
+  ctx.globalCompositeOperation = 'source-atop'
+  ctx.fillStyle = `rgba(${base.rgb}, ${base.a.toFixed(3)})`
+  ctx.fillRect(0, 0, w, h)
+  ctx.globalCompositeOperation = prev
+}
+
+function PixelItemBadge({
+  product,
+  mood,
+  colorOverride,
+  lightsOn = true,
+}: {
+  product: Product
+  mood: Mood
+  colorOverride?: string
+  lightsOn?: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const spr = useMemo(() => buildItemSprite(product, mood, colorOverride), [product, mood, colorOverride])
 
@@ -100,7 +127,9 @@ function PixelItemBadge({ product, mood, colorOverride }: { product: Product; mo
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, spr.w, spr.h)
     blitFast(ctx, spr.buf, spr.w, spr.h, 1)
-  }, [spr])
+    const isEmissive = lightsOn && (product.cat === 'lamp' || product.cat === 'lights')
+    applyCanvasMoodWash(ctx, spr.w, spr.h, mood, isEmissive ? 0.25 : 1.0)
+  }, [spr, mood, lightsOn, product.cat])
 
   return (
     <canvas
@@ -130,7 +159,8 @@ function PixelAvatar({ shirt, hair, mood, facing = 1 }: { shirt: string; hair: s
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, spr.w, spr.h)
     blitFast(ctx, spr.buf, spr.w, spr.h, 1)
-  }, [spr])
+    applyCanvasMoodWash(ctx, spr.w, spr.h, mood, 0.9)
+  }, [spr, mood])
 
   return (
     <canvas
@@ -593,6 +623,7 @@ export function Dollhouse({
   palette,
   theme = 'japandi',
   itemColors,
+  lightsOn = true,
   focusedRoom,
   onFocusRoom,
   placed,
@@ -610,6 +641,7 @@ export function Dollhouse({
   const backRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
   const furnRef = useRef<HTMLCanvasElement>(null)
+  const lightRef = useRef<HTMLCanvasElement>(null)
   const liftRef = useRef<HTMLCanvasElement>(null)
 
   const plan = HOUSE_PLANS[homeType]
@@ -1009,50 +1041,12 @@ export function Dollhouse({
       }
     }
 
-    // LAYER 4: GOLDEN HOUR SUNBEAM (floating bottom-left string lights removed)
-    if (mood === 'golden' && tctx) {
-      scratch.buf.fill(null)
-      scratch.ditherBeam(80, 320, 280, 760, '#ffe099', '#ffe099')
-      tctx.clearRect(0, 0, WORLD_W, WORLD_H)
-      blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
-      fuCtx.globalAlpha = 0.28
-      fuCtx.drawImage(tmpCv, 0, 0)
-      fuCtx.globalAlpha = 1
-    }
-
-    if (bgCv.width !== WORLD_W || bgCv.height !== WORLD_H) {
-      bgCv.width = WORLD_W
-      bgCv.height = WORLD_H
-    }
-    if (backCv.width !== WORLD_W || backCv.height !== WORLD_H) {
-      backCv.width = WORLD_W
-      backCv.height = WORLD_H
-    }
-    if (floorCv.width !== WORLD_W || floorCv.height !== WORLD_H) {
-      floorCv.width = WORLD_W
-      floorCv.height = WORLD_H
-    }
-
     blitFast(bgCtx, bgCore.buf, WORLD_W, WORLD_H, 1)
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
 
-    // Atmospheric time-of-day color wash over painted furniture pixels (keeps transparent bg untouched!)
-    const moodWash =
-      mood === 'night'
-        ? 'rgba(26, 18, 58, 0.34)'
-        : mood === 'golden'
-          ? 'rgba(255, 148, 72, 0.16)'
-          : null
-    const applyMoodWash = (ctx: CanvasRenderingContext2D) => {
-      if (!moodWash) return
-      const prev = ctx.globalCompositeOperation
-      ctx.globalCompositeOperation = 'source-atop'
-      ctx.fillStyle = moodWash
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H)
-      ctx.globalCompositeOperation = prev
-    }
-    applyMoodWash(fuCtx)
+    // Subtle base tint over furniture; the carved destination-out darkness mask handles deep shadows cleanly!
+    applyCanvasMoodWash(fuCtx, WORLD_W, WORLD_H, mood, 1.0)
 
     // Populate lifted room canvas strictly from the room's own floor polygon + its own tile-owned fixtures!
     const liftCv = liftRef.current
@@ -1086,7 +1080,7 @@ export function Dollhouse({
           drawFixture(it)
           tctx.clearRect(0, 0, WORLD_W, WORLD_H)
           blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
-          applyMoodWash(tctx)
+          applyCanvasMoodWash(tctx, WORLD_W, WORLD_H, mood, 0.65)
           lCtx.drawImage(tmpCv, 0, 0)
         }
       }
@@ -1150,6 +1144,76 @@ export function Dollhouse({
     return { ...base, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
   }
 
+  // Dedicated dynamic lighting loop: carved destination-out darkness + 1px fine shaped stipple (45%) w/ calm glitter
+  const lightSources = useMemo(
+    () =>
+      collectLightSources({
+        plan,
+        homeType,
+        fixtures,
+        placed,
+        index,
+        itemColors,
+        resolveSpot: spotId => {
+          const base = coords[spotId]
+          if (!base) return null
+          const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
+          const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
+          if (!linked) return base
+          const fp = itemFootprint(linked)
+          return { ...base, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
+        },
+        mood,
+      }),
+    [plan, homeType, fixtures, placed, index, itemColors, coords, mood],
+  )
+
+  useEffect(() => {
+    const cv = lightRef.current
+    if (!cv) return
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    if (cv.width !== WORLD_W || cv.height !== WORLD_H) {
+      cv.width = WORLD_W
+      cv.height = WORLD_H
+    }
+    const darkCv = document.createElement('canvas')
+    darkCv.width = WORLD_W
+    darkCv.height = WORLD_H
+    const excludeDarkPoly =
+      isRoomFocused && focusedRoom && plan.rooms[focusedRoom]
+        ? plan.rooms[focusedRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+        : undefined
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const draw = (timeSec: number) =>
+      renderLightingFrame(ctx, darkCv, lightSources, {
+        mood,
+        lightsOn,
+        timeSec,
+        animate: !reduced,
+        excludeDarkPoly,
+      })
+
+    draw(0)
+    if (reduced || typeof requestAnimationFrame !== 'function') return
+
+    let rafId = 0
+    let lastDraw = 0
+    const tick = (now: number) => {
+      if (now - lastDraw >= 85) {
+        lastDraw = now
+        draw(now * 0.001)
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [lightSources, mood, lightsOn, isRoomFocused, focusedRoom, plan])
+
   // Smooth zoom transform toward focused room
   const zoomStyle = useMemo(() => {
     if (!focusedRoom) return { transform: 'scale(1) translate(0%, 0%)' }
@@ -1188,6 +1252,14 @@ export function Dollhouse({
         <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas
+          ref={lightRef}
+          width={WORLD_W}
+          height={WORLD_H}
+          data-light-canvas=""
+          data-lights={lightsOn ? 'on' : 'off'}
+          className="px-canvas pointer-events-none absolute inset-0 z-[3] h-full w-full"
+        />
 
         {/* Dark vignette fade over non-selected rooms — oversized + userSpaceOnUse mask so zoom-to-edge never clips! */}
         {!moveMode && interactive ? (
@@ -1563,7 +1635,7 @@ export function Dollhouse({
                           ♪
                         </span>
                       ) : null}
-                      <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} />
+                      <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} lightsOn={lightsOn} />
                     </span>
                   ) : null}
                 </button>
@@ -1588,7 +1660,7 @@ export function Dollhouse({
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
                   <span className={`block ${speakerSizeClass(item)}`}>
-                    <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} />
+                    <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} lightsOn={lightsOn} />
                   </span>
                 </div>
               )

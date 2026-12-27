@@ -183,4 +183,14 @@ describe('floorplans & Style B sprites', () => {
     expect(night.priT[0]).not.toBe(day.priT[0])
     expect(golden.woodL[0]).not.toBe(night.woodL[0])
   })
+
+  it('keeps avatar eyes and white sparkle unobstructed below the hair cap', () => {
+    const av = buildPlayerSprite('#ff6b4a', '#3d2224', 'day')
+    const at = (x: number, y: number) => av.buf[y * av.w + x]
+    // fy = 49, eyes at x = 16..17 and 22..23, y = 13..15
+    expect(at(16, 13)).toBe('#ffffff')
+    expect(at(22, 13)).toBe('#ffffff')
+    expect(at(16, 14)).toBe('#1f121d')
+    expect(at(22, 14)).toBe('#1f121d')
+  })
 })

@@ -310,9 +310,9 @@ export function buildPlayerSprite(shirtHex: string, hairHex: string, mood: Mood)
   px.line(cx - 6, fy - 22, cx + 6, fy - 22, '#fff8eb')
   px.rect(cx - 10, fy - 26, 3, 10, [shade(shirt, mDark + 0.08), shade(shirt, mDark - 0.14)], INK_D)
   px.rect(cx + 7, fy - 26, 3, 10, [shade(shirt, mDark + 0.08), shade(shirt, mDark - 0.14)], INK_D)
-  // Head & hair cap
+  // Head & hair cap (raised slightly so eyes stay crisp and unobstructed)
   px.discD(cx, fy - 35, 8.2, 7.6, [skinHi, skinMid, skinLo], INK_D)
-  px.discD(cx, fy - 40, 8.8, 5.2, [shade(hair, mDark + 0.18), shade(hair, mDark), shade(hair, mDark - 0.22)], INK_D)
+  px.discD(cx, fy - 41.5, 8.8, 4.2, [shade(hair, mDark + 0.18), shade(hair, mDark), shade(hair, mDark - 0.22)], INK_D)
   // Eyes w/ white sparkle, blush, smile
   px.rect(cx - 4, fy - 36, 2, 3, INK_D)
   px.rect(cx + 2, fy - 36, 2, 3, INK_D)

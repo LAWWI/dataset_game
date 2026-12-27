@@ -30,7 +30,7 @@ export default function App() {
   const [shops, setShops] = useState(buildShops)
   const [typeUses, setTypeUses] = useState<TypeUses>({})
   const [quiz, setQuiz] = useState<QuizAnswer[]>([])
-  const [homePrefs, setHomePrefs] = useState<HomePrefs>({ homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {} })
+  const [homePrefs, setHomePrefs] = useState<HomePrefs>({ homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {}, lightsOn: true })
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
