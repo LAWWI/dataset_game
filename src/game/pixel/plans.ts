@@ -236,8 +236,8 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
     walls: [
       { axis: 'x', pos: 15, a: 4, b: 5, style: 'wall', h: 14 },
       { axis: 'x', pos: 15, a: 5, b: 6, style: 'glass', h: 20 },
-      { axis: 'x', pos: 15, a: 6, b: 8, style: 'wall', h: 14 },
-      { axis: 'x', pos: 15, a: 8, b: 11, style: 'glass', h: 20 },
+      { axis: 'x', pos: 15, a: 6, b: 10, style: 'wall', h: 14 },
+      { axis: 'x', pos: 15, a: 10, b: 11, style: 'glass', h: 20 },
       { axis: 'x', pos: 15, a: 11, b: 13, style: 'wall', h: 14 },
       { axis: 'y', pos: 13, a: 6, b: 11, style: 'wall', h: 14 },
       { axis: 'y', pos: 13, a: 11, b: 13, style: 'glass', h: 20 },
@@ -447,7 +447,8 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
     { id: 'h_shelf', def: 'shelf', gx: 0, gy: 9, w: 2, d: 2 },
     { id: 'h_sofa', def: 'sofa', gx: 4, gy: 6, w: 2, d: 3 },
     { id: 'h_tub', def: 'tub', gx: 13, gy: 4, w: 2, d: 1 },
-    { id: 'h_wc', def: 'toilet', gx: 12, gy: 5, w: 1, d: 1 },
+    { id: 'h_wc', def: 'toilet', gx: 12, gy: 4, w: 1, d: 1 },
+    { id: 'h_sink', def: 'vanity', gx: 11, gy: 6, w: 1, d: 1 },
     { id: 'h_bed', def: 'bed', gx: 12, gy: 7, w: 3, d: 3 },
     { id: 'h_desk', def: 'desk', gx: 13, gy: 11, w: 2, d: 2 },
   ]
