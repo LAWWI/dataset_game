@@ -151,4 +151,22 @@ describe('floorplans & Style B sprites', () => {
     expect(painted.length).toBeGreaterThan(80)
     for (const c of painted) expect(c).toMatch(HEX6)
   })
+
+  it('tints the whole house/apartment roomPal (walls, trim, floors, slab, bg) for each color-base theme', () => {
+    const teal = roomPal('day', 'japandi', 'teal')
+    const pink = roomPal('day', 'japandi', 'pink')
+    const black = roomPal('day', 'japandi', 'black')
+    const matcha = roomPal('day', 'japandi', 'matcha')
+    const plum = roomPal('day', 'japandi', 'plum')
+
+    for (const rp of [pink, black, matcha, plum]) {
+      expect(rp.wallL[0]).not.toBe(teal.wallL[0])
+      expect(rp.trim).not.toBe(teal.trim)
+      expect(rp.floorL[0]).not.toBe(teal.floorL[0])
+      expect(rp.slab).not.toBe(teal.slab)
+      expect(rp.bg).not.toBe(teal.bg)
+      for (const h of collectHexes(rp)) expect(h).toMatch(HEX6)
+    }
+    expect(pink.wallL[0]).not.toBe(black.wallL[0])
+  })
 })

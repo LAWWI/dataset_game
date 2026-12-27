@@ -194,6 +194,127 @@ function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: numb
   ctx.drawImage(tmp, 0, 0)
 }
 
+function drawHouseYardBg(
+  bg: PxCore,
+  mood: Mood,
+  rp: ReturnType<typeof roomPal>,
+) {
+  // Subtle horizon bands + sky glow
+  const skyTop = mood === 'night' ? '#14122e' : mood === 'golden' ? '#e68c7a' : '#bfe3f7'
+  const skyBot = mood === 'night' ? '#2c224a' : mood === 'golden' ? '#ffd09e' : '#f7f1e1'
+  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 315], [0, 315]], [skyTop, skyBot], 'y')
+
+  // Night stars & crescent moon OR soft pixel clouds
+  if (mood === 'night') {
+    const stars: [number, number][] = [
+      [54, 42], [118, 86], [192, 34], [268, 72], [352, 28], [442, 66],
+      [548, 32], [634, 78], [712, 38], [798, 62], [866, 30], [912, 92],
+      [84, 152], [218, 134], [748, 128], [886, 158], [148, 206], [836, 198],
+    ]
+    for (const [sx, sy] of stars) bg.rect(sx, sy, 2, 2, '#fff5cc')
+    bg.discD(848, 82, 24, 24, ['#fff7cf', '#ffe28a'])
+    bg.discD(838, 76, 20, 20, skyTop)
+  } else {
+    const cl = mood === 'golden' ? ['#ffe8c4', '#ffd1ad'] : ['#ffffff', '#eaf5fc']
+    const clouds: [number, number, number][] = [[120, 74, 34], [240, 118, 24], [740, 68, 38], [858, 122, 26]]
+    for (const [cx, cy, r] of clouds) {
+      bg.discD(cx, cy, r, r * 0.42, cl)
+      bg.discD(cx - r * 0.55, cy + 5, r * 0.55, r * 0.34, cl)
+      bg.discD(cx + r * 0.52, cy + 6, r * 0.5, r * 0.32, cl)
+    }
+  }
+
+  // Rolling distant hills
+  const hillBack = mood === 'night' ? '#24363e' : mood === 'golden' ? '#9c786e' : '#9ad19c'
+  const hillFront = mood === 'night' ? '#1c2b33' : mood === 'golden' ? '#7a5c57' : '#73b87a'
+  bg.discD(170, 355, 290, 96, hillBack)
+  bg.discD(790, 365, 310, 108, hillBack)
+  bg.discD(470, 395, 380, 92, hillFront)
+
+  // Cozy garden lawn ground plane framing the detached house
+  const lawnTop = mood === 'night' ? '#1d3633' : mood === 'golden' ? '#6d8c5a' : '#85cc78'
+  const lawnBot = mood === 'night' ? '#142626' : mood === 'golden' ? '#4d6644' : '#5ea65b'
+  bg.polyRamp([[0, 315], [WORLD_W, 315], [WORLD_W, WORLD_H], [0, WORLD_H]], [lawnTop, lawnBot], 'y')
+
+  // Stylized pixel trees framing left & right edges (clear of center house)
+  const trunk = mood === 'night' ? '#24171f' : '#5c3c2e'
+  const leafA = mood === 'night' ? ['#295449', '#193632'] : mood === 'golden' ? ['#9cb36b', '#587049'] : ['#7bd984', '#409457']
+  const leafB = mood === 'night' ? ['#346958', '#1f423a'] : mood === 'golden' ? ['#c99e63', '#826142'] : ['#a2eb98', '#52ad67']
+  const trees: [number, number, number][] = [[48, 304, 1], [108, 326, 0.8], [866, 324, 0.85], [916, 298, 1.05]]
+  for (const [tx, ty, sc] of trees) {
+    bg.rect(tx - 5 * sc, ty - 28 * sc, 10 * sc, 34 * sc, trunk, INK_D)
+    bg.discD(tx, ty - 42 * sc, 26 * sc, 22 * sc, leafA, INK_D)
+    bg.discD(tx - 10 * sc, ty - 52 * sc, 16 * sc, 14 * sc, leafB)
+  }
+
+  // Soft garden shadow vignette beneath house so the diorama pops
+  bg.shadowBand([[0, 0], [WORLD_W, 0], [WORLD_W, WORLD_H], [0, WORLD_H]], rp.ao, 0.14)
+}
+
+function drawApartmentSkylineBg(
+  bg: PxCore,
+  mood: Mood,
+  rp: ReturnType<typeof roomPal>,
+) {
+  const skyTop = mood === 'night' ? '#0f1029' : mood === 'golden' ? '#b8687a' : '#8ec6eb'
+  const skyMid = mood === 'night' ? '#222147' : mood === 'golden' ? '#f29e74' : '#d6ecf7'
+  const skyBot = mood === 'night' ? '#362c5e' : mood === 'golden' ? '#ffd9a8' : '#f7f2eb'
+  bg.polyRamp([[0, 0], [WORLD_W, 0], [WORLD_W, 330], [0, 330]], [skyTop, skyMid, skyBot], 'y')
+  bg.polyRamp([[0, 330], [WORLD_W, 330], [WORLD_W, WORLD_H], [0, WORLD_H]], [skyBot, rp.slab], 'y')
+
+  if (mood === 'night') {
+    const stars: [number, number][] = [
+      [42, 34], [104, 72], [186, 26], [262, 64], [338, 30], [428, 52],
+      [536, 28], [622, 68], [708, 34], [794, 58], [872, 26], [924, 76],
+      [96, 128], [234, 118], [744, 112], [892, 134],
+    ]
+    for (const [sx, sy] of stars) bg.rect(sx, sy, 2, 2, '#fff5cc')
+    bg.discD(132, 82, 24, 24, ['#fff7cf', '#ffe28a'])
+    bg.discD(142, 76, 20, 20, skyTop)
+  } else {
+    const cl = mood === 'golden' ? ['#ffe0ba', '#ffc09e'] : ['#ffffff', '#e6f2fa']
+    const clouds: [number, number, number][] = [[148, 86, 38], [818, 76, 40], [272, 138, 26], [716, 128, 24]]
+    for (const [cx, cy, r] of clouds) {
+      bg.discD(cx, cy, r, r * 0.36, cl)
+      bg.discD(cx - r * 0.55, cy + 5, r * 0.52, r * 0.3, cl)
+      bg.discD(cx + r * 0.5, cy + 5, r * 0.48, r * 0.28, cl)
+    }
+  }
+
+  // Far low-contrast skyline towers
+  const farCol = mood === 'night' ? '#24224a' : mood === 'golden' ? '#b87680' : '#b2cce0'
+  const nearCol = mood === 'night' ? '#191736' : mood === 'golden' ? '#825269' : '#85a6c2'
+  const winLit = mood === 'night' ? '#ffe082' : mood === 'golden' ? '#fff0ad' : '#eef8ff'
+  const farTowers: [number, number, number][] = [
+    [0, 224, 62], [68, 178, 54], [128, 240, 48], [182, 164, 66], [254, 208, 52],
+    [664, 198, 58], [728, 152, 64], [798, 214, 52], [856, 172, 62], [922, 220, 38],
+  ]
+  for (const [tx, ty, tw] of farTowers) {
+    bg.rect(tx, ty, tw, WORLD_H - ty, farCol)
+  }
+
+  // Near crisp pixel skyline towers flanking left & right edges with lit apartment windows
+  const nearTowers: [number, number, number][] = [
+    [0, 256, 76], [82, 212, 64], [154, 272, 68], [230, 318, 56],
+    [680, 314, 58], [744, 242, 72], [822, 204, 68], [896, 266, 64],
+  ]
+  for (const [tx, ty, tw] of nearTowers) {
+    bg.rect(tx, ty, tw, WORLD_H - ty, nearCol, INK_D)
+    // Rooftop parapet trim
+    bg.line(tx + 2, ty + 2, tx + tw - 2, ty + 2, farCol)
+    // Crisp grid of tiny lit windows
+    for (let wy = ty + 14; wy < WORLD_H - 24; wy += 18) {
+      for (let wx = tx + 10; wx < tx + tw - 14; wx += 14) {
+        if ((wx * 7 + wy * 13) % 5 !== 0) {
+          bg.rect(wx, wy, 5, 7, (wx + wy) % 3 === 0 ? winLit : farCol)
+        }
+      }
+    }
+  }
+
+  bg.shadowBand([[0, 0], [WORLD_W, 0], [WORLD_W, WORLD_H], [0, WORLD_H]], rp.ao, 0.14)
+}
+
 function drawWallSeg(
   px: PxCore,
   I: (gx: number, gy: number, z?: number) => [number, number],
@@ -328,12 +449,16 @@ export function Dollhouse({
     const frontW = createPxCore(WORLD_W, WORLD_H)
 
     const pal = getPalette(palette, mood)
-    const rp = roomPal(mood, theme)
+    const rp = roomPal(mood, theme, palette)
     const I = (gx: number, gy: number, z = 0): [number, number] => tileToScreen(plan, gx, gy, z)
     const WH = plan.wallH
     const mx = plan.gw
     const my = plan.gd
     const wt = 0.25
+
+    // LAYER 0: DISTINCT LAYOUT PIXEL-ART BACKDROP (House yard vs Apartment city skyline)
+    if (homeType === 'apartment') drawApartmentSkylineBg(backW, mood, rp)
+    else drawHouseYardBg(backW, mood, rp)
 
     // LAYER 1: 2 FULL BACK EXTERIOR WALLS (Cozy Lived-In: stripes + baseboards + curtains + mullions!)
     const bl = plan.backLeftEnd
@@ -689,12 +814,7 @@ export function Dollhouse({
       }
     }
 
-    // LAYER 4: STRING LIGHTS & GOLDEN HOUR SUNBEAM
-    for (let gx = 1; gx < mx; gx += 1.5) {
-      const [lx, ly] = I(gx, my - 0.1, rH + 6)
-      frontW.set(lx, ly, pal.lampOn ? '#fff3ad' : '#ffe694')
-      if (pal.lampOn) frontW.ditherGlow(lx, ly, 12, '#ffe899', '#ff9d42', 0.25)
-    }
+    // LAYER 4: GOLDEN HOUR SUNBEAM (floating bottom-left string lights removed)
     if (mood === 'golden' && tctx) {
       scratch.buf.fill(null)
       scratch.ditherBeam(80, 320, 280, 760, '#ffe099', '#ffe099')
@@ -784,7 +904,7 @@ export function Dollhouse({
     return { transform: `scale(${scale}) translate(${tx}%, ${ty}%)` }
   }, [focusedRoom, homeType, plan])
 
-  const activeRp = roomPal(mood, theme)
+  const activeRp = roomPal(mood, theme, palette)
   const bgGradient = `radial-gradient(circle at 50% 30%, ${activeRp.bg} 0%, ${activeRp.slab} 180%)`
 
   return (
@@ -883,7 +1003,7 @@ export function Dollhouse({
             {playableZones.map(([zid, zone]) => {
               const pts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')
               const isFocus = focusedRoom === zid
-              const label = ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name ?? zone.label.replace(/^\S+\s*/, '')
+              const label = zone.label.replace(/^\S+\s*/, '') || ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name || zid
               return (
                 <polygon
                   key={zid}
@@ -915,7 +1035,7 @@ export function Dollhouse({
         {!focusedRoom
           ? playableZones.map(([zid, zone]) => {
               const [fx, fy] = tileToScreen(plan, ...zone.focus, 0)
-              const label = ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name ?? zone.label.replace(/^\S+\s*/, '')
+              const label = zone.label.replace(/^\S+\s*/, '') || ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name || zid
               return (
                 <div
                   key={zid}

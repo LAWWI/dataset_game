@@ -61,7 +61,7 @@ export async function renderShareCard(opts: {
   const ctx = cv.getContext('2d')
   if (!ctx) throw new Error('Canvas 2D unavailable')
 
-  const rp = roomPal(opts.mood, opts.theme ?? 'japandi')
+  const rp = roomPal(opts.mood, opts.theme ?? 'japandi', opts.palette)
   const pal = getPalette(opts.palette, opts.mood)
   const isNight = opts.mood === 'night'
   const bg = isNight ? '#1e1629' : opts.mood === 'golden' ? '#f5dbc2' : '#fff5e6'

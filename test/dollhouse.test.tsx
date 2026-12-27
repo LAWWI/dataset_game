@@ -194,4 +194,35 @@ describe('Dollhouse', () => {
     expect(player.querySelector('canvas.px-canvas')).not.toBeNull()
     expect(player.querySelector('svg')).toBeNull()
   })
+
+  it('labels outdoor zone as "ระเบียงห้อง" in apartment and "หน้าบ้าน" in house', () => {
+    const { container, rerender } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom={null}
+        onFocusRoom={() => {}}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    expect(container.querySelector('[data-zone="outdoor"]')?.getAttribute('aria-label')).toContain('หน้าบ้าน')
+    expect(container.textContent).toContain('หน้าบ้าน')
+
+    rerender(
+      <Dollhouse
+        homeType="apartment"
+        mood="day"
+        palette="teal"
+        focusedRoom={null}
+        onFocusRoom={() => {}}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    expect(container.querySelector('[data-zone="outdoor"]')?.getAttribute('aria-label')).toContain('ระเบียงห้อง')
+    expect(container.textContent).toContain('ระเบียงห้อง')
+    expect(container.textContent).not.toContain('หน้าบ้าน')
+  })
 })

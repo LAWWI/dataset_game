@@ -1,4 +1,4 @@
-import type { Mood, PaletteName, ThemeStyle } from './core'
+import { hexRgb, rgbHex, type Mood, type PaletteName, type ThemeStyle } from './core'
 
 export interface PixelPalette {
   priT: [string, string]
@@ -195,7 +195,139 @@ export function getPalette(palName: PaletteName, mood: Mood): PixelPalette {
   }
 }
 
-export function roomPal(mood: Mood, theme: ThemeStyle = 'japandi'): RoomPalette {
+function mixHex(a: string, b: string, t: number): string {
+  const [r1, g1, b1] = hexRgb(a)
+  const [r2, g2, b2] = hexRgb(b)
+  return rgbHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
+}
+
+function mixPair(pair: [string, string], target: string, t: number): [string, string] {
+  return [mixHex(pair[0], target, t), mixHex(pair[1], target, t)]
+}
+
+/** Tints the entire house/apartment (walls, trim, floors, tiles, curtains, slab & bg) to match the chosen color-base theme. */
+function tintRoomPalette(rp: RoomPalette, palName: PaletteName, mood: Mood): RoomPalette {
+  if (palName === 'teal') return rp
+  const night = mood === 'night'
+  const golden = mood === 'golden'
+
+  if (palName === 'pink') {
+    const wallT = night ? '#6e3554' : golden ? '#f2adc0' : '#ffd1df'
+    const wallS = night ? '#592844' : golden ? '#e090a8' : '#f2b8cb'
+    const trimT = night ? '#2e1222' : golden ? '#6e2e49' : '#8a3d5e'
+    const floorT = night ? '#6e4054' : golden ? '#d998a3' : '#e8bfcc'
+    const deckT = night ? '#5e3247' : golden ? '#ad6678' : '#cf8a9f'
+    return {
+      ...rp,
+      wallL: mixPair(rp.wallL, wallT, 0.72),
+      wallR: mixPair(rp.wallR, wallS, 0.72),
+      stripe: mixHex(rp.stripe, night ? '#4a1f38' : '#e69ab5', 0.75),
+      trim: mixHex(rp.trim, trimT, 0.78),
+      cap: mixHex(rp.cap, trimT, 0.74),
+      floorL: mixPair(rp.floorL, floorT, 0.56),
+      floorL2: mixPair(rp.floorL2, mixHex(floorT, '#3d1c2b', 0.14), 0.56),
+      floorB: mixPair(rp.floorB, wallT, 0.52),
+      floorB2: mixPair(rp.floorB2, wallS, 0.52),
+      floorK: mixPair(rp.floorK, night ? '#5e4052' : '#ffe3ec', 0.62),
+      bathA: mixHex(rp.bathA, night ? '#8c4b6e' : '#f5a6c2', 0.78),
+      bathB: mixHex(rp.bathB, night ? '#5c314b' : '#fff2f7', 0.7),
+      tileLine: mixHex(rp.tileLine, trimT, 0.55),
+      deck: mixPair(rp.deck, deckT, 0.62),
+      deck2: mixPair(rp.deck2, mixHex(deckT, '#3b1929', 0.15), 0.62),
+      slab: mixHex(rp.slab, trimT, 0.72),
+      ao: mixHex(rp.ao, night ? '#1f0b17' : '#783c59', 0.72),
+      curt: mixPair(rp.curt, night ? '#a63865' : '#eb6c99', 0.8),
+      fringe: mixHex(rp.fringe, '#fff2f7', 0.6),
+      bg: mixHex(rp.bg, night ? '#261121' : golden ? '#e8b3c2' : '#f7dce5', 0.68),
+    }
+  }
+
+  if (palName === 'black') {
+    const wallT = night ? '#24212b' : golden ? '#4f4a57' : '#5e5a69'
+    const wallS = night ? '#1a1821' : golden ? '#3d3945' : '#4a4754'
+    const trimT = night ? '#110f14' : '#1f1c24'
+    const floorT = night ? '#2b2833' : golden ? '#52494d' : '#4a4652'
+    const floorD = night ? '#211f29' : golden ? '#423a3f' : '#3a3742'
+    return {
+      ...rp,
+      wallL: mixPair(rp.wallL, wallT, 0.84),
+      wallR: mixPair(rp.wallR, wallS, 0.84),
+      stripe: mixHex(rp.stripe, night ? '#16141c' : '#383440', 0.86),
+      trim: mixHex(rp.trim, trimT, 0.88),
+      cap: mixHex(rp.cap, trimT, 0.85),
+      floorL: mixPair(rp.floorL, floorT, 0.78),
+      floorL2: mixPair(rp.floorL2, floorD, 0.78),
+      floorB: mixPair(rp.floorB, '#3d3947', 0.76),
+      floorB2: mixPair(rp.floorB2, '#2e2b36', 0.76),
+      floorK: mixPair(rp.floorK, night ? '#302d38' : '#696573', 0.8),
+      bathA: mixHex(rp.bathA, night ? '#292730' : '#45424f', 0.85),
+      bathB: mixHex(rp.bathB, night ? '#474452' : '#c9c6d1', 0.78),
+      tileLine: mixHex(rp.tileLine, trimT, 0.78),
+      deck: mixPair(rp.deck, night ? '#29252e' : '#4f4a54', 0.78),
+      deck2: mixPair(rp.deck2, night ? '#1e1b24' : '#3e3a42', 0.78),
+      slab: mixHex(rp.slab, '#141218', 0.88),
+      ao: '#0f0d12',
+      curt: mixPair(rp.curt, night ? '#1f1c26' : '#383440', 0.85),
+      fringe: mixHex(rp.fringe, '#d4cdc5', 0.72),
+      bg: mixHex(rp.bg, night ? '#121017' : golden ? '#332d38' : '#2d2a33', 0.82),
+    }
+  }
+
+  if (palName === 'matcha') {
+    const wallT = night ? '#334d3d' : golden ? '#cbd4a9' : '#d6ebd1'
+    const wallS = night ? '#263d30' : golden ? '#b4bd95' : '#bed9b8'
+    const trimT = night ? '#192b21' : '#3d543a'
+    const floorT = night ? '#4c5e4b' : golden ? '#c2b588' : '#c9c79b'
+    return {
+      ...rp,
+      wallL: mixPair(rp.wallL, wallT, 0.65),
+      wallR: mixPair(rp.wallR, wallS, 0.65),
+      stripe: mixHex(rp.stripe, night ? '#22382c' : '#a8c9a1', 0.65),
+      trim: mixHex(rp.trim, trimT, 0.68),
+      cap: mixHex(rp.cap, trimT, 0.64),
+      floorL: mixPair(rp.floorL, floorT, 0.42),
+      floorL2: mixPair(rp.floorL2, mixHex(floorT, '#2b3824', 0.14), 0.42),
+      floorB: mixPair(rp.floorB, wallT, 0.42),
+      floorB2: mixPair(rp.floorB2, wallS, 0.42),
+      floorK: mixPair(rp.floorK, night ? '#3c4d3e' : '#e8f0dc', 0.56),
+      bathA: mixHex(rp.bathA, night ? '#3c6e58' : '#85c49b', 0.68),
+      bathB: mixHex(rp.bathB, night ? '#2a4538' : '#f2faf0', 0.58),
+      tileLine: mixHex(rp.tileLine, trimT, 0.45),
+      slab: mixHex(rp.slab, trimT, 0.62),
+      ao: mixHex(rp.ao, night ? '#101f17' : '#4a6144', 0.6),
+      curt: mixPair(rp.curt, night ? '#346949' : '#5aa673', 0.72),
+      bg: mixHex(rp.bg, night ? '#16241d' : golden ? '#cfd1ad' : '#dce8d5', 0.6),
+    }
+  }
+
+  // plum
+  const wallT = night ? '#4a2e59' : golden ? '#cca1c7' : '#e3c8eb'
+  const wallS = night ? '#3b2447' : golden ? '#b58bb3' : '#d0b0db'
+  const trimT = night ? '#241230' : '#4d2654'
+  const floorT = night ? '#573d5e' : golden ? '#b88ea3' : '#c9acc7'
+  return {
+    ...rp,
+    wallL: mixPair(rp.wallL, wallT, 0.65),
+    wallR: mixPair(rp.wallR, wallS, 0.65),
+    stripe: mixHex(rp.stripe, night ? '#341f40' : '#bf9cc9', 0.65),
+    trim: mixHex(rp.trim, trimT, 0.68),
+    cap: mixHex(rp.cap, trimT, 0.64),
+    floorL: mixPair(rp.floorL, floorT, 0.42),
+    floorL2: mixPair(rp.floorL2, mixHex(floorT, '#2e1836', 0.14), 0.42),
+    floorB: mixPair(rp.floorB, wallT, 0.44),
+    floorB2: mixPair(rp.floorB2, wallS, 0.44),
+    floorK: mixPair(rp.floorK, night ? '#473652' : '#f2e4f5', 0.56),
+    bathA: mixHex(rp.bathA, night ? '#6e4582' : '#b88ad1', 0.68),
+    bathB: mixHex(rp.bathB, night ? '#3c264a' : '#f8f0fc', 0.58),
+    tileLine: mixHex(rp.tileLine, trimT, 0.45),
+    slab: mixHex(rp.slab, trimT, 0.62),
+    ao: mixHex(rp.ao, night ? '#170b21' : '#573261', 0.62),
+    curt: mixPair(rp.curt, night ? '#82316b' : '#b05698', 0.72),
+    bg: mixHex(rp.bg, night ? '#1d1129' : golden ? '#cfb0c9' : '#e4d5eb', 0.6),
+  }
+}
+
+function baseRoomPal(mood: Mood, theme: ThemeStyle): RoomPalette {
   if (theme === 'retro') {
     if (mood === 'night') {
       return {
@@ -449,4 +581,8 @@ export function roomPal(mood: Mood, theme: ThemeStyle = 'japandi'): RoomPalette 
     fringe: '#fff8eb',
     bg: '#efe0c8',
   }
+}
+
+export function roomPal(mood: Mood, theme: ThemeStyle = 'japandi', palName: PaletteName = 'teal'): RoomPalette {
+  return tintRoomPalette(baseRoomPal(mood, theme), palName, mood)
 }

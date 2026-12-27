@@ -360,7 +360,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
         focus: [2.5, 2],
       },
       outdoor: {
-        label: '🌿 ระเบียง',
+        label: '🌿 ระเบียงห้อง',
         playable: true,
         poly: [
           [5, 0],
