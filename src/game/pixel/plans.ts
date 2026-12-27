@@ -441,8 +441,8 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
       { id: 'a_cntr2', def: 'kitchenCounter', gx: 1, gy: 11, w: 3, d: 1 },
       { id: 'a_tbl', def: 'table', gx: 4, gy: 10, w: 2, d: 2 },
       { id: 'a_tub', def: 'tub', gx: 0, gy: 15, w: 2, d: 1 },
-      { id: 'a_wc', def: 'toilet', gx: 2, gy: 15, w: 1, d: 1 },
-      { id: 'a_sink', def: 'vanity', gx: 3, gy: 15, w: 1, d: 1 },
+      { id: 'a_wc', def: 'toilet', gx: 0, gy: 12, w: 1, d: 1 },
+      { id: 'a_sink', def: 'vanity', gx: 2, gy: 12, w: 1, d: 1 },
     ]
   }
   return [
