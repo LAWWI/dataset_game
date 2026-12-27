@@ -289,6 +289,7 @@ describe('Dollhouse', () => {
     expect(liftEl.getAttribute('style')).toContain('translateY(-2.5%)')
     expect(rayEl.getAttribute('class')).toContain('z-[5]')
     expect(liftEl.getAttribute('class')).toContain('z-[6]')
-    expect(rayEl.querySelector('polygon[stroke="#fff0b3"]')).not.toBeNull()
+    expect(rayEl.querySelector('polygon[stroke="#ffd84d"]')).not.toBeNull()
+    expect(rayEl.querySelectorAll('line').length).toBeGreaterThanOrEqual(2)
   })
 })

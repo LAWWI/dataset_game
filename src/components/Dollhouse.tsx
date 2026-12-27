@@ -521,48 +521,15 @@ function pointInPoly(px: number, py: number, poly: readonly [number, number][]):
   return inside
 }
 
-/** Builds a vertical upward light-column polygon resting flush along a room's isometric front/bottom edge. */
-function buildRayBeamPts(screenPts: [number, number][], risePx = 185, flarePx = 14): string {
-  if (!screenPts.length) return ''
-  let minX = Infinity
-  let maxX = -Infinity
-  let minY = Infinity
-  let leftIdx = 0
-  let rightIdx = 0
-  screenPts.forEach(([x, y], i) => {
-    if (x < minX) {
-      minX = x
-      leftIdx = i
-    }
-    if (x > maxX) {
-      maxX = x
-      rightIdx = i
-    }
-    if (y < minY) minY = y
-  })
-  const n = screenPts.length
-  // Walk the two arcs between leftIdx and rightIdx; pick the one with the larger average Y (the front/bottom edge!)
-  const arc = (step: 1 | -1): [number, number][] => {
-    const out: [number, number][] = []
-    let i = leftIdx
-    for (let guard = 0; guard <= n; guard++) {
-      out.push(screenPts[i])
-      if (i === rightIdx) break
-      i = (i + step + n) % n
-    }
-    return out
+/** Computes vertical golden light-wall quads strictly along the back-facing wall edges (`b.x > a.x`). */
+function getBackWallEdges(screenPts: [number, number][]): [[number, number], [number, number]][] {
+  const edges: [[number, number], [number, number]][] = []
+  for (let i = 0; i < screenPts.length; i++) {
+    const a = screenPts[i]
+    const b = screenPts[(i + 1) % screenPts.length]
+    if (b[0] > a[0]) edges.push([a, b])
   }
-  const a1 = arc(1)
-  const a2 = arc(-1)
-  const avgY = (arr: [number, number][]) => arr.reduce((s, p) => s + p[1], 0) / Math.max(1, arr.length)
-  const bottomEdge = avgY(a1) >= avgY(a2) ? a1 : a2
-  const rayTop = Math.max(-24, minY - risePx)
-  const poly: [number, number][] = [
-    [minX - flarePx, rayTop],
-    [maxX + flarePx, rayTop],
-    ...[...bottomEdge].reverse(),
-  ]
-  return poly.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+  return edges
 }
 
 function drawWallSeg(
@@ -654,7 +621,6 @@ export function Dollhouse({
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [hoverTile, setHoverTile] = useState<[number, number] | null>(null)
   const [hoveredRoom, setHoveredRoom] = useState<string | null>(null)
-  const [renderTick, setRenderTick] = useState(0)
 
   const fixtures = fixturesProp ?? localFixtures[homeType]
   const activePickedId = moveMode && pickedId && fixtures.some(f => f.id === pickedId) ? pickedId : null
@@ -931,81 +897,7 @@ export function Dollhouse({
     tmpCv.height = WORLD_H
     const tctx = tmpCv.getContext('2d')
 
-    for (const node of sorted) {
-      scratch.buf.fill(null)
-      if (node.kind === 'wall') {
-        if (node.style === 'door') {
-          const dPts: [number, number][] = [
-            I(node.gx, node.gy, 0),
-            I(node.gx + node.w, node.gy, 0),
-            I(node.gx + node.w, node.gy + node.d, 0),
-            I(node.gx, node.gy + node.d, 0),
-          ]
-          scratch.polyRamp(dPts, pal.accT, 'x')
-          scratch.strokePoly(dPts, INK_D)
-        } else if (node.style === 'glass') {
-          const gPts: [number, number][] = [
-            I(node.gx, node.gy, 0),
-            I(node.gx + node.w, node.gy, 0),
-            I(node.gx + node.w, node.gy, node.h),
-            I(node.gx, node.gy, node.h),
-          ]
-          scratch.polyRamp(gPts, rp.glass, 'diag')
-          scratch.line(...gPts[0], ...gPts[1], INK_D)
-          scratch.line(...gPts[2], ...gPts[3], INK_D)
-          if (!node.hasPrev) scratch.line(...gPts[3], ...gPts[0], INK_D)
-          if (!node.hasNext) scratch.line(...gPts[1], ...gPts[2], INK_D)
-        } else if (node.style === 'railGlass') {
-          // Modern condo balcony railing: low curb, slim metal posts, translucent glass panel & top handrail
-          const horiz = node.w > node.d
-          const p0 = I(node.gx, node.gy, 0)
-          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
-          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
-          const p3 = I(node.gx, node.gy, node.h)
-          const c1 = horiz ? I(node.gx + node.w, node.gy, 3) : I(node.gx, node.gy + node.d, 3)
-          const c0 = I(node.gx, node.gy, 3)
-          const metal = mood === 'night' ? '#36324d' : '#3a4254'
-          scratch.polyRamp([c0, c1, p2, p3], rp.glass, 'diag', 0.65)
-          // Subtle glass sheen diagonal streak
-          const midA = horiz ? I(node.gx + node.w * 0.28, node.gy, 5) : I(node.gx, node.gy + node.d * 0.28, 5)
-          const midB = horiz ? I(node.gx + node.w * 0.68, node.gy, node.h - 2) : I(node.gx, node.gy + node.d * 0.68, node.h - 2)
-          scratch.line(...midA, ...midB, '#eef9ff')
-          // Concrete curb + top steel handrail + end posts
-          scratch.polyRamp([p0, p1, c1, c0], [rp.cap, rp.trim], 'y')
-          scratch.line(...p0, ...p1, INK_D)
-          scratch.line(...c0, ...c1, INK_IN)
-          scratch.line(...p3, ...p2, metal)
-          scratch.line(p3[0], p3[1] - 1, p2[0], p2[1] - 1, '#9ab2c9')
-          scratch.line(p3[0], p3[1] - 2, p2[0], p2[1] - 2, INK_D)
-          scratch.line(...p0, ...p3, metal)
-          scratch.line(...p1, ...p2, metal)
-          if (!node.hasPrev) scratch.line(p0[0] + (horiz ? 1 : -1), p0[1], p3[0] + (horiz ? 1 : -1), p3[1], INK_D)
-          if (!node.hasNext) scratch.line(p1[0] + (horiz ? -1 : 1), p1[1], p2[0] + (horiz ? -1 : 1), p2[1], INK_D)
-        } else if (node.style === 'railWood') {
-          const horiz = node.w > node.d
-          const p0 = I(node.gx, node.gy, 0)
-          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
-          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
-          const p3 = I(node.gx, node.gy, node.h)
-          scratch.polyRamp([p0, p1, p2, p3], [rp.deck[0], rp.deck[1]], 'y')
-          scratch.line(...p0, ...p1, INK_D)
-          scratch.line(...p2, ...p3, INK_D)
-          if (!node.hasPrev) scratch.line(...p3, ...p0, INK_D)
-          if (!node.hasNext) scratch.line(...p1, ...p2, INK_D)
-        } else {
-          drawWallSeg(scratch, I, rp, node.gx, node.gy, node.w, node.d, node.h, node.hasPrev, node.hasNext)
-        }
-        if (tctx) {
-          tctx.clearRect(0, 0, WORLD_W, WORLD_H)
-          blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
-          fuCtx.globalAlpha = wallAlpha
-          fuCtx.drawImage(tmpCv, 0, 0)
-          fuCtx.globalAlpha = 1
-        }
-        continue
-      }
-
-      const it = node.it
+    const drawFixture = (it: GridItem) => {
       const def = FIXTURE_DEFS[it.def]
       const fp = itemFootprint(it)
       const [fx, fy] = I(it.gx + fp.w * 0.5, it.gy + fp.d * 0.5, 0)
@@ -1087,6 +979,91 @@ export function Dollhouse({
         scratch.polyRamp([Iw(0.25, 0.3, 18), Iw(0.8, 0.3, 18), Iw(0.8, 0.72, 18), Iw(0.25, 0.72, 18)], '#7cd9eb')
         scratch.line(...Iw(0.52, 0.24, 18), ...Iw(0.52, 0.24, 22), '#9aaab5')
       }
+    }
+
+    const liftedItems: GridItem[] = []
+    const focusZone = focusedRoom && !moveMode && interactive ? plan.rooms[focusedRoom] : undefined
+
+    for (const node of sorted) {
+      scratch.buf.fill(null)
+      if (node.kind === 'wall') {
+        if (node.style === 'door') {
+          const dPts: [number, number][] = [
+            I(node.gx, node.gy, 0),
+            I(node.gx + node.w, node.gy, 0),
+            I(node.gx + node.w, node.gy + node.d, 0),
+            I(node.gx, node.gy + node.d, 0),
+          ]
+          scratch.polyRamp(dPts, pal.accT, 'x')
+          scratch.strokePoly(dPts, INK_D)
+        } else if (node.style === 'glass') {
+          const gPts: [number, number][] = [
+            I(node.gx, node.gy, 0),
+            I(node.gx + node.w, node.gy, 0),
+            I(node.gx + node.w, node.gy, node.h),
+            I(node.gx, node.gy, node.h),
+          ]
+          scratch.polyRamp(gPts, rp.glass, 'diag')
+          scratch.line(...gPts[0], ...gPts[1], INK_D)
+          scratch.line(...gPts[2], ...gPts[3], INK_D)
+          if (!node.hasPrev) scratch.line(...gPts[3], ...gPts[0], INK_D)
+          if (!node.hasNext) scratch.line(...gPts[1], ...gPts[2], INK_D)
+        } else if (node.style === 'railGlass') {
+          // Modern condo balcony railing: low curb, slim metal posts, translucent glass panel & top handrail
+          const horiz = node.w > node.d
+          const p0 = I(node.gx, node.gy, 0)
+          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
+          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
+          const p3 = I(node.gx, node.gy, node.h)
+          const c1 = horiz ? I(node.gx + node.w, node.gy, 3) : I(node.gx, node.gy + node.d, 3)
+          const c0 = I(node.gx, node.gy, 3)
+          const metal = mood === 'night' ? '#36324d' : '#3a4254'
+          scratch.polyRamp([c0, c1, p2, p3], rp.glass, 'diag', 0.65)
+          // Subtle glass sheen diagonal streak
+          const midA = horiz ? I(node.gx + node.w * 0.28, node.gy, 5) : I(node.gx, node.gy + node.d * 0.28, 5)
+          const midB = horiz ? I(node.gx + node.w * 0.68, node.gy, node.h - 2) : I(node.gx, node.gy + node.d * 0.68, node.h - 2)
+          scratch.line(...midA, ...midB, '#eef9ff')
+          // Concrete curb + top steel handrail + end posts
+          scratch.polyRamp([p0, p1, c1, c0], [rp.cap, rp.trim], 'y')
+          scratch.line(...p0, ...p1, INK_D)
+          scratch.line(...c0, ...c1, INK_IN)
+          scratch.line(...p3, ...p2, metal)
+          scratch.line(p3[0], p3[1] - 1, p2[0], p2[1] - 1, '#9ab2c9')
+          scratch.line(p3[0], p3[1] - 2, p2[0], p2[1] - 2, INK_D)
+          scratch.line(...p0, ...p3, metal)
+          scratch.line(...p1, ...p2, metal)
+          if (!node.hasPrev) scratch.line(p0[0] + (horiz ? 1 : -1), p0[1], p3[0] + (horiz ? 1 : -1), p3[1], INK_D)
+          if (!node.hasNext) scratch.line(p1[0] + (horiz ? -1 : 1), p1[1], p2[0] + (horiz ? -1 : 1), p2[1], INK_D)
+        } else if (node.style === 'railWood') {
+          const horiz = node.w > node.d
+          const p0 = I(node.gx, node.gy, 0)
+          const p1 = horiz ? I(node.gx + node.w, node.gy, 0) : I(node.gx, node.gy + node.d, 0)
+          const p2 = horiz ? I(node.gx + node.w, node.gy, node.h) : I(node.gx, node.gy + node.d, node.h)
+          const p3 = I(node.gx, node.gy, node.h)
+          scratch.polyRamp([p0, p1, p2, p3], [rp.deck[0], rp.deck[1]], 'y')
+          scratch.line(...p0, ...p1, INK_D)
+          scratch.line(...p2, ...p3, INK_D)
+          if (!node.hasPrev) scratch.line(...p3, ...p0, INK_D)
+          if (!node.hasNext) scratch.line(...p1, ...p2, INK_D)
+        } else {
+          drawWallSeg(scratch, I, rp, node.gx, node.gy, node.w, node.d, node.h, node.hasPrev, node.hasNext)
+        }
+        if (tctx) {
+          tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+          blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+          fuCtx.globalAlpha = wallAlpha
+          fuCtx.drawImage(tmpCv, 0, 0)
+          fuCtx.globalAlpha = 1
+        }
+        continue
+      }
+
+      const it = node.it
+      const fp = itemFootprint(it)
+      if (focusZone && pointInPoly(it.gx + fp.w * 0.5, it.gy + fp.d * 0.5, focusZone.poly)) {
+        liftedItems.push(it)
+      }
+      drawFixture(it)
 
       if (tctx) {
         tctx.clearRect(0, 0, WORLD_W, WORLD_H)
@@ -1122,71 +1099,50 @@ export function Dollhouse({
     blitFast(bgCtx, bgCore.buf, WORLD_W, WORLD_H, 1)
     blitFast(bCtx, backW.buf, WORLD_W, WORLD_H, 1)
     blitFast(flCtx, floorC.buf, WORLD_W, WORLD_H, 1)
-    setRenderTick(t => t + 1)
-  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures])
+
+    // Populate lifted room canvas strictly from the room's own floor polygon + its own tile-owned fixtures!
+    const liftCv = liftRef.current
+    const lCtx = liftCv?.getContext('2d')
+    if (liftCv && lCtx) {
+      if (liftCv.width !== WORLD_W || liftCv.height !== WORLD_H) {
+        liftCv.width = WORLD_W
+        liftCv.height = WORLD_H
+      }
+      lCtx.clearRect(0, 0, WORLD_W, WORLD_H)
+      if (focusZone && tctx) {
+        const sPts = focusZone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+        tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+        tctx.globalCompositeOperation = 'source-over'
+        tctx.fillStyle = '#ffffff'
+        tctx.beginPath()
+        sPts.forEach(([x, y], i) => {
+          if (i === 0) tctx.moveTo(x, y)
+          else tctx.lineTo(x, y)
+        })
+        tctx.closePath()
+        tctx.fill()
+        tctx.globalCompositeOperation = 'source-in'
+        tctx.drawImage(floorCv, 0, 0)
+        tctx.globalCompositeOperation = 'source-over'
+        lCtx.imageSmoothingEnabled = false
+        lCtx.drawImage(tmpCv, 0, 0)
+
+        for (const it of liftedItems) {
+          scratch.buf.fill(null)
+          drawFixture(it)
+          tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+          blitFast(tctx, scratch.buf, WORLD_W, WORLD_H, 1)
+          lCtx.drawImage(tmpCv, 0, 0)
+        }
+      }
+    }
+  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures, moveMode, interactive])
 
   // Lift, dark fade & ray of light ONLY when a room is selected; hover shows ONLY a dashed colored outline!
   const isRoomFocused = Boolean(focusedRoom && !moveMode && interactive)
   const activeRoom = isRoomFocused ? focusedRoom : null
   const liftPx = isRoomFocused ? 14 : 0
   const liftPct = (liftPx / WORLD_H) * 100
-
-  // Blit the active room's crisp floor + furniture onto liftRef (zero double-alpha seams via source-in mask!)
-  useEffect(() => {
-    const liftCv = liftRef.current
-    const floorCv = floorRef.current
-    const furnCv = furnRef.current
-    if (!liftCv || !floorCv || !furnCv) return
-    const lCtx = liftCv.getContext('2d')
-    if (!lCtx) return
-    if (liftCv.width !== WORLD_W || liftCv.height !== WORLD_H) {
-      liftCv.width = WORLD_W
-      liftCv.height = WORLD_H
-    }
-    lCtx.clearRect(0, 0, WORLD_W, WORLD_H)
-    const zone = activeRoom ? plan.rooms[activeRoom] : undefined
-    if (!zone) return
-
-    const sPts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
-    const maskCv = document.createElement('canvas')
-    maskCv.width = WORLD_W
-    maskCv.height = WORLD_H
-    const mCtx = maskCv.getContext('2d')
-    if (!mCtx) return
-
-    const fillPoly = (ctx: CanvasRenderingContext2D, pts: [number, number][]) => {
-      ctx.beginPath()
-      pts.forEach(([x, y], i) => {
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      ctx.fill()
-    }
-
-    // 1) Floor slice exactly matching room polygon
-    mCtx.fillStyle = '#ffffff'
-    fillPoly(mCtx, sPts)
-    mCtx.globalCompositeOperation = 'source-in'
-    mCtx.drawImage(floorCv, 0, 0)
-    lCtx.imageSmoothingEnabled = false
-    lCtx.drawImage(maskCv, 0, 0)
-
-    // 2) Furniture & wall slice extruded upward so tall beds/shelves/TVs lift intact
-    mCtx.globalCompositeOperation = 'source-over'
-    mCtx.clearRect(0, 0, WORLD_W, WORLD_H)
-    mCtx.fillStyle = '#ffffff'
-    fillPoly(mCtx, sPts)
-    const headroom = 92
-    for (let i = 0; i < sPts.length; i++) {
-      const a = sPts[i]
-      const b = sPts[(i + 1) % sPts.length]
-      fillPoly(mCtx, [a, b, [b[0], b[1] - headroom], [a[0], a[1] - headroom]])
-    }
-    mCtx.globalCompositeOperation = 'source-in'
-    mCtx.drawImage(furnCv, 0, 0)
-    lCtx.drawImage(maskCv, 0, 0)
-  }, [activeRoom, plan, renderTick])
 
   const findItemAt = (gx: number, gy: number): GridItem | undefined =>
     fixtures.find(it => {
@@ -1304,17 +1260,13 @@ export function Dollhouse({
           </svg>
         ) : null}
 
-        {/* Upward ray of light + floor rim outline: ONLY when selected, strictly BEHIND lifted furniture (z-[5] < z-[6])! */}
+        {/* Wall-aligned golden-yellow ray of light: ONLY when selected, strictly BEHIND lifted room (z-[5] < z-[6])! */}
         {isRoomFocused && focusedRoom && plan.rooms[focusedRoom] ? (() => {
           const sPts = plan.rooms[focusedRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
           const rimPts = sPts.map(p => p.join(',')).join(' ')
           const rayH = 147 // 30% shorter than 210px
-          const beamPts = buildRayBeamPts(sPts, rayH, 14)
-          const minX = Math.min(...sPts.map(p => p[0]))
-          const maxX = Math.max(...sPts.map(p => p[0]))
-          const minY = Math.min(...sPts.map(p => p[1]))
-          const maxY = Math.max(...sPts.map(p => p[1]))
-          const rayTop = Math.max(-24, minY - rayH)
+          const backEdges = getBackWallEdges(sPts)
+          const cornerPts = [...new Map(backEdges.flat().map(p => [`${p[0]},${p[1]}`, p])).values()]
           return (
             <svg
               viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
@@ -1324,33 +1276,44 @@ export function Dollhouse({
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id={`room-ray-grad-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.7 : 0.61} />
-                  <stop offset="32%" stopColor="#fff6cc" stopOpacity={mood === 'night' ? 0.23 : 0.2} />
-                  <stop offset="68%" stopColor="#fff8d6" stopOpacity="0.045" />
-                  <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
+                <linearGradient id={`room-ray-wall-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#ffd23f" stopOpacity={mood === 'night' ? 0.72 : 0.62} />
+                  <stop offset="32%" stopColor="#ffe066" stopOpacity={mood === 'night' ? 0.34 : 0.28} />
+                  <stop offset="70%" stopColor="#ffea85" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#ffea85" stopOpacity="0" />
                 </linearGradient>
-                <linearGradient id={`room-ray-shaft-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#fffbe0" stopOpacity={mood === 'night' ? 0.29 : 0.32} />
-                  <stop offset="40%" stopColor="#fffbe0" stopOpacity="0.09" />
-                  <stop offset="100%" stopColor="#fffbe0" stopOpacity="0" />
+                <linearGradient id={`room-ray-edge-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#ffe66d" stopOpacity="0.95" />
+                  <stop offset="42%" stopColor="#ffdf5e" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#ffdf5e" stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <polygon points={beamPts} fill={`url(#room-ray-grad-${homeType})`} />
-              <polygon
-                points={`${minX + (maxX - minX) * 0.18},${rayTop} ${minX + (maxX - minX) * 0.34},${rayTop} ${minX + (maxX - minX) * 0.42},${maxY - 12} ${minX + (maxX - minX) * 0.24},${maxY - 12}`}
-                fill={`url(#room-ray-shaft-${homeType})`}
-              />
-              <polygon
-                points={`${minX + (maxX - minX) * 0.56},${rayTop} ${minX + (maxX - minX) * 0.72},${rayTop} ${minX + (maxX - minX) * 0.78},${maxY - 14} ${minX + (maxX - minX) * 0.62},${maxY - 14}`}
-                fill={`url(#room-ray-shaft-${homeType})`}
-              />
-              {/* Yellow floor edge glow sits BEHIND lifted furniture so it never cuts across beds/pillows! */}
+              {/* Straight vertical golden light curtains rising strictly along the room's back walls */}
+              {backEdges.map(([a, b], i) => (
+                <polygon
+                  key={`ray-wall-${i}`}
+                  points={`${a[0]},${a[1]} ${b[0]},${b[1]} ${b[0]},${b[1] - rayH} ${a[0]},${a[1] - rayH}`}
+                  fill={`url(#room-ray-wall-${homeType})`}
+                />
+              ))}
+              {/* Crisp glowing golden corner beams rising straight up from each wall corner */}
+              {cornerPts.map(([cx, cy], i) => (
+                <line
+                  key={`ray-edge-${i}`}
+                  x1={cx}
+                  y1={cy}
+                  x2={cx}
+                  y2={cy - rayH}
+                  stroke={`url(#room-ray-edge-${homeType})`}
+                  strokeWidth={2}
+                />
+              ))}
+              {/* Golden floor edge rim sits BEHIND lifted furniture so it never cuts across beds/pillows! */}
               <polygon
                 points={rimPts}
                 fill="none"
-                stroke="#fff0b3"
-                strokeOpacity={0.85}
+                stroke="#ffd84d"
+                strokeOpacity={0.9}
                 strokeWidth={3.5}
               />
             </svg>
