@@ -1277,7 +1277,7 @@ export function Dollhouse({
         {!moveMode && interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-            className={`pointer-events-none absolute inset-0 z-[5] h-full w-full transition-opacity duration-200 ${
+            className={`pointer-events-none absolute inset-0 z-[4] h-full w-full transition-opacity duration-200 ${
               activeRoom ? 'opacity-100' : 'opacity-0'
             }`}
             data-room-dim={activeRoom ?? undefined}
@@ -1303,6 +1303,50 @@ export function Dollhouse({
             />
           </svg>
         ) : null}
+
+        {/* Upward ray of light: ONLY when a room is selected, strictly BEHIND the lifted room interior! */}
+        {isRoomFocused && focusedRoom && plan.rooms[focusedRoom] ? (() => {
+          const sPts = plan.rooms[focusedRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
+          const rayH = 147 // 30% shorter than 210px
+          const beamPts = buildRayBeamPts(sPts, rayH, 14)
+          const minX = Math.min(...sPts.map(p => p[0]))
+          const maxX = Math.max(...sPts.map(p => p[0]))
+          const minY = Math.min(...sPts.map(p => p[1]))
+          const maxY = Math.max(...sPts.map(p => p[1]))
+          const rayTop = Math.max(-24, minY - rayH)
+          return (
+            <svg
+              viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+              className="anim-ray pointer-events-none absolute inset-0 z-[5] h-full w-full transition-transform duration-300 ease-out"
+              style={{ transform: `translateY(-${liftPct}%)` }}
+              data-room-ray={focusedRoom}
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id={`room-ray-grad-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.48 : 0.42} />
+                  <stop offset="32%" stopColor="#fff6cc" stopOpacity={mood === 'night' ? 0.16 : 0.14} />
+                  <stop offset="68%" stopColor="#fff8d6" stopOpacity="0.03" />
+                  <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id={`room-ray-shaft-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#fffbe0" stopOpacity={mood === 'night' ? 0.2 : 0.22} />
+                  <stop offset="40%" stopColor="#fffbe0" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#fffbe0" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon points={beamPts} fill={`url(#room-ray-grad-${homeType})`} />
+              <polygon
+                points={`${minX + (maxX - minX) * 0.18},${rayTop} ${minX + (maxX - minX) * 0.34},${rayTop} ${minX + (maxX - minX) * 0.42},${maxY - 12} ${minX + (maxX - minX) * 0.24},${maxY - 12}`}
+                fill={`url(#room-ray-shaft-${homeType})`}
+              />
+              <polygon
+                points={`${minX + (maxX - minX) * 0.56},${rayTop} ${minX + (maxX - minX) * 0.72},${rayTop} ${minX + (maxX - minX) * 0.78},${maxY - 14} ${minX + (maxX - minX) * 0.62},${maxY - 14}`}
+                fill={`url(#room-ray-shaft-${homeType})`}
+              />
+            </svg>
+          )
+        })() : null}
 
         {/* Lifted room canvas with crisp diorama shadow underneath */}
         <canvas
@@ -1399,20 +1443,7 @@ export function Dollhouse({
             aria-label="แผนผังบ้าน"
             onMouseLeave={() => setHoveredRoom(null)}
           >
-            <defs>
-              <linearGradient id={`room-ray-grad-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" stopColor={mood === 'night' ? '#ffe082' : '#fff3b8'} stopOpacity={mood === 'night' ? 0.52 : 0.46} />
-                <stop offset="48%" stopColor="#fff8d6" stopOpacity={mood === 'night' ? 0.22 : 0.2} />
-                <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient id={`room-ray-preview-${homeType}`} x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" stopColor="#ffe89e" stopOpacity="0.32" />
-                <stop offset="65%" stopColor="#fff8d6" stopOpacity="0.1" />
-                <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-
-            {/* Hit-target polygons (solid glow on hover/focus, zero dashed lines!) */}
+            {/* Hit-target polygons (solid crisp rim on hover/selection, zero dashes, zero ray on hover!) */}
             {playableZones.map(([zid, zone]) => {
               const pts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')
               const isFocus = focusedRoom === zid
@@ -1442,62 +1473,28 @@ export function Dollhouse({
               )
             })}
 
-            {/* Upward shining ray of light for hovered or selected room */}
-            {[
-              activeRoom ? { zid: activeRoom, preview: false } : null,
-              isRoomFocused && hoveredRoom && hoveredRoom !== focusedRoom ? { zid: hoveredRoom, preview: true } : null,
-            ]
-              .filter((x): x is { zid: string; preview: boolean } => x !== null)
-              .map(({ zid, preview }) => {
-                const zone = plan.rooms[zid]
-                if (!zone) return null
-                const sPts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
-                const beamPts = buildRayBeamPts(sPts, preview ? 130 : isRoomFocused ? 210 : 165, preview ? 10 : 18)
-                const rimPts = sPts.map(p => p.join(',')).join(' ')
-                const minX = Math.min(...sPts.map(p => p[0]))
-                const maxX = Math.max(...sPts.map(p => p[0]))
-                const minY = Math.min(...sPts.map(p => p[1]))
-                const maxY = Math.max(...sPts.map(p => p[1]))
-                const yOffset = preview ? 0 : -liftPx
-                const rayTop = Math.max(-24, minY - (preview ? 130 : isRoomFocused ? 210 : 165))
-                return (
-                  <g
-                    key={`${zid}-${preview ? 'prev' : 'act'}`}
-                    data-room-ray={zid}
-                    className={`pointer-events-none transition-transform duration-300 ease-out ${preview ? '' : 'anim-ray'}`}
-                    style={{ transform: `translateY(${yOffset}px)` }}
-                  >
-                    <polygon
-                      points={beamPts}
-                      fill={`url(#${preview ? `room-ray-preview-${homeType}` : `room-ray-grad-${homeType}`})`}
-                    />
-                    {/* Crisp inner angled sun-shaft beams */}
-                    {!preview ? (
-                      <>
-                        <polygon
-                          points={`${minX + (maxX - minX) * 0.2},${rayTop} ${minX + (maxX - minX) * 0.34},${rayTop} ${minX + (maxX - minX) * 0.42},${maxY - 10} ${minX + (maxX - minX) * 0.26},${maxY - 10}`}
-                          fill="#fffbe0"
-                          fillOpacity={mood === 'night' ? 0.14 : 0.18}
-                        />
-                        <polygon
-                          points={`${minX + (maxX - minX) * 0.58},${rayTop} ${minX + (maxX - minX) * 0.72},${rayTop} ${minX + (maxX - minX) * 0.78},${maxY - 12} ${minX + (maxX - minX) * 0.62},${maxY - 12}`}
-                          fill="#fffbe0"
-                          fillOpacity={mood === 'night' ? 0.11 : 0.14}
-                        />
-                      </>
-                    ) : null}
-                    {/* Soft solid floor glow rim (no dashed outline) */}
-                    <polygon
-                      points={rimPts}
-                      fill="#ffe899"
-                      fillOpacity={preview ? 0.12 : isRoomFocused ? 0.1 : 0.16}
-                      stroke={preview ? '#ffe899' : '#fff0b3'}
-                      strokeOpacity={preview ? 0.55 : 0.85}
-                      strokeWidth={preview ? 2 : 3}
-                    />
-                  </g>
-                )
-              })}
+            {/* Subtle solid perimeter rim glow (follows the lift cleanly without covering the interior!) */}
+            {activeRoom && plan.rooms[activeRoom] ? (
+              <polygon
+                points={plan.rooms[activeRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0).join(',')).join(' ')}
+                className="pointer-events-none transition-transform duration-300 ease-out"
+                style={{ transform: `translateY(-${liftPx}px)` }}
+                fill="none"
+                stroke="#fff0b3"
+                strokeOpacity={isRoomFocused ? 0.8 : 0.65}
+                strokeWidth={isRoomFocused ? 3 : 2.5}
+              />
+            ) : null}
+            {isRoomFocused && hoveredRoom && hoveredRoom !== focusedRoom && plan.rooms[hoveredRoom] ? (
+              <polygon
+                points={plan.rooms[hoveredRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0).join(',')).join(' ')}
+                className="pointer-events-none"
+                fill="none"
+                stroke="#ffe899"
+                strokeOpacity={0.55}
+                strokeWidth={2}
+              />
+            ) : null}
           </svg>
         ) : null}
 

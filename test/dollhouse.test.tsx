@@ -246,7 +246,7 @@ describe('Dollhouse', () => {
     expect(bgCanvas?.className).toContain('blur-[2px]')
   })
 
-  it('replaces dashed hover outline with room lift, dark fade, and upward ray of light', () => {
+  it('shows upward ray of light only when selected (behind lifted room), never on hover', () => {
     const { container, rerender } = render(
       <Dollhouse
         homeType="house"
@@ -261,13 +261,13 @@ describe('Dollhouse', () => {
     const livingPoly = container.querySelector('[data-zone="living"]')!
     expect(livingPoly.getAttribute('stroke-dasharray')).toBeNull()
 
-    // Hovering a room in overview triggers lift, dim overlay, and upward light ray
+    // Hovering lifts & dims, with NO ray of light yet
     fireEvent.mouseEnter(livingPoly)
     expect(container.querySelector('[data-room-dim="living"]')).not.toBeNull()
     expect(container.querySelector('[data-lift-canvas="living"]')).not.toBeNull()
-    expect(container.querySelector('[data-room-ray="living"]')).not.toBeNull()
+    expect(container.querySelector('[data-room-ray]')).toBeNull()
 
-    // Focusing a room deepens the dark fade and lifts the room higher
+    // Focusing deepens fade, lifts higher, and renders ray strictly behind liftRef (z-[5] vs z-[6])
     rerender(
       <Dollhouse
         homeType="house"
@@ -282,7 +282,10 @@ describe('Dollhouse', () => {
     expect(container.querySelector('[data-room-dim="bedroom"]')).not.toBeNull()
     const dimRect = container.querySelector('[data-room-dim="bedroom"] > rect')
     expect(Number(dimRect?.getAttribute('fill-opacity'))).toBeGreaterThanOrEqual(0.5)
-    expect(container.querySelector('[data-lift-canvas="bedroom"]')?.getAttribute('style')).toContain('translateY(-2.5%)')
-    expect(container.querySelector('[data-room-ray="bedroom"]')).not.toBeNull()
+    const liftEl = container.querySelector('[data-lift-canvas="bedroom"]')!
+    const rayEl = container.querySelector('[data-room-ray="bedroom"]')!
+    expect(liftEl.getAttribute('style')).toContain('translateY(-2.5%)')
+    expect(rayEl.getAttribute('class')).toContain('z-[5]')
+    expect(liftEl.getAttribute('class')).toContain('z-[6]')
   })
 })
