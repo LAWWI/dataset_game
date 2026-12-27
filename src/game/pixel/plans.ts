@@ -103,6 +103,8 @@ export interface SpotCoord {
   gy: number
   z: number
   room: RoomId
+  /** Optional UI selectable zone key (e.g. 'patio' separates House rear deck from front porch 'outdoor'). */
+  zone?: string
 }
 
 export const WORLD_W = 960
@@ -222,7 +224,7 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
         focus: [12, 10],
       },
       outdoor: {
-        label: '🌿 ระเบียงหน้าบ้าน',
+        label: '🌿 หน้าบ้าน',
         playable: true,
         poly: [
           [0, 11],
@@ -231,6 +233,17 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
           [0, 13],
         ],
         focus: [3, 12],
+      },
+      patio: {
+        label: '🌿 ระเบียงหลังบ้าน',
+        playable: true,
+        poly: [
+          [11, 0],
+          [15, 0],
+          [15, 4],
+          [11, 4],
+        ],
+        focus: [13, 2],
       },
     },
     walls: [
@@ -398,14 +411,14 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     b_desk: { gx: 14.0, gy: 12.0, z: 22, room: 'bedroom' },
     b_wall: { gx: 13.5, gy: 7.2, z: 32, room: 'bedroom' },
     b_window: { gx: 12.0, gy: 12.4, z: 18, room: 'bedroom' },
-    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor' },
-    o_garden: { gx: 1.5, gy: 11.5, z: 4, room: 'outdoor' },
+    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor', zone: 'patio' },
+    o_garden: { gx: 1.5, gy: 11.5, z: 4, room: 'outdoor', zone: 'outdoor' },
     custom_18: { gx: 9.5, gy: 10.5, z: 12, room: 'bedroom' },
-    custom_20: { gx: 12.0, gy: 3.0, z: 12, room: 'outdoor' },
-    custom_14: { gx: 14.0, gy: 3.0, z: 12, room: 'outdoor' },
-    custom_15: { gx: 12.0, gy: 1.0, z: 12, room: 'living' },
+    custom_20: { gx: 12.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
+    custom_14: { gx: 14.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
+    custom_15: { gx: 12.0, gy: 1.0, z: 12, room: 'living', zone: 'patio' },
     custom_16: { gx: 12.0, gy: 10.0, z: 12, room: 'bedroom' },
-    custom_17: { gx: 3.0, gy: 11.5, z: 12, room: 'outdoor' },
+    custom_17: { gx: 3.0, gy: 11.5, z: 12, room: 'outdoor', zone: 'outdoor' },
   },
   apartment: {
     l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },

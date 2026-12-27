@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ROOM_BY_ID, SPOTS, type Product, type RoomId } from '../game/catalog'
+import { ROOM_BY_ID, SPOTS, type Product } from '../game/catalog'
 import {
   INK_D,
   INK_IN,
@@ -34,8 +34,8 @@ export interface DollhouseProps {
   homeType: HomeType
   mood: Mood
   palette: PaletteName
-  focusedRoom: RoomId | null
-  onFocusRoom: (room: RoomId | null) => void
+  focusedRoom: string | null
+  onFocusRoom: (room: string | null) => void
   placed: Record<string, string>
   index: Record<string, Product>
   justPlaced?: string | null
@@ -62,8 +62,6 @@ type ItemNode = SortBox & {
 }
 
 type SceneNode = WallNode | ItemNode
-
-const PLAYABLE_ROOMS: RoomId[] = ['living', 'bedroom', 'outdoor']
 
 const SPOT_TO_FIXTURE: Record<HomeType, Record<string, string>> = {
   house: {
@@ -656,6 +654,11 @@ export function Dollhouse({
     }
   }
 
+  const playableZones = useMemo(
+    () => Object.entries(plan.rooms).filter(([, z]) => z.playable),
+    [plan],
+  )
+
   // Follow moved furniture when placing spot hit-zones & bought speaker thumbnails
   const resolveSpotCoord = (spotId: string) => {
     const base = coords[spotId]
@@ -777,23 +780,23 @@ export function Dollhouse({
             className="absolute inset-0 h-full w-full"
             aria-label="แผนผังบ้าน"
           >
-            {PLAYABLE_ROOMS.map(rid => {
-              const zone = plan.rooms[rid]
+            {playableZones.map(([zid, zone]) => {
               const pts = zone.poly.map(([gx, gy]) => tileToScreen(plan, gx, gy).join(',')).join(' ')
-              const isFocus = focusedRoom === rid
+              const isFocus = focusedRoom === zid
+              const label = ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name ?? zone.label.replace(/^\S+\s*/, '')
               return (
                 <polygon
-                  key={rid}
+                  key={zid}
                   points={pts}
-                  data-zone={rid}
+                  data-zone={zid}
                   role="button"
                   tabIndex={0}
-                  aria-label={`เลือก${ROOM_BY_ID[rid].name}`}
-                  onClick={() => onFocusRoom(rid)}
+                  aria-label={`เลือก${label}`}
+                  onClick={() => onFocusRoom(zid)}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      onFocusRoom(rid)
+                      onFocusRoom(zid)
                     }
                   }}
                   className="cursor-pointer transition-opacity focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
@@ -810,16 +813,17 @@ export function Dollhouse({
 
         {/* Room label pills on overview */}
         {!focusedRoom
-          ? PLAYABLE_ROOMS.map(rid => {
-              const [fx, fy] = tileToScreen(plan, ...plan.rooms[rid].focus, 0)
+          ? playableZones.map(([zid, zone]) => {
+              const [fx, fy] = tileToScreen(plan, ...zone.focus, 0)
+              const label = ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name ?? zone.label.replace(/^\S+\s*/, '')
               return (
                 <div
-                  key={rid}
+                  key={zid}
                   className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: `${(fx / WORLD_W) * 100}%`, top: `${(fy / WORLD_H) * 100}%` }}
                 >
                   <span className="border-2 border-[var(--px-ink)] bg-[var(--px-panel)]/90 px-2 py-0.5 text-[10px] font-bold text-[var(--px-text)] shadow-[2px_2px_0_var(--px-ink)] sm:text-xs">
-                    {ROOM_BY_ID[rid].name}
+                    {label}
                   </span>
                 </div>
               )
@@ -853,7 +857,8 @@ export function Dollhouse({
               if (!c) return null
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
-              const inFocus = !focusedRoom || focusedRoom === s.room
+              const spotZone = c.zone ?? s.room
+              const inFocus = !focusedRoom || focusedRoom === spotZone
               return (
                 <button
                   key={s.id}
@@ -886,7 +891,7 @@ export function Dollhouse({
                       ) : null}
                       <PixelItemBadge product={item} mood={mood} />
                     </span>
-                  ) : focusedRoom && focusedRoom === s.room ? (
+                  ) : focusedRoom && focusedRoom === (c.zone ?? s.room) ? (
                     <span
                       className="anim-glow block size-3.5 border-2 border-[var(--px-ink)] bg-sun shadow-[1px_1px_0_var(--px-ink)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
                       aria-hidden="true"

@@ -150,4 +150,25 @@ describe('Dollhouse', () => {
     expect(spotBtn.querySelector('canvas.px-canvas')).not.toBeNull()
     expect(spotBtn.querySelector('img')).toBeNull()
   })
+
+  it('exposes House rear deck (patio) as a separate selectable zone from front porch (outdoor)', () => {
+    const onFocusRoom = vi.fn()
+    const { container } = render(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom={null}
+        onFocusRoom={onFocusRoom}
+        placed={{}}
+        index={{}}
+      />,
+    )
+    const front = container.querySelector('[data-zone="outdoor"]')
+    const rear = container.querySelector('[data-zone="patio"]')
+    expect(front).not.toBeNull()
+    expect(rear).not.toBeNull()
+    fireEvent.click(rear!)
+    expect(onFocusRoom).toHaveBeenCalledWith('patio')
+  })
 })
