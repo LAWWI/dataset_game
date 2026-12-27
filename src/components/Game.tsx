@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGE_RANGES, ROOMS, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
-import { WALK } from '../game/layout'
+import { AGE_RANGES, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
 import type { Mood, PaletteName } from '../game/pixel/core'
 import { SPOT_COORDS, defaultFixtures, type GridItem, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
-import { MIN_PER_ROOM, homeScore, quests } from '../game/score'
+import { MIN_ITEMS, MIN_SPEAKERS, homeScore, quests } from '../game/score'
 import { isMuted, setMuted, sfx, speakerChord } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
@@ -88,9 +87,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const total = spent(placed, index)
   const score = homeScore(placed, index)
   const qs = quests(placed, index)
-  const ready = qs.filter(q => q.need).every(q => q.done)
+  const ready = score.goalDone
   const spot = openSpot ? SPOTS.find(s => s.id === openSpot)! : null
-  const countIn = (r: RoomId) => SPOTS.filter(s => s.room === r && placed[s.id]).length
 
   const walkTo = (to: { gx: number; gy: number }) => {
     if (Math.abs(to.gx - me.gx) > 0.05) setFacing(to.gx > me.gx ? 1 : -1)
@@ -175,7 +173,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
           ))}
         </div>
         <ol className="mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-3">
-          {[['✨', 'แตะจุดที่เรืองแสงในห้อง', 'ตัวละครจะเดินไปแล้วเปิดร้านของจุดนั้น'], ['🛍️', 'เลือกดูของแล้วซื้อมาวาง', 'ไม่จำกัดงบ ซื้อใหม่ที่เดิมจะเปลี่ยนแทนชิ้นเก่า'], ['🚪', 'เดินผ่านประตูไปห้องอื่น', `แต่งให้ครบห้องละ ${MIN_PER_ROOM} ชิ้นแล้วฉลองขึ้นบ้านใหม่`]].map(([e, t, d]) => (
+          {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดสีเหลืองเพื่อเลือกของ'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`], ['✋', 'ย้ายของจัดบ้านเองได้', 'กดปุ่มย้ายของเพื่อเลื่อนเฟอร์นิเจอร์ตามใจ']].map(([e, t, d]) => (
             <li key={t} className="rounded-2xl bg-white/10 p-4"><span className="text-2xl" aria-hidden="true">{e}</span><p className="mt-1 font-semibold">{t}</p><p className="text-sm text-white/75">{d}</p></li>
           ))}
         </ol>
@@ -210,8 +208,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     </div>
   )
 
-  const at = WALK.indexOf(room)
-  const prev = WALK[at - 1], next = WALK[at + 1]
   return (
     <div className="min-h-screen transition-colors duration-300" style={{ background: 'var(--px-bg)' }} data-mood={mood}>
       <header className="sticky top-0 z-30 border-b-2 border-[var(--px-ink)] bg-plum-dark text-white">
@@ -226,15 +222,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             <button className="px-btn flex size-11 items-center justify-center text-base" onClick={toggleMute} aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}><span aria-hidden="true">{muted ? '🔇' : '🔊'}</span></button>
           </div>
         </div>
-        <nav className="mx-auto grid max-w-5xl grid-cols-3 gap-1.5 px-3 pb-2" role="tablist" aria-label="ห้องในบ้าน">
-          {ROOMS.map(r => (
-            <button key={r.id} role="tab" aria-selected={room === r.id} onClick={() => goRoom(r.id)} data-room={r.id}
-              data-active={focusedRoom === r.id ? 'true' : 'false'}
-              className="px-btn min-h-11 px-2 text-sm font-semibold">
-              {r.name} <span className="font-normal opacity-80">{countIn(r.id) >= MIN_PER_ROOM ? '✓' : `${countIn(r.id)}/${MIN_PER_ROOM}`}</span>
-            </button>
-          ))}
-        </nav>
       </header>
 
       <main className="mx-auto max-w-5xl px-3 pb-28 pt-3">
@@ -356,29 +343,23 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             }}
             playerPos={{ gx: me.gx, gy: me.gy, facing, walking, look }}
           />
-          {prev ? (
-            <button onClick={() => goRoom(prev)} className="px-btn absolute bottom-3 left-3 z-40 flex min-h-11 items-center gap-1 px-3 text-sm font-semibold" aria-label={`เดินไป${ROOM_BY_ID[prev].name}`}>
-              <span aria-hidden="true">←</span> {ROOM_BY_ID[prev].name}
-            </button>
-          ) : null}
-          {next ? (
-            <button onClick={() => goRoom(next)} className="px-btn absolute bottom-3 right-3 z-40 flex min-h-11 items-center gap-1 px-3 text-sm font-semibold" aria-label={`เดินไป${ROOM_BY_ID[next].name}`}>
-              {ROOM_BY_ID[next].name} <span aria-hidden="true">→</span>
-            </button>
-          ) : null}
         </div>
         <p className="mt-2 text-center text-sm font-medium" style={{ color: 'var(--px-muted)' }}>
           {moveMode
             ? 'โหมดย้ายของ: แตะเฟอร์นิเจอร์เพื่อยก แล้วแตะช่องสีเขียวเพื่อวาง (กด Esc เพื่อยกเลิก)'
             : focusedRoom
-              ? `${ROOM_BY_ID[focusedRoom].blurb} · แตะจุดสีเหลืองหรือเฟอร์นิเจอร์เพื่อเลือกสินค้า`
+              ? `${ROOM_BY_ID[focusedRoom].blurb} · แตะจุดสีเหลืองเพื่อวางของใหม่`
               : 'แตะห้องเพื่อซูมดู หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
         </p>
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--px-ink)] bg-plum-dark px-3 py-3 text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <p className="text-sm text-white/80">{ready ? 'ครบทุกห้องแล้ว! พร้อมฉลองขึ้นบ้านใหม่' : `ยังขาด: ${ROOMS.filter(r => countIn(r.id) < MIN_PER_ROOM).map(r => `${r.name} อีก ${MIN_PER_ROOM - countIn(r.id)} ชิ้น`).join(' · ')}`}</p>
+          <p className="text-sm text-white/85">
+            {ready
+              ? `ครบแล้ว! ของในบ้าน ${score.count} ชิ้น · ลำโพง ${score.speakers} รุ่น`
+              : `ของในบ้าน ${score.count}/${MIN_ITEMS} · ลำโพง ${score.speakers}/${MIN_SPEAKERS}`}
+          </p>
           <Button onClick={() => { sfx.star(); setPhase('party') }} disabled={!ready}>แต่งเสร็จแล้ว</Button>
         </div>
       </footer>

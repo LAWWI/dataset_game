@@ -138,7 +138,7 @@ export function buildGameLabels(state: GameState, index: Record<string, Product>
       const p = index[id]
       if (!p?.isSpeaker || !REAL_SPEAKER_BY_ID[id]) return
       if (!out.has(id)) out.set(id, {
-        round: v.spot, kind: 'shop', item: id, label: 'No', basis: 'listed', ms: 0, brand: p.brand, room: SPOT_BY_ID[v.spot].room,
+        round: v.spot, kind: 'shop', item: id, label: 'No', basis: 'listed', ms: 0, brand: p.brand, room: SPOT_BY_ID[v.spot]?.room ?? 'living',
         position: v.shown.filter(x => index[x]?.cat === p.cat).indexOf(id) + 1 || i + 1, viewed: false, views: 0, kept: false,
         checkout: false, speaker_kind: REAL_SPEAKER_BY_ID[id].kind,
       })

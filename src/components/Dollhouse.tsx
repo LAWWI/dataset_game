@@ -817,7 +817,7 @@ export function Dollhouse({
           )
         })() : null}
 
-        {/* Clean interactive spot hit-zones (zero floating + boxes cluttering the art!) */}
+        {/* Clean interactive spot hit-zones: zero floating text labels! */}
         {interactive
           ? SPOTS.map(s => {
               const c = resolveSpotCoord(s.id)
@@ -859,18 +859,15 @@ export function Dollhouse({
                     </span>
                   ) : focusedRoom && focusedRoom === s.room ? (
                     <span
-                      className="anim-glow block size-3 border-2 border-[var(--px-ink)] bg-sun shadow-[1px_1px_0_var(--px-ink)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
+                      className="anim-glow block size-3.5 border-2 border-[var(--px-ink)] bg-sun shadow-[1px_1px_0_var(--px-ink)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
                       aria-hidden="true"
                     />
                   ) : (
                     <span
-                      className="block size-7 border-2 border-transparent transition-colors group-hover:border-sun group-hover:bg-sun/25 group-focus-visible:border-sun group-focus-visible:bg-sun/25"
+                      className="block size-3 border border-[var(--px-ink)]/50 bg-sun/65 opacity-0 transition-all group-hover:scale-125 group-hover:opacity-100 group-focus-visible:scale-125 group-focus-visible:opacity-100"
                       aria-hidden="true"
                     />
                   )}
-                  <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 hidden w-max max-w-28 -translate-x-1/2 border border-[var(--px-ink)] bg-[var(--px-ink)] px-1.5 py-0.5 text-[10px] leading-tight text-white group-hover:block group-focus-visible:block">
-                    {s.name}
-                  </span>
                 </button>
               )
             })

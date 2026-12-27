@@ -21,8 +21,8 @@ describe.runIf(import.meta.env.VITE_DEMO === '1')('demo mode: full play', () => 
     // cheapest first, so the three speakers are different ones
     visit({ spot: 'l_tv', view: [0], buy: 0, sort: 'asc' })
     visit({ spot: 'b_bedside', view: [0], buy: 1, sort: 'asc' })
-    visit({ spot: 'o_party', view: [0], buy: 2, sort: 'asc' })
-    for (const spot of ['l_sofa', 'b_window', 'o_garden']) visit({ spot, view: [0], buy: 0, sort: 'asc' })
+    visit({ spot: 'o_garden', tab: 'speaker', view: [0], buy: 2, sort: 'asc' })
+    for (const spot of ['l_sofa', 'b_window', 'o_patio']) visit({ spot, view: [0], buy: 0, sort: 'asc' })
     finish()
     await waitFor(() => screen.getByText('บ้านของคุณ'))
     expect(calls).toHaveLength(0)

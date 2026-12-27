@@ -1,5 +1,4 @@
 import { screen, fireEvent, within } from '@testing-library/react'
-import { SPOTS } from '../src/game/catalog'
 
 /** The 12 personality items, 4 per page: value 1 (side A) for the first two on each page, 4 for the rest. */
 export function answerProfile() {
@@ -41,10 +40,8 @@ export function start() {
 
 export interface SpotPlan { spot: string; tab?: string; view?: number[]; buy?: number | null; sort?: 'asc' | 'desc' }
 
-/** Opens a spot's shop, looks at the listed products by position (0-based), buys one (or closes). Returns the listed ids. */
+/** Opens a spot's shop directly on the whole-house dollhouse, views products, buys one (or closes). Returns listed ids. */
 export function visit(plan: SpotPlan): string[] {
-  const s = SPOTS.find(x => x.id === plan.spot)!
-  fireEvent.click(document.querySelector(`[data-room="${s.room}"]`)!)
   fireEvent.click(document.querySelector(`[data-spot="${plan.spot}"]`)!)
   const shop = document.querySelector(`[data-shop="${plan.spot}"]`) as HTMLElement
   if (plan.tab) fireEvent.click(shop.querySelector(`[data-tab="${plan.tab}"]`)!)

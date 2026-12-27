@@ -4,7 +4,7 @@ import { Dollhouse } from '../src/components/Dollhouse'
 import { SPOTS } from '../src/game/catalog'
 
 describe('Dollhouse', () => {
-  it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 12 spot pins', () => {
+  it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 19 House spots', () => {
     const onFocusRoom = vi.fn()
     const onSpotClick = vi.fn()
     const { container } = render(
@@ -83,7 +83,7 @@ describe('Dollhouse', () => {
     expect(container.querySelector('canvas')).not.toBeNull()
   })
 
-  it('removes floating + pin badges on the clean overview while keeping all 12 spots clickable', () => {
+  it('renders zero floating text labels or + badges on the clean overview', () => {
     const { container } = render(
       <Dollhouse
         homeType="house"
@@ -96,8 +96,8 @@ describe('Dollhouse', () => {
       />,
     )
     const spots = [...container.querySelectorAll('button[data-spot]')]
-    expect(spots).toHaveLength(12)
-    expect(spots.some(s => s.textContent?.includes('+'))).toBe(false)
+    expect(spots).toHaveLength(19)
+    expect(spots.every(s => (s.textContent ?? '').trim() === '')).toBe(true)
   })
 
   it('lets the player pick up and move furniture onto valid tiles in moveMode', () => {

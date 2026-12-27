@@ -29,18 +29,26 @@ export interface Spot {
 }
 
 export const SPOTS: Spot[] = [
+  // User-designed House spots (19 spots, 6 speaker spots; only stocked categories with real Commons photos)
   { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'] },
-  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'] },
+  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['vase', 'clock', 'lamp', 'lights', 'scent'] },
   { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['clock'] },
   { id: 'l_sofa', room: 'living', name: 'โต๊ะข้างโซฟา', cats: ['lamp', 'plant'] },
   { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['vase', 'scent'] },
-  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'] },
-  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'] },
+  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock', 'vase', 'plant', 'lights'] },
+  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp', 'plant', 'clock', 'scent', 'vase'] },
   { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['clock'] },
   { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', cats: ['plant', 'scent', 'vase'] },
-  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'] },
-  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'] },
-  { id: 'o_garden', room: 'outdoor', name: 'สนามหญ้า', cats: ['chair', 'plant', 'lights'] },
+  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['plant'] },
+  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้', cats: ['lights', 'plant', 'vase', 'lamp', 'clock'] },
+  { id: 'o_garden', room: 'outdoor', name: 'หน้าบ้าน', cats: ['plant', 'speaker', 'lamp', 'vase'] },
+  { id: 'custom_13', room: 'outdoor', name: 'ลานซักล้าง/ระเบียงหลัง', cats: ['lamp', 'plant', 'chair'] },
+  { id: 'custom_14', room: 'bedroom', name: 'มุมนั่งเล่นห้องนอน', cats: ['chair', 'lights'] },
+  { id: 'custom_15', room: 'outdoor', name: 'หน้าประตูบ้าน', cats: ['chair', 'plant'] },
+  { id: 'custom_16', room: 'living', name: 'โถงทางเดิน', cats: ['vase', 'scent'] },
+  { id: 'custom_17', room: 'living', name: 'ชุดลำโพงห้องนั่งเล่น', cats: ['speaker'] },
+  { id: 'custom_18', room: 'living', name: 'ผนังทางเดิน', cats: ['clock', 'lights'] },
+  { id: 'custom_19', room: 'living', name: 'มุมตกแต่งข้างทางเข้า', cats: ['plant', 'speaker', 'vase', 'lamp'] },
 ]
 export const SPOT_BY_ID = Object.fromEntries(SPOTS.map(s => [s.id, s])) as Record<string, Spot>
 export const SPEAKER_SPOTS = SPOTS.filter(s => s.cats.includes('speaker'))
