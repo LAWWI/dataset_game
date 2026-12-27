@@ -370,7 +370,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
           {moveMode
             ? 'โหมดย้ายของ: แตะเฟอร์นิเจอร์เพื่อยก แล้วแตะช่องสีเขียวเพื่อวาง (กด Esc เพื่อยกเลิก)'
             : focusedRoom
-              ? `${zoneName(focusedRoom)} · เลือกช่องแต่งห้องด้านล่าง หรือแตะจุดสีเหลือง`
+              ? `${zoneName(focusedRoom)} · เลือกช่องแต่งห้องด้านล่าง`
               : 'แตะห้องเพื่อซูมดูและเปิดช่องแต่งห้อง หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
         </p>
 

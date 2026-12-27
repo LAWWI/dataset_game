@@ -799,7 +799,7 @@ export function Dollhouse({
                       onFocusRoom(zid)
                     }
                   }}
-                  className="cursor-pointer transition-opacity focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
+                  className="cursor-pointer transition-opacity outline-none focus:outline-none focus-visible:stroke-[#ff6b4a] focus-visible:stroke-[4]"
                   fill={isFocus ? '#ffc845' : '#ffffff'}
                   fillOpacity={isFocus ? 0.14 : 0}
                   stroke={isFocus ? '#ffc845' : '#1f121d'}
@@ -891,14 +891,9 @@ export function Dollhouse({
                       ) : null}
                       <PixelItemBadge product={item} mood={mood} />
                     </span>
-                  ) : focusedRoom && focusedRoom === (c.zone ?? s.room) ? (
-                    <span
-                      className="anim-glow block size-3.5 border-2 border-[var(--px-ink)] bg-sun shadow-[1px_1px_0_var(--px-ink)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
-                      aria-hidden="true"
-                    />
                   ) : (
                     <span
-                      className="block size-3 border border-[var(--px-ink)]/50 bg-sun/65 opacity-0 transition-all group-hover:scale-125 group-hover:opacity-100 group-focus-visible:scale-125 group-focus-visible:opacity-100"
+                      className="block size-3 border border-[var(--px-ink)]/60 bg-sun/80 opacity-0 transition-all group-hover:scale-125 group-hover:opacity-100 group-focus-visible:scale-125 group-focus-visible:opacity-100"
                       aria-hidden="true"
                     />
                   )}
