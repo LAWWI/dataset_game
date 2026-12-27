@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
+import { SPOTS } from '../src/game/catalog'
 import { createPxCore, topoSortBoxes, type Mood, type PaletteName, type SortBox } from '../src/game/pixel/core'
 import { getPalette, roomPal } from '../src/game/pixel/palettes'
+import { HOUSE_PLANS, SPOT_COORDS, canPlaceItem, defaultFixtures } from '../src/game/pixel/plans'
+import { buildSprite, type SpriteKey } from '../src/game/pixel/sprites'
 
 const HEX6 = /^#[0-9a-f]{6}$/i
 
@@ -55,5 +58,50 @@ describe('pixel core & palettes', () => {
     expect(dst.get(6, 6)).toBe('#ef6351')
     expect(dst.get(8, 4)).toBe('#299ead')
     expect(dst.get(5, 4)).toBeNull()
+  })
+})
+
+describe('floorplans & Style B sprites', () => {
+  it('maps all 12 real SPOTS IDs in both House and Apartment', () => {
+    const expected = SPOTS.map(s => s.id).sort()
+    expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(expected)
+    expect(Object.keys(SPOT_COORDS.apartment).sort()).toEqual(expected)
+  })
+
+  it('has zero collisions across all default fixtures in House and Apartment', () => {
+    for (const homeType of ['house', 'apartment'] as const) {
+      const plan = HOUSE_PLANS[homeType]
+      const fixtures = defaultFixtures(homeType)
+      expect(fixtures.length).toBeGreaterThanOrEqual(10)
+      for (const it of fixtures) {
+        expect(canPlaceItem(plan, fixtures, it.id, it.gx, it.gy), `${homeType}:${it.id}`).toBe(true)
+      }
+    }
+  })
+
+  it('builds every Style B 1:1 sprite with painted pixels inside its canvas bounds', () => {
+    const keys: SpriteKey[] = ['sofa', 'shelf', 'tv', 'speakers', 'avatar']
+    for (const k of keys) {
+      const spr = buildSprite(k, 'teal', 'day')
+      let minX = spr.w
+      let maxX = -1
+      let minY = spr.h
+      let maxY = -1
+      for (let y = 0; y < spr.h; y++) {
+        for (let x = 0; x < spr.w; x++) {
+          if (spr.buf[y * spr.w + x]) {
+            if (x < minX) minX = x
+            if (x > maxX) maxX = x
+            if (y < minY) minY = y
+            if (y > maxY) maxY = y
+          }
+        }
+      }
+      expect(maxX, k).toBeGreaterThan(minX)
+      expect(minX, k).toBeGreaterThan(0)
+      expect(minY, k).toBeGreaterThan(0)
+      expect(maxX, k).toBeLessThan(spr.w)
+      expect(maxY, k).toBeLessThan(spr.h)
+    }
   })
 })
