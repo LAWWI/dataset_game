@@ -35,6 +35,12 @@ export interface LightSource {
   tintAlpha: number
   /** Darkness cutout alpha (0–1). */
   cutAlpha: number
+  /** Optional independent cutout scale multiplier (default 1). */
+  cutScale?: number
+  /** Optional cutout edge softness (0 = crisp edge, 1 = very soft fade; default 0.58). */
+  cutSoftness?: number
+  /** Optional independent cutout shape override (defaults to source shape). */
+  cutShape?: LightShape
   /** Multiplier applied to base Bayer dot density. */
   dotScale: number
   /** Natural lights (windows) remain active even when room lights are toggled OFF. */
@@ -50,6 +56,9 @@ export interface LightSourceOverride {
   rx?: number
   ry?: number
   cutAlpha?: number
+  cutScale?: number
+  cutSoftness?: number
+  cutShape?: LightShape
   tintAlpha?: number
   dotScale?: number
   innerHex?: string
@@ -69,6 +78,9 @@ export interface CustomLightSpec {
   innerHex: string
   outerHex: string
   cutAlpha: number
+  cutScale?: number
+  cutSoftness?: number
+  cutShape?: LightShape
   tintAlpha: number
   dotScale: number
 }
@@ -76,6 +88,8 @@ export interface CustomLightSpec {
 export interface LightingTuning {
   darkAlphaNight: number
   darkAlphaGolden: number
+  /** Global toggle to turn destination-out cutout carving ON/OFF for comparison. */
+  cutoutEnabled?: boolean
   dotDensity: number
   animSpeed: number
   /** 0 = no white sparkle glints, 1 = frequent glints (default 0.28 matches sparse calm sparkle). */
@@ -89,6 +103,7 @@ export const LIGHT_DOT_DENSITY = 0.45
 export const DEFAULT_LIGHTING_TUNING: LightingTuning = {
   darkAlphaNight: 0.58,
   darkAlphaGolden: 0.28,
+  cutoutEnabled: true,
   dotDensity: LIGHT_DOT_DENSITY,
   animSpeed: 1.0,
   glitterAmt: 0.28,
@@ -130,6 +145,9 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
       tintRgb: ov.outerHex ? hexRgb(nextOuter) : s.tintRgb,
       tintAlpha: ov.tintAlpha ?? s.tintAlpha,
       cutAlpha: ov.cutAlpha ?? s.cutAlpha,
+      cutScale: ov.cutScale ?? s.cutScale,
+      cutSoftness: ov.cutSoftness ?? s.cutSoftness,
+      cutShape: ov.cutShape ?? s.cutShape,
       dotScale: ov.dotScale ?? s.dotScale,
       clipPoly: ov.useClip === false ? undefined : s.clipPoly,
       wallClip: ov.useClip === false ? undefined : s.wallClip,
@@ -164,6 +182,9 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
       tintRgb: hexRgb(outer),
       tintAlpha: c.tintAlpha,
       cutAlpha: c.cutAlpha,
+      cutScale: c.cutScale,
+      cutSoftness: c.cutSoftness,
+      cutShape: c.cutShape,
       dotScale: c.dotScale,
     })
   }
@@ -564,13 +585,23 @@ function withClipPoly(ctx: CanvasRenderingContext2D, poly: Pt[] | undefined, fn:
   ctx.restore()
 }
 
-function carveRound(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alpha: number) {
+function carveRound(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  alpha: number,
+  softness = 0.58,
+) {
+  const s = Math.max(0.02, Math.min(1, softness))
   ctx.save()
   ctx.translate(cx, cy)
   ctx.scale(1, ry / Math.max(1, rx))
-  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, rx)
+  const innerStop = Math.max(0.02, (1 - s) * 0.92)
+  const g = ctx.createRadialGradient(0, 0, rx * innerStop * 0.5, 0, 0, rx)
   g.addColorStop(0, `rgba(0,0,0,${alpha.toFixed(3)})`)
-  g.addColorStop(0.58, `rgba(0,0,0,${(alpha * 0.62).toFixed(3)})`)
+  g.addColorStop(innerStop, `rgba(0,0,0,${(alpha * (0.45 + (1 - s) * 0.5)).toFixed(3)})`)
   g.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = g
   ctx.beginPath()
@@ -579,12 +610,26 @@ function carveRound(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: n
   ctx.restore()
 }
 
-/** Soft-edged rectangular/square destination-out cutout matching square light sources. */
-function carveSquare(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alpha: number) {
-  const layers = 4
+/** Rectangular/square destination-out cutout with adjustable edge softness (0 = crisp, 1 = soft). */
+function carveSquare(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  alpha: number,
+  softness = 0.58,
+) {
+  const s = Math.max(0, Math.min(1, softness))
+  if (s <= 0.08) {
+    ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`
+    ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2)
+    return
+  }
+  const layers = Math.max(2, Math.round(2 + s * 6))
   for (let i = 0; i < layers; i++) {
-    const t = 1 - i / layers
-    const a = (alpha / layers) * (0.65 + (1 - t) * 0.7)
+    const t = 1 - (i / layers) * s
+    const a = (alpha / layers) * (0.65 + (i / layers) * 0.7)
     ctx.fillStyle = `rgba(0,0,0,${Math.min(1, a).toFixed(3)})`
     ctx.fillRect(cx - rx * t, cy - ry * t, rx * 2 * t, ry * 2 * t)
   }
@@ -877,27 +922,45 @@ export function renderTopLightLayer(
       if (excludeDarkPoly && excludeDarkPoly.length >= 3) {
         fillPoly(dctx, excludeDarkPoly, 'rgba(0,0,0,1)')
       }
-      for (const s of active) {
-        if (s.cutAlpha <= 0.005) continue
-        withClipPoly(
-          dctx,
-          s.clipPoly,
-          () => {
-            if (s.shape === 'quad' && s.quad) {
-              const [a, b, c, d] = s.quad
-              const g = dctx.createLinearGradient((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (c[0] + d[0]) * 0.5, (c[1] + d[1]) * 0.5)
-              g.addColorStop(0, `rgba(0,0,0,${s.cutAlpha.toFixed(3)})`)
-              g.addColorStop(0.68, `rgba(0,0,0,${(s.cutAlpha * 0.62).toFixed(3)})`)
-              g.addColorStop(1, 'rgba(0,0,0,0)')
-              fillPoly(dctx, s.quad, g)
-            } else if (s.shape === 'square') {
-              carveSquare(dctx, s.cx, s.cy, s.rx * 1.15, s.ry * 1.15, s.cutAlpha)
-            } else {
-              carveRound(dctx, s.cx, s.cy, s.rx * 1.08, s.ry * 1.08, s.cutAlpha)
-            }
-          },
-          s.wallClip,
-        )
+      if (tuning?.cutoutEnabled !== false) {
+        for (const s of active) {
+          if (s.cutAlpha <= 0.005) continue
+          const cScale = s.cutScale ?? 1
+          const cSoft = s.cutSoftness ?? 0.58
+          const cShape = s.cutShape ?? s.shape
+          withClipPoly(
+            dctx,
+            s.clipPoly,
+            () => {
+              if (cShape === 'quad' && s.quad) {
+                const scaledQuad =
+                  cScale === 1
+                    ? s.quad
+                    : s.quad.map(([px, py]) => [s.cx + (px - s.cx) * cScale, s.cy + (py - s.cy) * cScale] as Pt)
+                const [a, b, c, d] = scaledQuad
+                if (cSoft <= 0.08) {
+                  fillPoly(dctx, scaledQuad, `rgba(0,0,0,${s.cutAlpha.toFixed(3)})`)
+                } else {
+                  const g = dctx.createLinearGradient(
+                    (a[0] + b[0]) * 0.5,
+                    (a[1] + b[1]) * 0.5,
+                    (c[0] + d[0]) * 0.5,
+                    (c[1] + d[1]) * 0.5,
+                  )
+                  g.addColorStop(0, `rgba(0,0,0,${s.cutAlpha.toFixed(3)})`)
+                  g.addColorStop(Math.max(0.15, 0.92 - cSoft * 0.48), `rgba(0,0,0,${(s.cutAlpha * (0.45 + (1 - cSoft) * 0.5)).toFixed(3)})`)
+                  g.addColorStop(1, 'rgba(0,0,0,0)')
+                  fillPoly(dctx, scaledQuad, g)
+                }
+              } else if (cShape === 'square') {
+                carveSquare(dctx, s.cx, s.cy, s.rx * 1.15 * cScale, s.ry * 1.15 * cScale, s.cutAlpha, cSoft)
+              } else {
+                carveRound(dctx, s.cx, s.cy, s.rx * 1.08 * cScale, s.ry * 1.08 * cScale, s.cutAlpha, cSoft)
+              }
+            },
+            s.wallClip,
+          )
+        }
       }
       ctx.drawImage(darkCv, 0, 0)
     }

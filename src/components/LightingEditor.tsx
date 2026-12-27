@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildShops, productIndex } from '../game/catalog'
 import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
 import {
@@ -12,7 +12,7 @@ import {
   type LightSourceOverride,
   type LightingTuning,
 } from '../game/pixel/lighting'
-import { HOUSE_PLANS, SPOT_COORDS, WORLD_H, WORLD_W, defaultFixtures, type HomeType } from '../game/pixel/plans'
+import { HOUSE_PLANS, SPOT_COORDS, WORLD_H, WORLD_W, defaultFixtures, tileToScreen, type HomeType } from '../game/pixel/plans'
 import { Dollhouse } from './Dollhouse'
 
 function SliderRow({
@@ -57,6 +57,7 @@ function SliderRow({
 function cloneDefault(): LightingTuning {
   return {
     ...DEFAULT_LIGHTING_TUNING,
+    cutoutEnabled: true,
     sources: {},
     custom: { house: [], apartment: [] },
   }
@@ -87,15 +88,17 @@ export function LightingEditor() {
   const [tuning, setTuning] = useState<LightingTuning>(cloneDefault)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [statusMsg, setStatusMsg] = useState('')
+
+  // Viewport zoom (1× – 4×) & pan (%) so details and cutoff edges can be inspected up close
+  const [zoom, setZoom] = useState(1.6)
+  const [pan, setPan] = useState<[number, number]>([0, 0])
+  const viewportRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const dragRef = useRef<{
-    id: string
-    isCustom: boolean
-    startX: number
-    startY: number
-    origDx: number
-    origDy: number
-  } | null>(null)
+  const dragRef = useRef<
+    | { kind: 'handle'; id: string; isCustom: boolean; startX: number; startY: number; origDx: number; origDy: number }
+    | { kind: 'pan'; startClientX: number; startClientY: number; origPanX: number; origPanY: number }
+    | null
+  >(null)
 
   const plan = HOUSE_PLANS[homeType]
   const fixtures = useMemo(() => defaultFixtures(homeType), [homeType])
@@ -119,7 +122,10 @@ export function LightingEditor() {
   const activeById = useMemo(() => Object.fromEntries(activeSources.map(s => [s.id, s])), [activeSources])
   const customIds = useMemo(() => new Set(tuning.custom[homeType].map(c => c.id)), [tuning, homeType])
 
-  const allListedIds = useMemo(() => [...baseSources.map(s => s.id), ...tuning.custom[homeType].map(c => c.id)], [baseSources, tuning, homeType])
+  const allListedIds = useMemo(
+    () => [...baseSources.map(s => s.id), ...tuning.custom[homeType].map(c => c.id)],
+    [baseSources, tuning, homeType],
+  )
   const activeSelectedId = selectedId && allListedIds.includes(selectedId) ? selectedId : allListedIds[0] ?? null
   const selBase = baseSources.find(s => s.id === activeSelectedId)
   const selCustom = tuning.custom[homeType].find(c => c.id === activeSelectedId)
@@ -129,6 +135,20 @@ export function LightingEditor() {
   const flash = (msg: string) => {
     setStatusMsg(msg)
     window.setTimeout(() => setStatusMsg(prev => (prev === msg ? '' : prev)), 2200)
+  }
+
+  const clampZoom = (z: number) => Math.max(1, Math.min(4, Math.round(z * 100) / 100))
+
+  const focusZone = (zoneId: string | null) => {
+    if (!zoneId || !plan.rooms[zoneId]) {
+      setZoom(1)
+      setPan([0, 0])
+      return
+    }
+    const [fx, fy] = tileToScreen(plan, ...plan.rooms[zoneId].focus, 16)
+    const nextZ = zoneId === 'living' ? 1.9 : 2.35
+    setZoom(nextZ)
+    setPan([(0.5 - fx / WORLD_W) * 100, (0.5 - fy / WORLD_H) * 100])
   }
 
   const updateOverride = (id: string, patch: Partial<LightSourceOverride>) => {
@@ -165,6 +185,8 @@ export function LightingEditor() {
       innerHex: '#fff9c4',
       outerHex: '#ffaa33',
       cutAlpha: 0.92,
+      cutScale: 1.0,
+      cutSoftness: 0.58,
       tintAlpha: 0.24,
       dotScale: 0.95,
     }
@@ -195,9 +217,8 @@ export function LightingEditor() {
   }
 
   const copyJson = async () => {
-    const text = JSON.stringify(tuning, null, 2)
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(JSON.stringify(tuning, null, 2))
       flash('Copied lighting JSON!')
     } catch {
       flash('Clipboard blocked — use Download JSON')
@@ -223,6 +244,7 @@ export function LightingEditor() {
         setTuning({
           darkAlphaNight: parsed.darkAlphaNight ?? DEFAULT_LIGHTING_TUNING.darkAlphaNight,
           darkAlphaGolden: parsed.darkAlphaGolden ?? DEFAULT_LIGHTING_TUNING.darkAlphaGolden,
+          cutoutEnabled: parsed.cutoutEnabled ?? true,
           dotDensity: parsed.dotDensity ?? DEFAULT_LIGHTING_TUNING.dotDensity,
           animSpeed: parsed.animSpeed ?? DEFAULT_LIGHTING_TUNING.animSpeed,
           glitterAmt: parsed.glitterAmt ?? DEFAULT_LIGHTING_TUNING.glitterAmt,
@@ -245,9 +267,32 @@ export function LightingEditor() {
     return [((clientX - rect.left) / rect.width) * WORLD_W, ((clientY - rect.top) / rect.height) * WORLD_H]
   }
 
-  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const startPan = (e: React.PointerEvent) => {
+    if (zoom <= 1.01) return
+    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+    dragRef.current = {
+      kind: 'pan',
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origPanX: pan[0],
+      origPanY: pan[1],
+    }
+  }
+
+  const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current
     if (!d) return
+    if (d.kind === 'pan') {
+      const rect = viewportRef.current?.getBoundingClientRect()
+      if (!rect || rect.width === 0 || rect.height === 0) return
+      const dpx = ((e.clientX - d.startClientX) / (rect.width * zoom)) * 100
+      const dpy = ((e.clientY - d.startClientY) / (rect.height * zoom)) * 100
+      setPan([
+        Math.max(-45, Math.min(45, d.origPanX + dpx)),
+        Math.max(-45, Math.min(45, d.origPanY + dpy)),
+      ])
+      return
+    }
     const [wx, wy] = toWorld(e.clientX, e.clientY)
     const dx = Math.round(d.origDx + (wx - d.startX))
     const dy = Math.round(d.origDy + (wy - d.startY))
@@ -259,11 +304,46 @@ export function LightingEditor() {
     dragRef.current = null
   }
 
+  useEffect(() => {
+    const el = viewportRef.current
+    if (!el) return
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom(prev => {
+        const next = Math.max(1, Math.min(4, Math.round((prev + (e.deltaY < 0 ? 0.25 : -0.25)) * 100) / 100))
+        if (next <= 1.01) setPan([0, 0])
+        return next
+      })
+    }
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [])
+
+  // Render exact dashed light outline + white dotted cutoff boundary for the selected source
+  const renderCutoffPreview = (s: LightSource) => {
+    if (tuning.cutoutEnabled === false || s.cutAlpha <= 0.005) return null
+    const cScale = s.cutScale ?? 1
+    const cShape = s.cutShape ?? s.shape
+    if (cShape === 'quad' && s.quad) {
+      const pts = s.quad
+        .map(([px, py]) => `${s.cx + (px - s.cx) * cScale},${s.cy + (py - s.cy) * cScale}`)
+        .join(' ')
+      return <polygon points={pts} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
+    }
+    if (cShape === 'square') {
+      const rx = s.rx * 1.15 * cScale
+      const ry = s.ry * 1.15 * cScale
+      return <rect x={s.cx - rx} y={s.cy - ry} width={rx * 2} height={ry * 2} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
+    }
+    return <ellipse cx={s.cx} cy={s.cy} rx={s.rx * 1.08 * cScale} ry={s.ry * 1.08 * cScale} fill="none" stroke="#ffffff" strokeWidth={1.3 / Math.max(1, zoom * 0.7)} strokeDasharray="3 3" opacity={0.9} className="pointer-events-none" />
+  }
+
   const overlay = showOutlines ? (
     <svg
       ref={svgRef}
       viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-      className="absolute inset-0 z-[40] h-full w-full touch-none"
+      className={`absolute inset-0 z-[40] h-full w-full touch-none ${zoom > 1.01 ? 'cursor-move' : ''}`}
+      onPointerDown={startPan}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerUp}
@@ -273,6 +353,8 @@ export function LightingEditor() {
         const selected = s.id === activeSelectedId
         const isCustom = customIds.has(s.id)
         const stroke = selected ? '#ffe066' : isCustom ? '#ff72b8' : defaultLayerForSource(s) === 'top' ? '#5ef2d6' : '#7ac8ff'
+        const sw = (selected ? 2.1 : 1.0) / Math.max(1, zoom * 0.75)
+        const rHandle = (selected ? 6.5 : 4.5) / Math.max(1, zoom * 0.7)
         const startDrag = (e: React.PointerEvent) => {
           e.stopPropagation()
           ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
@@ -281,6 +363,7 @@ export function LightingEditor() {
           const c = tuning.custom[homeType].find(x => x.id === s.id)
           const ov = tuning.sources[s.id]
           dragRef.current = {
+            kind: 'handle',
             id: s.id,
             isCustom,
             startX: wx,
@@ -295,9 +378,9 @@ export function LightingEditor() {
               <polygon
                 points={s.quad.map(p => p.join(',')).join(' ')}
                 fill={selected ? stroke : 'transparent'}
-                fillOpacity={selected ? 0.14 : 0}
+                fillOpacity={selected ? 0.1 : 0}
                 stroke={stroke}
-                strokeWidth={selected ? 2.2 : 1.1}
+                strokeWidth={sw}
                 strokeDasharray={selected ? undefined : '4 3'}
                 className="pointer-events-none"
               />
@@ -308,9 +391,9 @@ export function LightingEditor() {
                 width={s.rx * 2}
                 height={s.ry * 2}
                 fill={selected ? stroke : 'transparent'}
-                fillOpacity={selected ? 0.14 : 0}
+                fillOpacity={selected ? 0.1 : 0}
                 stroke={stroke}
-                strokeWidth={selected ? 2.2 : 1.1}
+                strokeWidth={sw}
                 strokeDasharray={selected ? undefined : '4 3'}
                 className="pointer-events-none"
               />
@@ -321,20 +404,21 @@ export function LightingEditor() {
                 rx={s.rx}
                 ry={s.ry}
                 fill={selected ? stroke : 'transparent'}
-                fillOpacity={selected ? 0.14 : 0}
+                fillOpacity={selected ? 0.1 : 0}
                 stroke={stroke}
-                strokeWidth={selected ? 2.2 : 1.1}
+                strokeWidth={sw}
                 strokeDasharray={selected ? undefined : '4 3'}
                 className="pointer-events-none"
               />
             )}
+            {selected ? renderCutoffPreview(s) : null}
             <circle
               cx={s.cx}
               cy={s.cy}
-              r={selected ? 7 : 5}
+              r={rHandle}
               fill={stroke}
               stroke="#1f121d"
-              strokeWidth={1.6}
+              strokeWidth={1.3 / Math.max(1, zoom * 0.7)}
               className="cursor-grab active:cursor-grabbing"
               onPointerDown={startDrag}
             />
@@ -344,11 +428,13 @@ export function LightingEditor() {
     </svg>
   ) : null
 
+  const roomIds = Object.keys(plan.rooms)
+
   return (
-    <div className="min-h-screen p-3 sm:p-5" data-mood={mood} style={{ background: 'var(--px-bg)', color: 'var(--px-text)' }}>
-      <div className="mx-auto max-w-6xl space-y-3">
+    <div className="min-h-screen p-3 sm:p-4" data-mood={mood} style={{ background: 'var(--px-bg)', color: 'var(--px-text)' }}>
+      <div className="mx-auto max-w-[1440px] space-y-3">
         {/* Top bar */}
-        <header className="px-box flex flex-wrap items-center justify-between gap-2 p-3">
+        <header className="px-box flex flex-wrap items-center justify-between gap-2 p-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg font-bold">💡 Lighting Editor</h1>
             <a href="#" className="px-btn px-2.5 py-1 text-xs font-semibold">
@@ -380,11 +466,20 @@ export function LightingEditor() {
           </div>
         </header>
 
-        {/* Scene toggles */}
+        {/* Scene + zoom toggles */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="px-group">
             {(['house', 'apartment'] as const).map(t => (
-              <button key={t} type="button" data-active={homeType === t ? 'true' : 'false'} onClick={() => setHomeType(t)} className="px-2.5 py-1.5 font-semibold">
+              <button
+                key={t}
+                type="button"
+                data-active={homeType === t ? 'true' : 'false'}
+                onClick={() => {
+                  setHomeType(t)
+                  setPan([0, 0])
+                }}
+                className="px-2.5 py-1.5 font-semibold"
+              >
                 {t === 'house' ? '🏡 House' : '🏢 Apartment'}
               </button>
             ))}
@@ -413,35 +508,105 @@ export function LightingEditor() {
           <button type="button" data-active={lightsOn ? 'true' : 'false'} onClick={() => setLightsOn(v => !v)} className="px-btn px-2.5 py-1.5 font-semibold">
             {lightsOn ? '💡 Lights ON' : '🕯 Lights OFF'}
           </button>
+          <button
+            type="button"
+            data-active={tuning.cutoutEnabled !== false ? 'true' : 'false'}
+            onClick={() => setTuning(prev => ({ ...prev, cutoutEnabled: prev.cutoutEnabled === false }))}
+            className="px-btn px-2.5 py-1.5 font-semibold"
+          >
+            {tuning.cutoutEnabled !== false ? '✂ Cutout ON' : '✂ Cutout OFF'}
+          </button>
           <button type="button" data-active={showOutlines ? 'true' : 'false'} onClick={() => setShowOutlines(v => !v)} className="px-btn px-2.5 py-1.5 font-semibold">
             {showOutlines ? '◎ Handles ON' : '○ Handles OFF'}
           </button>
           <button type="button" data-active={showSampleItems ? 'true' : 'false'} onClick={() => setShowSampleItems(v => !v)} className="px-btn px-2.5 py-1.5 font-semibold">
-            {showSampleItems ? '🛋 Sample Items ON' : '🛋 Sample Items OFF'}
+            {showSampleItems ? '🛋 Items ON' : '🛋 Items OFF'}
           </button>
         </div>
 
         {/* Main 2-column workspace */}
         <div className="grid gap-3 lg:grid-cols-[1fr_340px]">
           <div className="space-y-2">
-            <Dollhouse
-              homeType={homeType}
-              mood={mood}
-              palette={palette}
-              theme={theme}
-              lightsOn={lightsOn}
-              lightingTuning={tuning}
-              lightingOverlay={overlay}
-              focusedRoom={null}
-              onFocusRoom={() => {}}
-              placed={placed}
-              index={index}
-              interactive={false}
-            />
+            {/* Zoom bar */}
+            <div className="px-box flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold opacity-80">Zoom</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = clampZoom(zoom - 0.3)
+                    setZoom(next)
+                    if (next <= 1.01) setPan([0, 0])
+                  }}
+                  className="px-btn px-2 py-0.5 font-bold"
+                  aria-label="Zoom out"
+                >
+                  −
+                </button>
+                <span className="w-12 text-center font-mono font-bold tabular-nums">{Math.round(zoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setZoom(clampZoom(zoom + 0.3))}
+                  className="px-btn px-2 py-0.5 font-bold"
+                  aria-label="Zoom in"
+                >
+                  +
+                </button>
+                <button type="button" onClick={() => focusZone(null)} className="px-btn px-2 py-0.5 font-semibold">
+                  100% Fit
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {roomIds.map(rid => (
+                  <button
+                    key={rid}
+                    type="button"
+                    onClick={() => focusZone(rid)}
+                    className="border border-[var(--px-ink)] bg-black/5 px-1.5 py-0.5 font-semibold hover:bg-sun/60"
+                  >
+                    {rid}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Zoomable, pannable crisp pixel viewport */}
+            <div
+              ref={viewportRef}
+              onPointerDown={showOutlines ? undefined : startPan}
+              onPointerMove={showOutlines ? undefined : onPointerMove}
+              onPointerUp={showOutlines ? undefined : onPointerUp}
+              onPointerLeave={showOutlines ? undefined : onPointerUp}
+              className="px-box relative aspect-[960/560] w-full overflow-hidden bg-[#161022]"
+            >
+              <div
+                className="h-full w-full origin-center transition-transform duration-100 ease-out"
+                style={{
+                  transform: `scale(${zoom}) translate(${pan[0]}%, ${pan[1]}%)`,
+                  imageRendering: 'pixelated',
+                }}
+              >
+                <Dollhouse
+                  homeType={homeType}
+                  mood={mood}
+                  palette={palette}
+                  theme={theme}
+                  lightsOn={lightsOn}
+                  lightingTuning={tuning}
+                  lightingOverlay={overlay}
+                  focusedRoom={null}
+                  onFocusRoom={() => {}}
+                  placed={placed}
+                  index={index}
+                  interactive={false}
+                />
+              </div>
+            </div>
+
             <p className="text-xs opacity-75">
-              Drag dots directly on the house to move lights. Handle colors: <span className="font-semibold text-[#7ac8ff]">blue</span> = behind furniture (floor),{' '}
-              <span className="font-semibold text-[#2fbf9b]">mint</span> = above furniture (top), <span className="font-semibold text-[#ff72b8]">pink</span> = custom light,{' '}
-              <span className="font-semibold text-[#d9a21b]">yellow</span> = selected.
+              Scroll to zoom (100–400%), drag empty space to pan, drag dots to move lights. Outlines: <span className="font-semibold text-[#7ac8ff]">blue</span> = behind furn,{' '}
+              <span className="font-semibold text-[#2fbf9b]">mint</span> = above furn, <span className="font-semibold text-[#d9a21b]">yellow</span> = selected light,{' '}
+              <span className="font-semibold">white dotted</span> = darkness cutout hole.
             </p>
           </div>
 
@@ -500,7 +665,7 @@ export function LightingEditor() {
                   + Add Light
                 </button>
               </div>
-              <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
+              <div className="flex max-h-36 flex-wrap gap-1 overflow-y-auto">
                 {allListedIds.map(id => {
                   const ov = tuning.sources[id]
                   const off = ov?.enabled === false
@@ -550,7 +715,7 @@ export function LightingEditor() {
                 ) : null}
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold opacity-80">Shape</span>
+                  <span className="font-semibold opacity-80">Light Shape</span>
                   <div className="px-group">
                     {(['quad', 'square', 'round'] as LightShape[]).map(sh => {
                       const cur = selCustom ? selCustom.shape : selOv.shape ?? selBase?.shape ?? 'round'
@@ -628,30 +793,76 @@ export function LightingEditor() {
                   step={1}
                   onChange={v => (selCustom ? updateCustom(selCustom.id, { ry: v }) : updateOverride(activeSelectedId, { ry: v }))}
                 />
-                <SliderRow
-                  label="Cutout"
-                  value={selCustom ? selCustom.cutAlpha : selOv.cutAlpha ?? selBase?.cutAlpha ?? 0.8}
-                  min={0}
-                  max={1}
-                  step={0.02}
-                  onChange={v => (selCustom ? updateCustom(selCustom.id, { cutAlpha: v }) : updateOverride(activeSelectedId, { cutAlpha: v }))}
-                />
-                <SliderRow
-                  label="Soft Glow"
-                  value={selCustom ? selCustom.tintAlpha : selOv.tintAlpha ?? selBase?.tintAlpha ?? 0.2}
-                  min={0}
-                  max={0.8}
-                  step={0.02}
-                  onChange={v => (selCustom ? updateCustom(selCustom.id, { tintAlpha: v }) : updateOverride(activeSelectedId, { tintAlpha: v }))}
-                />
-                <SliderRow
-                  label="Dot Scale"
-                  value={selCustom ? selCustom.dotScale : selOv.dotScale ?? selBase?.dotScale ?? 0.8}
-                  min={0}
-                  max={2}
-                  step={0.05}
-                  onChange={v => (selCustom ? updateCustom(selCustom.id, { dotScale: v }) : updateOverride(activeSelectedId, { dotScale: v }))}
-                />
+
+                {/* Dedicated Cutoff (destination-out) Controls */}
+                <div className="space-y-1.5 border-t border-[var(--px-ink)]/20 pt-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wide opacity-80">✂ Darkness Cutoff</p>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold opacity-80">Shape</span>
+                    <div className="px-group">
+                      {(['auto', 'quad', 'square', 'round'] as const).map(cs => {
+                        const raw = selCustom ? selCustom.cutShape : selOv.cutShape
+                        const cur = raw ?? 'auto'
+                        const nextVal = cs === 'auto' ? undefined : cs
+                        return (
+                          <button
+                            key={cs}
+                            type="button"
+                            data-active={cur === cs ? 'true' : 'false'}
+                            onClick={() => (selCustom ? updateCustom(selCustom.id, { cutShape: nextVal }) : updateOverride(activeSelectedId, { cutShape: nextVal }))}
+                            className="px-1.5 py-0.5 text-[11px] font-semibold"
+                          >
+                            {cs}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <SliderRow
+                    label="Strength"
+                    value={selCustom ? selCustom.cutAlpha : selOv.cutAlpha ?? selBase?.cutAlpha ?? 0.8}
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    onChange={v => (selCustom ? updateCustom(selCustom.id, { cutAlpha: v }) : updateOverride(activeSelectedId, { cutAlpha: v }))}
+                  />
+                  <SliderRow
+                    label="Size"
+                    value={selCustom ? selCustom.cutScale ?? 1 : selOv.cutScale ?? selBase?.cutScale ?? 1}
+                    min={0.3}
+                    max={2.4}
+                    step={0.05}
+                    suffix="×"
+                    onChange={v => (selCustom ? updateCustom(selCustom.id, { cutScale: v }) : updateOverride(activeSelectedId, { cutScale: v }))}
+                  />
+                  <SliderRow
+                    label="Softness"
+                    value={selCustom ? selCustom.cutSoftness ?? 0.58 : selOv.cutSoftness ?? selBase?.cutSoftness ?? 0.58}
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    onChange={v => (selCustom ? updateCustom(selCustom.id, { cutSoftness: v }) : updateOverride(activeSelectedId, { cutSoftness: v }))}
+                  />
+                </div>
+
+                <div className="space-y-1.5 border-t border-[var(--px-ink)]/20 pt-2">
+                  <SliderRow
+                    label="Soft Glow"
+                    value={selCustom ? selCustom.tintAlpha : selOv.tintAlpha ?? selBase?.tintAlpha ?? 0.2}
+                    min={0}
+                    max={0.8}
+                    step={0.02}
+                    onChange={v => (selCustom ? updateCustom(selCustom.id, { tintAlpha: v }) : updateOverride(activeSelectedId, { tintAlpha: v }))}
+                  />
+                  <SliderRow
+                    label="Dot Scale"
+                    value={selCustom ? selCustom.dotScale : selOv.dotScale ?? selBase?.dotScale ?? 0.8}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    onChange={v => (selCustom ? updateCustom(selCustom.id, { dotScale: v }) : updateOverride(activeSelectedId, { dotScale: v }))}
+                  />
+                </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 text-xs">
                   <label className="flex items-center gap-1.5 font-semibold">

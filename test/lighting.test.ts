@@ -164,7 +164,17 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
         ...DEFAULT_LIGHTING_TUNING,
         sources: {
           ceil_bath: { enabled: false },
-          fx_h_tv: { dx: 12, dy: -8, shape: 'square', layer: 'top', outerHex: '#ff88cc', useClip: false },
+          fx_h_tv: {
+            dx: 12,
+            dy: -8,
+            shape: 'square',
+            layer: 'top',
+            outerHex: '#ff88cc',
+            useClip: false,
+            cutScale: 1.4,
+            cutSoftness: 0.1,
+            cutShape: 'round',
+          },
         },
         custom: {
           house: [
@@ -198,6 +208,21 @@ describe('cozy carved cutout & room-layered stipple lighting', () => {
     expect(defaultLayerForSource(tv)).toBe('top')
     expect(tv.clipPoly).toBeUndefined()
     expect(tv.outerHex).toBe('#ff88cc')
+    expect(tv.cutScale).toBe(1.4)
+    expect(tv.cutSoftness).toBe(0.1)
+    expect(tv.cutShape).toBe('round')
     expect(tuned.some(s => s.id === 'custom_1')).toBe(true)
+
+    // Global cutout toggle disables destination-out carving
+    const topNoCut = makeMockCtx()
+    const darkNoCut = makeMockCtx()
+    renderTopLightLayer(
+      topNoCut.ctx,
+      { getContext: () => darkNoCut.ctx } as unknown as HTMLCanvasElement,
+      {} as HTMLCanvasElement,
+      base,
+      { mood: 'night', lightsOn: true, timeSec: 0, animate: false, tuning: { ...DEFAULT_LIGHTING_TUNING, cutoutEnabled: false } },
+    )
+    expect(darkNoCut.ops.clips).toBe(0)
   })
 })
