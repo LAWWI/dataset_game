@@ -7,6 +7,8 @@ import { gameRow } from './rows'
 describe('dataset stats', () => {
   const rows = [...Array.from({ length: 8 }, (_, i) => gameRow(`r${i}`)), gameRow('x1', true), gameRow('x2', true)]
   const s = computeStats(rows)
+  // Real brand names are fine in the text, even one spelt like a number word ("Infinity" is a speaker brand).
+  const withoutBrands = (x: string) => s.brands.reduce((acc, b) => acc.split(b.brand).join(''), x)
   it('counts quality and like / history / no from the rows', () => {
     expect(s.n).toBe(10)
     expect(s.okN).toBe(8); expect(s.okPct).toBe(80)
@@ -20,12 +22,12 @@ describe('dataset stats', () => {
     expect(s.brands.reduce((a, x) => a + x.liked, 0)).toBe(s.labels.yes)
     expect(s.time.views).toBe(8 * 4 + 2)
     expect(s.spentMedian).toBeGreaterThan(0)
-    const t = statsText(s)
+    const t = withoutBrands(statsText(s))
     expect(t).not.toMatch(/NaN|undefined|Infinity|MBTI|บุคลิก/)
   })
   it('renders charts with data and an empty state with none', () => {
     render(<Analytics rows={rows} />)
-    const text = screen.getByTestId('analytics').textContent!
+    const text = withoutBrands(screen.getByTestId('analytics').textContent!)
     expect(text).not.toMatch(/NaN|undefined|Infinity|MBTI|บุคลิก|ความตั้งใจ/)
     expect(document.querySelectorAll('[data-brand-row]').length).toBe(s.brands.length)
     screen.getAllByText('80%')
