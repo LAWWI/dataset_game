@@ -32,8 +32,18 @@ button { cursor: pointer; }
   100% { opacity: 0; transform: translate(-50%, -26px) scale(1.1); }
 }
 @keyframes ray-pulse {
-  0%, 100% { opacity: 0.84; }
+  0%, 100% { opacity: 0.86; }
   50% { opacity: 1; }
+}
+@keyframes room-float {
+  0%, 100% { transform: translateY(-2.5%); }
+  50% { transform: translateY(-3.35%); }
+}
+@keyframes dust-rise {
+  0% { opacity: 0; transform: translate(0px, 0px); }
+  18% { opacity: 0.92; }
+  65% { opacity: 0.65; transform: translate(var(--sway, 5px), -68px); }
+  100% { opacity: 0; transform: translate(calc(var(--sway, 5px) * -0.6), -118px); }
 }
 .anim-pop { animation: pop 0.45s cubic-bezier(.2,.9,.3,1.3) both; transform-origin: bottom center; }
 .anim-walk { animation: walk 0.3s ease-in-out infinite; }
@@ -41,7 +51,9 @@ button { cursor: pointer; }
 .anim-glow { animation: glow 1.6s ease-in-out infinite; }
 .anim-slidein { animation: slidein 0.35s ease-out both; }
 .anim-note { animation: note-float 1.8s ease-out infinite; }
-.anim-ray { animation: ray-pulse 2.2s ease-in-out infinite; }
+.anim-ray { animation: ray-pulse 2.4s ease-in-out infinite; }
+.anim-room-float { animation: room-float 3.2s ease-in-out infinite; }
+.anim-dust { animation: dust-rise var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
 
 /* Pixel-Art Frame UI tokens (mood-synced via data-mood) */
 :root,

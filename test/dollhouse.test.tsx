@@ -287,9 +287,12 @@ describe('Dollhouse', () => {
     const liftEl = container.querySelector('[data-lift-canvas="bedroom"]')!
     const rayEl = container.querySelector('[data-room-ray="bedroom"]')!
     expect(liftEl.getAttribute('style')).toContain('translateY(-2.5%)')
+    expect(liftEl.getAttribute('class')).toContain('anim-room-float')
     expect(rayEl.getAttribute('class')).toContain('z-[5]')
+    expect(rayEl.getAttribute('class')).toContain('anim-room-float')
     expect(liftEl.getAttribute('class')).toContain('z-[6]')
     expect(rayEl.querySelector('polygon[stroke="#ffd84d"]')).not.toBeNull()
     expect(rayEl.querySelectorAll('line').length).toBeGreaterThanOrEqual(2)
+    expect(rayEl.querySelectorAll('[data-dust-mote]').length).toBeGreaterThanOrEqual(6)
   })
 })

@@ -1260,17 +1260,35 @@ export function Dollhouse({
           </svg>
         ) : null}
 
-        {/* Wall-aligned golden-yellow ray of light: ONLY when selected, strictly BEHIND lifted room (z-[5] < z-[6])! */}
+        {/* Wall-aligned golden-yellow ray of light + drifting dust motes: ONLY when selected, strictly BEHIND lifted room (z-[5] < z-[6])! */}
         {isRoomFocused && focusedRoom && plan.rooms[focusedRoom] ? (() => {
           const sPts = plan.rooms[focusedRoom].poly.map(([gx, gy]) => tileToScreen(plan, gx, gy, 0))
           const rimPts = sPts.map(p => p.join(',')).join(' ')
           const rayH = 147 // 30% shorter than 210px
           const backEdges = getBackWallEdges(sPts)
           const cornerPts = [...new Map(backEdges.flat().map(p => [`${p[0]},${p[1]}`, p])).values()]
+          const dustCols = ['#fffbe0', '#ffe66d', '#ffd23f']
+          const dustMotes = backEdges.flatMap(([a, b], ei) => {
+            const count = Math.max(3, Math.min(6, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 36)))
+            return Array.from({ length: count }, (_, mi) => {
+              const t = (mi + 0.5) / count
+              const seed = ei * 17 + mi * 31
+              return {
+                key: `dust-${ei}-${mi}`,
+                x: a[0] + (b[0] - a[0]) * t,
+                y: a[1] + (b[1] - a[1]) * t - (seed % 26),
+                r: seed % 3 === 0 ? 2.4 : 1.7,
+                fill: dustCols[seed % dustCols.length],
+                sway: seed % 2 === 0 ? 6 : -6,
+                dur: 3.4 + (seed % 5) * 0.48,
+                delay: -((seed * 0.63) % 4),
+              }
+            })
+          })
           return (
             <svg
               viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-              className="anim-ray pointer-events-none absolute inset-0 z-[5] h-full w-full transition-transform duration-300 ease-out"
+              className="anim-ray anim-room-float pointer-events-none absolute inset-0 z-[5] h-full w-full transition-transform duration-300 ease-out"
               style={{ transform: `translateY(-${liftPct}%)` }}
               data-room-ray={focusedRoom}
               aria-hidden="true"
@@ -1308,6 +1326,26 @@ export function Dollhouse({
                   strokeWidth={2}
                 />
               ))}
+              {/* Drifting golden dust motes rising smoothly inside the light walls */}
+              {dustMotes.map(m => (
+                <rect
+                  key={m.key}
+                  x={m.x}
+                  y={m.y}
+                  width={m.r}
+                  height={m.r}
+                  fill={m.fill}
+                  data-dust-mote=""
+                  className="anim-dust"
+                  style={
+                    {
+                      '--sway': `${m.sway}px`,
+                      '--dur': `${m.dur}s`,
+                      '--delay': `${m.delay}s`,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
               {/* Golden floor edge rim sits BEHIND lifted furniture so it never cuts across beds/pillows! */}
               <polygon
                 points={rimPts}
@@ -1326,7 +1364,9 @@ export function Dollhouse({
           width={WORLD_W}
           height={WORLD_H}
           data-lift-canvas={activeRoom ?? undefined}
-          className="px-canvas pointer-events-none absolute inset-0 z-[6] h-full w-full transition-[transform,opacity,filter] duration-300 ease-out"
+          className={`px-canvas pointer-events-none absolute inset-0 z-[6] h-full w-full transition-[transform,opacity,filter] duration-300 ease-out ${
+            isRoomFocused ? 'anim-room-float' : ''
+          }`}
           style={{
             opacity: isRoomFocused ? 1 : 0,
             transform: liftPx ? `translateY(-${liftPct}%)` : 'translateY(0%)',
@@ -1477,18 +1517,18 @@ export function Dollhouse({
             })
           : null}
 
-        {/* Walking 1:1 Style B pixel avatar */}
+        {/* Walking 1:1 Style B pixel avatar (floats in sync when standing inside the selected room!) */}
         {interactive && playerPos ? (() => {
           const [px, py] = tileToScreen(plan, playerPos.gx, playerPos.gy, 0)
           const activeZone = activeRoom ? plan.rooms[activeRoom] : undefined
           const playerLifted = activeZone ? pointInPoly(playerPos.gx, playerPos.gy, activeZone.poly) : false
-          return (
+          const avatarEl = (
             <div
               data-player
               className={`pointer-events-none absolute z-30 h-[12%] w-[5%] -translate-x-1/2 -translate-y-full transition-[left,top] duration-500 ease-in-out ${
                 playerPos.walking ? 'anim-walk' : ''
               }`}
-              style={{ left: `${(px / WORLD_W) * 100}%`, top: `${((py - (playerLifted ? liftPx : 0)) / WORLD_H) * 100}%` }}
+              style={{ left: `${(px / WORLD_W) * 100}%`, top: `${(py / WORLD_H) * 100}%` }}
             >
               <PixelAvatar
                 shirt={playerPos.look?.shirt ?? '#ff6b4a'}
@@ -1497,6 +1537,11 @@ export function Dollhouse({
                 facing={playerPos.facing ?? 1}
               />
             </div>
+          )
+          return playerLifted ? (
+            <div className="anim-room-float pointer-events-none absolute inset-0 z-30">{avatarEl}</div>
+          ) : (
+            avatarEl
           )
         })() : null}
 
@@ -1510,7 +1555,7 @@ export function Dollhouse({
               const spotZone = c.zone ?? s.room
               const inFocus = !focusedRoom || focusedRoom === spotZone
               const spotLifted = activeRoom === spotZone
-              return (
+              const btnEl = (
                 <button
                   key={s.id}
                   type="button"
@@ -1520,16 +1565,16 @@ export function Dollhouse({
                     onSpotClick?.(s.id)
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
-                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,top] duration-300 ease-out ${
+                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity duration-300 ease-out ${
                     moveMode
                       ? 'pointer-events-none opacity-40'
                       : !item
                         ? 'pointer-events-none'
                         : inFocus
-                          ? 'z-20 opacity-100'
-                          : 'z-10 opacity-35 hover:opacity-90'
+                          ? 'pointer-events-auto z-20 opacity-100'
+                          : 'pointer-events-auto z-10 opacity-35 hover:opacity-90'
                   }`}
-                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${((sy - (spotLifted ? liftPx : 0)) / WORLD_H) * 100}%` }}
+                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
                   {item ? (
                     <span
@@ -1550,6 +1595,13 @@ export function Dollhouse({
                     </span>
                   ) : null}
                 </button>
+              )
+              return spotLifted ? (
+                <div key={s.id} className="anim-room-float pointer-events-none absolute inset-0 z-20">
+                  {btnEl}
+                </div>
+              ) : (
+                btnEl
               )
             })
           : SPOTS.map(s => {
