@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildShops, productIndex, type Product } from '../game/catalog'
-import { INK_D, INK_IN, createPxCore, hexRgb, type Mood, type PaletteName, type PxSprite } from '../game/pixel/core'
+import { INK_D, INK_IN, createPxCore, hexRgb, rgbHex, type Mood, type PaletteName, type PxSprite } from '../game/pixel/core'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
 import { buildItemSprite, itemArchetype, type ItemArchetype } from '../game/pixel/itemSprites'
 import { getPalette, roomPal } from '../game/pixel/palettes'
@@ -17,6 +17,21 @@ interface SpritePreset {
   spriteKey?: SpriteKey
   archetype?: ItemArchetype
   fixtureKey?: FixtureDefKey
+}
+
+interface SpriteLayer {
+  id: string
+  name: string
+  visible: boolean
+  opacity: number
+  buf: (string | null)[]
+}
+
+interface EditorDoc {
+  w: number
+  h: number
+  layers: SpriteLayer[]
+  activeId: string
 }
 
 const ROOM_SPRITES: SpritePreset[] = (['sofa', 'shelf', 'tv', 'speakers', 'avatar'] as SpriteKey[]).map(k => ({
@@ -58,8 +73,10 @@ const FIXTURE_PRESETS: SpritePreset[] = FIXTURE_KEYS.map(k => ({
 }))
 
 const ALL_PRESETS: SpritePreset[] = [...ROOM_SPRITES, ...PLAYER_PRESETS, ...ITEM_PRESETS, ...FIXTURE_PRESETS]
-
 const QUICK_INKS = [INK_D, INK_IN, '#fff8eb', '#ffc845', '#ff6b4a', '#299ead', '#58bd78', '#8c624a']
+
+let layerSeq = 1
+const nextLayerId = () => `layer_${layerSeq++}_${Date.now().toString(36)}`
 
 function cropSprite(src: PxSprite, pad = 3): PxSprite {
   let minX = src.w
@@ -147,6 +164,73 @@ function generateSprite(
   return createPxCore(32, 32).capture()
 }
 
+function makeDocFromSprite(spr: PxSprite): EditorDoc {
+  const baseId = nextLayerId()
+  const topId = nextLayerId()
+  return {
+    w: spr.w,
+    h: spr.h,
+    layers: [
+      { id: baseId, name: 'Base', visible: true, opacity: 1, buf: spr.buf.slice() },
+      { id: topId, name: 'Details', visible: true, opacity: 1, buf: new Array<string | null>(spr.w * spr.h).fill(null) },
+    ],
+    activeId: baseId,
+  }
+}
+
+function compositeRgba(doc: EditorDoc): Uint8ClampedArray {
+  const len = doc.w * doc.h
+  const out = new Uint8ClampedArray(len * 4)
+  for (const layer of doc.layers) {
+    if (!layer.visible || layer.opacity <= 0.001) continue
+    const sa = Math.max(0, Math.min(1, layer.opacity))
+    for (let i = 0; i < len; i++) {
+      const c = layer.buf[i]
+      if (!c) continue
+      const [sr, sg, sb] = hexRgb(c)
+      const o = i * 4
+      const da = out[o + 3] / 255
+      const outA = sa + da * (1 - sa)
+      if (outA <= 0) continue
+      out[o] = Math.round((sr * sa + out[o] * da * (1 - sa)) / outA)
+      out[o + 1] = Math.round((sg * sa + out[o + 1] * da * (1 - sa)) / outA)
+      out[o + 2] = Math.round((sb * sa + out[o + 2] * da * (1 - sa)) / outA)
+      out[o + 3] = Math.round(outA * 255)
+    }
+  }
+  return out
+}
+
+function compositeHexAt(doc: EditorDoc, x: number, y: number): string | null {
+  const i = y * doc.w + x
+  for (let li = doc.layers.length - 1; li >= 0; li--) {
+    const l = doc.layers[li]
+    if (!l.visible || l.opacity <= 0.01) continue
+    if (l.buf[i]) return l.buf[i]
+  }
+  return null
+}
+
+function mergeTwoBuffers(bottom: SpriteLayer, top: SpriteLayer): (string | null)[] {
+  const len = bottom.buf.length
+  const out = bottom.buf.slice()
+  const sa = top.visible ? Math.max(0, Math.min(1, top.opacity)) : 0
+  if (sa <= 0.001) return out
+  for (let i = 0; i < len; i++) {
+    const tc = top.buf[i]
+    if (!tc) continue
+    const bc = out[i]
+    if (!bc || sa >= 0.999) {
+      out[i] = tc
+      continue
+    }
+    const [r1, g1, b1] = hexRgb(bc)
+    const [r2, g2, b2] = hexRgb(tc)
+    out[i] = rgbHex(r1 + (r2 - r1) * sa, g1 + (g2 - g1) * sa, b1 + (b2 - b1) * sa)
+  }
+  return out
+}
+
 function floodFill(buf: (string | null)[], w: number, h: number, sx: number, sy: number, nextColor: string | null) {
   if (sx < 0 || sy < 0 || sx >= w || sy >= h) return buf
   const target = buf[sy * w + sx]
@@ -205,29 +289,38 @@ function autoOutlineBuf(buf: (string | null)[], w: number, h: number, ink: strin
   return out
 }
 
-function drawSpriteToCanvas(cv: HTMLCanvasElement, spr: PxSprite) {
-  if (cv.width !== spr.w || cv.height !== spr.h) {
-    cv.width = spr.w
-    cv.height = spr.h
+function drawCompositeToCanvas(cv: HTMLCanvasElement, w: number, h: number, rgba: Uint8ClampedArray) {
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w
+    cv.height = h
   }
   const ctx = cv.getContext('2d')
   if (!ctx) return
   ctx.imageSmoothingEnabled = false
-  ctx.clearRect(0, 0, spr.w, spr.h)
+  ctx.clearRect(0, 0, w, h)
   if (typeof ImageData === 'undefined') return
-  const img = new ImageData(spr.w, spr.h)
-  const d = img.data
-  for (let i = 0; i < spr.w * spr.h; i++) {
-    const c = spr.buf[i]
-    if (!c) continue
-    const [r, g, b] = hexRgb(c)
-    const o = i * 4
-    d[o] = r
-    d[o + 1] = g
-    d[o + 2] = b
-    d[o + 3] = 255
-  }
+  const img = new ImageData(w, h)
+  img.data.set(rgba)
   ctx.putImageData(img, 0, 0)
+}
+
+function encodeSparsePixels(buf: (string | null)[], w: number, h: number, pal: string[], pIdx: Map<string, number>) {
+  const pixels: [number, number, number][] = []
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = buf[y * w + x]
+      if (!c) continue
+      const norm = c.toLowerCase()
+      let i = pIdx.get(norm)
+      if (i === undefined) {
+        i = pal.length
+        pIdx.set(norm, i)
+        pal.push(norm)
+      }
+      pixels.push([x, y, i])
+    }
+  }
+  return pixels
 }
 
 export function SpriteEditor() {
@@ -258,11 +351,21 @@ export function SpriteEditor() {
 
   const preset = ALL_PRESETS.find(p => p.id === presetId) ?? ALL_PRESETS[0]
 
-  const [sprite, setSprite] = useState<PxSprite>(() =>
-    generateSprite(ALL_PRESETS[0], { mood: 'day', palette: 'teal', facing: 'px', itemColor: '#299ead', shirtColor: '#ff6b4a', hairColor: '#3d2224', sampleProducts }),
+  const [doc, setDoc] = useState<EditorDoc>(() =>
+    makeDocFromSprite(
+      generateSprite(ALL_PRESETS[0], {
+        mood: 'day',
+        palette: 'teal',
+        facing: 'px',
+        itemColor: '#299ead',
+        shirtColor: '#ff6b4a',
+        hairColor: '#3d2224',
+        sampleProducts,
+      }),
+    ),
   )
-  const [undoStack, setUndoStack] = useState<PxSprite[]>([])
-  const [redoStack, setRedoStack] = useState<PxSprite[]>([])
+  const [undoStack, setUndoStack] = useState<EditorDoc[]>([])
+  const [redoStack, setRedoStack] = useState<EditorDoc[]>([])
   const [lineStart, setLineStart] = useState<[number, number] | null>(null)
   const [hoverCell, setHoverCell] = useState<[number, number] | null>(null)
 
@@ -271,9 +374,27 @@ export function SpriteEditor() {
   const previewCvRef = useRef<HTMLCanvasElement>(null)
   const preview2xCvRef = useRef<HTMLCanvasElement>(null)
 
+  const activeLayerIdx = Math.max(
+    0,
+    doc.layers.findIndex(l => l.id === doc.activeId),
+  )
+  const activeLayer = doc.layers[activeLayerIdx] ?? doc.layers[0]
+
   const flash = (msg: string) => {
     setStatusMsg(msg)
     window.setTimeout(() => setStatusMsg(prev => (prev === msg ? '' : prev)), 2200)
+  }
+
+  const pushHistory = (prev: EditorDoc) => {
+    setUndoStack(s => [...s.slice(-39), prev])
+    setRedoStack([])
+  }
+
+  const mutateActiveLayer = (fn: (buf: (string | null)[], w: number, h: number) => (string | null)[]) => {
+    setDoc(prev => ({
+      ...prev,
+      layers: prev.layers.map(l => (l.id === prev.activeId ? { ...l, buf: fn(l.buf, prev.w, prev.h) } : l)),
+    }))
   }
 
   const reloadPreset = (
@@ -294,32 +415,30 @@ export function SpriteEditor() {
       hairColor: nextHair,
       sampleProducts,
     })
-    setSprite(fresh)
+    setDoc(makeDocFromSprite(fresh))
     setUndoStack([])
     setRedoStack([])
     setLineStart(null)
-    // Pick a comfortable default zoom based on sprite size
     setZoom(fresh.w > 90 ? 5 : fresh.w > 55 ? 7 : 10)
   }
 
-  const pushHistory = (prev: PxSprite) => {
-    setUndoStack(s => [...s.slice(-39), prev])
-    setRedoStack([])
-  }
+  const compositeBytes = useMemo(() => compositeRgba(doc), [doc])
 
   const spriteColors = useMemo(() => {
     const seen = new Set<string>()
-    for (const c of sprite.buf) if (c) seen.add(c.toLowerCase())
+    for (const l of doc.layers) {
+      if (!l.visible) continue
+      for (const c of l.buf) if (c) seen.add(c.toLowerCase())
+    }
     return [...seen].slice(0, 48)
-  }, [sprite])
+  }, [doc])
 
   useEffect(() => {
-    if (mainCvRef.current) drawSpriteToCanvas(mainCvRef.current, sprite)
-    if (previewCvRef.current) drawSpriteToCanvas(previewCvRef.current, sprite)
-    if (preview2xCvRef.current) drawSpriteToCanvas(preview2xCvRef.current, sprite)
-  }, [sprite])
+    if (mainCvRef.current) drawCompositeToCanvas(mainCvRef.current, doc.w, doc.h, compositeBytes)
+    if (previewCvRef.current) drawCompositeToCanvas(previewCvRef.current, doc.w, doc.h, compositeBytes)
+    if (preview2xCvRef.current) drawCompositeToCanvas(preview2xCvRef.current, doc.w, doc.h, compositeBytes)
+  }, [doc.w, doc.h, compositeBytes])
 
-  // Keyboard shortcuts (B/E/I/G/L tools + Ctrl+Z / Ctrl+Y undo/redo)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -328,16 +447,16 @@ export function SpriteEditor() {
           setRedoStack(r => {
             if (!r.length) return r
             const next = r[r.length - 1]
-            setUndoStack(u => [...u, sprite])
-            setSprite(next)
+            setUndoStack(u => [...u, doc])
+            setDoc(next)
             return r.slice(0, -1)
           })
         } else {
           setUndoStack(u => {
             if (!u.length) return u
             const prev = u[u.length - 1]
-            setRedoStack(r => [...r, sprite])
-            setSprite(prev)
+            setRedoStack(r => [...r, doc])
+            setDoc(prev)
             return u.slice(0, -1)
           })
         }
@@ -353,26 +472,23 @@ export function SpriteEditor() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sprite])
+  }, [doc])
 
   const cellFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] | null => {
     const rect = e.currentTarget.getBoundingClientRect()
     if (rect.width === 0 || rect.height === 0) return null
-    const x = Math.floor(((e.clientX - rect.left) / rect.width) * sprite.w)
-    const y = Math.floor(((e.clientY - rect.top) / rect.height) * sprite.h)
-    if (x < 0 || y < 0 || x >= sprite.w || y >= sprite.h) return null
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * doc.w)
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * doc.h)
+    if (x < 0 || y < 0 || x >= doc.w || y >= doc.h) return null
     return [x, y]
   }
 
   const paintCell = (x: number, y: number, val: string | null) => {
-    setSprite(prev => {
-      const next = prev.buf.slice()
-      next[y * prev.w + x] = val
-      if (mirrorX) {
-        const mx = prev.w - 1 - x
-        next[y * prev.w + mx] = val
-      }
-      return { ...prev, buf: next }
+    mutateActiveLayer((buf, w) => {
+      const next = buf.slice()
+      next[y * w + x] = val
+      if (mirrorX) next[y * w + (w - 1 - x)] = val
+      return next
     })
   }
 
@@ -381,16 +497,20 @@ export function SpriteEditor() {
     if (!cell) return
     const [x, y] = cell
     if (e.altKey || tool === 'picker') {
-      const picked = sprite.buf[y * sprite.w + x]
+      const picked = compositeHexAt(doc, x, y)
       if (picked) {
         setColor(picked)
         flash(`Picked ${picked}`)
       }
       return
     }
+    if (!activeLayer.visible) {
+      flash(`Layer "${activeLayer.name}" is hidden`)
+      return
+    }
     if (tool === 'fill') {
-      pushHistory(sprite)
-      setSprite(prev => ({ ...prev, buf: floodFill(prev.buf, prev.w, prev.h, x, y, color) }))
+      pushHistory(doc)
+      mutateActiveLayer((buf, w, h) => floodFill(buf, w, h, x, y, color))
       return
     }
     if (tool === 'line') {
@@ -398,22 +518,22 @@ export function SpriteEditor() {
         setLineStart([x, y])
         return
       }
-      pushHistory(sprite)
+      pushHistory(doc)
       const pts = bresenhamLine(lineStart[0], lineStart[1], x, y)
-      setSprite(prev => {
-        const next = prev.buf.slice()
+      mutateActiveLayer((buf, w, h) => {
+        const next = buf.slice()
         for (const [lx, ly] of pts) {
-          if (lx >= 0 && ly >= 0 && lx < prev.w && ly < prev.h) {
-            next[ly * prev.w + lx] = color
-            if (mirrorX) next[ly * prev.w + (prev.w - 1 - lx)] = color
+          if (lx >= 0 && ly >= 0 && lx < w && ly < h) {
+            next[ly * w + lx] = color
+            if (mirrorX) next[ly * w + (w - 1 - lx)] = color
           }
         }
-        return { ...prev, buf: next }
+        return next
       })
       setLineStart(null)
       return
     }
-    pushHistory(sprite)
+    pushHistory(doc)
     paintingRef.current = true
     e.currentTarget.setPointerCapture?.(e.pointerId)
     paintCell(x, y, tool === 'eraser' ? null : color)
@@ -432,61 +552,166 @@ export function SpriteEditor() {
     paintingRef.current = false
   }
 
+  // Layer actions
+  const addLayer = () => {
+    pushHistory(doc)
+    const id = nextLayerId()
+    const layer: SpriteLayer = {
+      id,
+      name: `Layer ${doc.layers.length + 1}`,
+      visible: true,
+      opacity: 1,
+      buf: new Array<string | null>(doc.w * doc.h).fill(null),
+    }
+    setDoc(prev => {
+      const idx = prev.layers.findIndex(l => l.id === prev.activeId)
+      const insertAt = idx >= 0 ? idx + 1 : prev.layers.length
+      return {
+        ...prev,
+        layers: [...prev.layers.slice(0, insertAt), layer, ...prev.layers.slice(insertAt)],
+        activeId: id,
+      }
+    })
+  }
+
+  const duplicateLayer = (id: string) => {
+    const src = doc.layers.find(l => l.id === id)
+    if (!src) return
+    pushHistory(doc)
+    const copyId = nextLayerId()
+    const copy: SpriteLayer = { ...src, id: copyId, name: `${src.name} Copy`, buf: src.buf.slice() }
+    setDoc(prev => {
+      const idx = prev.layers.findIndex(l => l.id === id)
+      return {
+        ...prev,
+        layers: [...prev.layers.slice(0, idx + 1), copy, ...prev.layers.slice(idx + 1)],
+        activeId: copyId,
+      }
+    })
+  }
+
+  const deleteLayer = (id: string) => {
+    if (doc.layers.length <= 1) {
+      flash('Keep at least 1 layer')
+      return
+    }
+    pushHistory(doc)
+    setDoc(prev => {
+      const next = prev.layers.filter(l => l.id !== id)
+      return {
+        ...prev,
+        layers: next,
+        activeId: prev.activeId === id ? next[Math.max(0, activeLayerIdx - 1)].id : prev.activeId,
+      }
+    })
+  }
+
+  const moveLayer = (id: string, dir: 1 | -1) => {
+    const idx = doc.layers.findIndex(l => l.id === id)
+    const target = idx + dir
+    if (idx < 0 || target < 0 || target >= doc.layers.length) return
+    pushHistory(doc)
+    setDoc(prev => {
+      const next = prev.layers.slice()
+      const [item] = next.splice(idx, 1)
+      next.splice(target, 0, item)
+      return { ...prev, layers: next }
+    })
+  }
+
+  const mergeDown = (id: string) => {
+    const idx = doc.layers.findIndex(l => l.id === id)
+    if (idx <= 0) {
+      flash('No layer below to merge into')
+      return
+    }
+    pushHistory(doc)
+    setDoc(prev => {
+      const bot = prev.layers[idx - 1]
+      const top = prev.layers[idx]
+      const merged: SpriteLayer = { ...bot, buf: mergeTwoBuffers(bot, top) }
+      const next = prev.layers.slice()
+      next.splice(idx - 1, 2, merged)
+      return { ...prev, layers: next, activeId: merged.id }
+    })
+    flash('Merged layer down')
+  }
+
+  const splitOutlineLayer = () => {
+    pushHistory(doc)
+    const inkSet = new Set([INK_D.toLowerCase(), INK_IN.toLowerCase()])
+    const inkBuf = new Array<string | null>(doc.w * doc.h).fill(null)
+    let count = 0
+    const nextBuf = activeLayer.buf.map((c, i) => {
+      if (c && inkSet.has(c.toLowerCase())) {
+        inkBuf[i] = c
+        count++
+        return null
+      }
+      return c
+    })
+    if (count === 0) {
+      flash('No outline ink pixels found on active layer')
+      return
+    }
+    const outlineId = nextLayerId()
+    setDoc(prev => {
+      const idx = prev.layers.findIndex(l => l.id === prev.activeId)
+      const updated = prev.layers.map(l => (l.id === prev.activeId ? { ...l, buf: nextBuf } : l))
+      const outlineLayer: SpriteLayer = { id: outlineId, name: 'Outline', visible: true, opacity: 1, buf: inkBuf }
+      return {
+        ...prev,
+        layers: [...updated.slice(0, idx + 1), outlineLayer, ...updated.slice(idx + 1)],
+        activeId: outlineId,
+      }
+    })
+    flash(`Split ${count} outline pixels to new layer`)
+  }
+
   const nudge = (dx: number, dy: number) => {
-    pushHistory(sprite)
-    setSprite(prev => {
-      const buf = new Array<string | null>(prev.w * prev.h).fill(null)
-      for (let y = 0; y < prev.h; y++) {
-        for (let x = 0; x < prev.w; x++) {
+    pushHistory(doc)
+    mutateActiveLayer((buf, w, h) => {
+      const out = new Array<string | null>(w * h).fill(null)
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
           const nx = x + dx
           const ny = y + dy
-          if (nx >= 0 && ny >= 0 && nx < prev.w && ny < prev.h) {
-            buf[ny * prev.w + nx] = prev.buf[y * prev.w + x]
-          }
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h) out[ny * w + nx] = buf[y * w + x]
         }
       }
-      return { ...prev, buf }
+      return out
     })
   }
 
   const flipH = () => {
-    pushHistory(sprite)
-    setSprite(prev => {
-      const buf = new Array<string | null>(prev.w * prev.h).fill(null)
-      for (let y = 0; y < prev.h; y++) {
-        for (let x = 0; x < prev.w; x++) {
-          buf[y * prev.w + (prev.w - 1 - x)] = prev.buf[y * prev.w + x]
+    pushHistory(doc)
+    mutateActiveLayer((buf, w, h) => {
+      const out = new Array<string | null>(w * h).fill(null)
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          out[y * w + (w - 1 - x)] = buf[y * w + x]
         }
       }
-      return { ...prev, buf }
+      return out
     })
   }
 
   const serializeJson = () => {
     const pal: string[] = []
     const pIdx = new Map<string, number>()
-    const pixels: [number, number, number][] = []
-    for (let y = 0; y < sprite.h; y++) {
-      for (let x = 0; x < sprite.w; x++) {
-        const c = sprite.buf[y * sprite.w + x]
-        if (!c) continue
-        const norm = c.toLowerCase()
-        let i = pIdx.get(norm)
-        if (i === undefined) {
-          i = pal.length
-          pIdx.set(norm, i)
-          pal.push(norm)
-        }
-        pixels.push([x, y, i])
-      }
-    }
-    return JSON.stringify({ name: preset.id, w: sprite.w, h: sprite.h, palette: pal, pixels }, null, 2)
+    const layers = doc.layers.map(l => ({
+      name: l.name,
+      visible: l.visible,
+      opacity: l.opacity,
+      pixels: encodeSparsePixels(l.buf, doc.w, doc.h, pal, pIdx),
+    }))
+    return JSON.stringify({ name: preset.id, w: doc.w, h: doc.h, palette: pal, layers }, null, 2)
   }
 
   const copyJson = async () => {
     try {
       await navigator.clipboard.writeText(serializeJson())
-      flash(`Copied ${preset.id} JSON!`)
+      flash(`Copied ${preset.id} layered JSON!`)
     } catch {
       flash('Clipboard blocked — use Download JSON')
     }
@@ -518,18 +743,39 @@ export function SpriteEditor() {
     if (!file) return
     file.text().then(raw => {
       try {
-        const parsed = JSON.parse(raw) as { w: number; h: number; palette: string[]; pixels: [number, number, number][] }
-        if (!parsed.w || !parsed.h || !Array.isArray(parsed.palette) || !Array.isArray(parsed.pixels)) {
+        const parsed = JSON.parse(raw) as {
+          w: number
+          h: number
+          palette: string[]
+          pixels?: [number, number, number][]
+          layers?: { name: string; visible?: boolean; opacity?: number; pixels: [number, number, number][] }[]
+        }
+        if (!parsed.w || !parsed.h || !Array.isArray(parsed.palette)) {
           flash('Invalid sprite JSON')
           return
         }
-        const buf = new Array<string | null>(parsed.w * parsed.h).fill(null)
-        for (const [x, y, pi] of parsed.pixels) {
-          const hex = parsed.palette[pi]
-          if (hex && x >= 0 && y >= 0 && x < parsed.w && y < parsed.h) buf[y * parsed.w + x] = hex
+        const decode = (pix: [number, number, number][]) => {
+          const buf = new Array<string | null>(parsed.w * parsed.h).fill(null)
+          for (const [x, y, pi] of pix) {
+            const hex = parsed.palette[pi]
+            if (hex && x >= 0 && y >= 0 && x < parsed.w && y < parsed.h) buf[y * parsed.w + x] = hex
+          }
+          return buf
         }
-        pushHistory(sprite)
-        setSprite({ w: parsed.w, h: parsed.h, buf })
+        pushHistory(doc)
+        if (Array.isArray(parsed.layers) && parsed.layers.length > 0) {
+          const layers: SpriteLayer[] = parsed.layers.map((l, idx) => ({
+            id: nextLayerId(),
+            name: l.name || `Layer ${idx + 1}`,
+            visible: l.visible !== false,
+            opacity: typeof l.opacity === 'number' ? l.opacity : 1,
+            buf: decode(l.pixels ?? []),
+          }))
+          setDoc({ w: parsed.w, h: parsed.h, layers, activeId: layers[0].id })
+        } else if (Array.isArray(parsed.pixels)) {
+          const id = nextLayerId()
+          setDoc({ w: parsed.w, h: parsed.h, layers: [{ id, name: 'Imported', visible: true, opacity: 1, buf: decode(parsed.pixels) }], activeId: id })
+        }
         flash('Imported sprite JSON!')
       } catch {
         flash('Invalid JSON file')
@@ -540,21 +786,23 @@ export function SpriteEditor() {
   const undo = () => {
     if (!undoStack.length) return
     const prev = undoStack[undoStack.length - 1]
-    setRedoStack(r => [...r, sprite])
+    setRedoStack(r => [...r, doc])
     setUndoStack(u => u.slice(0, -1))
-    setSprite(prev)
+    setDoc(prev)
   }
 
   const redo = () => {
     if (!redoStack.length) return
     const next = redoStack[redoStack.length - 1]
-    setUndoStack(u => [...u, sprite])
+    setUndoStack(u => [...u, doc])
     setRedoStack(r => r.slice(0, -1))
-    setSprite(next)
+    setDoc(next)
   }
 
-  const canvasW = sprite.w * zoom
-  const canvasH = sprite.h * zoom
+  const canvasW = doc.w * zoom
+  const canvasH = doc.h * zoom
+  // Display top layer first in the Photoshop-style stack panel
+  const stackTopFirst = [...doc.layers].reverse()
 
   return (
     <div className="min-h-screen p-3 sm:p-4" data-mood={mood} style={{ background: 'var(--px-bg)', color: 'var(--px-text)' }}>
@@ -736,7 +984,7 @@ export function SpriteEditor() {
         </div>
 
         {/* Workspace */}
-        <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-3 lg:grid-cols-[1fr_340px]">
           <div className="space-y-2">
             {/* Toolbar */}
             <div className="px-box flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
@@ -787,8 +1035,8 @@ export function SpriteEditor() {
               >
                 <canvas
                   ref={mainCvRef}
-                  width={sprite.w}
-                  height={sprite.h}
+                  width={doc.w}
+                  height={doc.h}
                   onPointerDown={onPointerDown}
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
@@ -820,7 +1068,8 @@ export function SpriteEditor() {
             {/* Bottom info & zoom */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-80">
               <span className="font-mono">
-                {sprite.w}×{sprite.h} px{hoverCell ? ` · (${hoverCell[0]}, ${hoverCell[1]})` : ''} · Alt+click to eyedrop
+                {doc.w}×{doc.h} px · Active: <strong>{activeLayer.name}</strong>
+                {hoverCell ? ` · (${hoverCell[0]}, ${hoverCell[1]})` : ''} · Alt+click to eyedrop
               </span>
               <label className="flex items-center gap-2 font-semibold">
                 Zoom {zoom}×
@@ -830,21 +1079,151 @@ export function SpriteEditor() {
           </div>
 
           <aside className="space-y-3">
+            {/* Layers panel */}
+            <section className="px-box space-y-2 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <h2 className="font-display text-sm font-bold">Layers ({doc.layers.length})</h2>
+                <div className="flex gap-1">
+                  <button type="button" onClick={addLayer} className="px-btn px-2 py-0.5 text-[11px] font-bold">
+                    + Layer
+                  </button>
+                  <button type="button" onClick={splitOutlineLayer} className="px-btn px-2 py-0.5 text-[11px] font-semibold">
+                    Split Ink
+                  </button>
+                </div>
+              </div>
+
+              <div className="max-h-48 space-y-1 overflow-y-auto">
+                {stackTopFirst.map(layer => {
+                  const realIdx = doc.layers.findIndex(l => l.id === layer.id)
+                  const isActive = layer.id === doc.activeId
+                  return (
+                    <div
+                      key={layer.id}
+                      onClick={() => setDoc(prev => ({ ...prev, activeId: layer.id }))}
+                      className={`flex cursor-pointer items-center gap-1 border border-[var(--px-ink)] px-1.5 py-1 text-xs ${
+                        isActive ? 'bg-sun/80 font-bold text-ink' : 'bg-black/5'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={layer.visible ? `Hide ${layer.name}` : `Show ${layer.name}`}
+                        onClick={e => {
+                          e.stopPropagation()
+                          setDoc(prev => ({
+                            ...prev,
+                            layers: prev.layers.map(l => (l.id === layer.id ? { ...l, visible: !l.visible } : l)),
+                          }))
+                        }}
+                        className="px-1 text-xs"
+                      >
+                        {layer.visible ? '👁' : '◌'}
+                      </button>
+                      <input
+                        type="text"
+                        value={layer.name}
+                        aria-label={`Layer name ${layer.name}`}
+                        onClick={e => e.stopPropagation()}
+                        onChange={e =>
+                          setDoc(prev => ({
+                            ...prev,
+                            layers: prev.layers.map(l => (l.id === layer.id ? { ...l, name: e.target.value } : l)),
+                          }))
+                        }
+                        className="min-w-0 flex-1 bg-transparent text-xs outline-none"
+                      />
+                      <span className="font-mono text-[10px] opacity-70">{Math.round(layer.opacity * 100)}%</span>
+                      <button
+                        type="button"
+                        aria-label={`Move ${layer.name} up`}
+                        disabled={realIdx >= doc.layers.length - 1}
+                        onClick={e => {
+                          e.stopPropagation()
+                          moveLayer(layer.id, 1)
+                        }}
+                        className="px-0.5 text-[11px] disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${layer.name} down`}
+                        disabled={realIdx <= 0}
+                        onClick={e => {
+                          e.stopPropagation()
+                          moveLayer(layer.id, -1)
+                        }}
+                        className="px-0.5 text-[11px] disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Active layer opacity & actions */}
+              <div className="space-y-1.5 border-t border-[var(--px-ink)]/20 pt-2 text-xs">
+                <label className="flex items-center justify-between gap-2">
+                  <span className="font-semibold opacity-80">Opacity</span>
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={activeLayer.opacity}
+                      onChange={e => {
+                        const val = Number(e.target.value)
+                        setDoc(prev => ({
+                          ...prev,
+                          layers: prev.layers.map(l => (l.id === prev.activeId ? { ...l, opacity: val } : l)),
+                        }))
+                      }}
+                      className="w-28 accent-[#ff6b4a]"
+                    />
+                    <span className="w-10 text-right font-mono tabular-nums">{Math.round(activeLayer.opacity * 100)}%</span>
+                  </span>
+                </label>
+                <div className="grid grid-cols-3 gap-1">
+                  <button type="button" onClick={() => duplicateLayer(activeLayer.id)} className="px-btn py-1 text-[11px] font-semibold">
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeLayerIdx <= 0}
+                    onClick={() => mergeDown(activeLayer.id)}
+                    className="px-btn py-1 text-[11px] font-semibold disabled:opacity-40"
+                  >
+                    Merge ↓
+                  </button>
+                  <button
+                    type="button"
+                    disabled={doc.layers.length <= 1}
+                    onClick={() => deleteLayer(activeLayer.id)}
+                    className="px-btn py-1 text-[11px] font-semibold text-coral disabled:opacity-40"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </section>
+
             {/* Live preview */}
             <section className="px-box space-y-2 p-3">
               <h2 className="font-display text-sm font-bold">Live Preview</h2>
               <div className="flex items-end justify-around gap-3 border border-[var(--px-ink)]/20 bg-[#2a2433] p-3">
                 <div className="text-center">
-                  <canvas ref={previewCvRef} width={sprite.w} height={sprite.h} className="px-canvas mx-auto block" />
+                  <canvas ref={previewCvRef} width={doc.w} height={doc.h} className="px-canvas mx-auto block" />
                   <span className="mt-1 block font-mono text-[10px] text-white/75">1×</span>
                 </div>
                 <div className="text-center">
                   <canvas
                     ref={preview2xCvRef}
-                    width={sprite.w}
-                    height={sprite.h}
+                    width={doc.w}
+                    height={doc.h}
                     className="px-canvas mx-auto block"
-                    style={{ width: sprite.w * 2, height: sprite.h * 2 }}
+                    style={{ width: doc.w * 2, height: doc.h * 2 }}
                   />
                   <span className="mt-1 block font-mono text-[10px] text-white/75">2×</span>
                 </div>
@@ -871,7 +1250,7 @@ export function SpriteEditor() {
                 ))}
               </div>
               <p className="pt-1 text-[11px] font-semibold opacity-75">Used in sprite ({spriteColors.length})</p>
-              <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+              <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                 {spriteColors.map(h => (
                   <button
                     key={h}
@@ -888,7 +1267,7 @@ export function SpriteEditor() {
 
             {/* Transform actions */}
             <section className="px-box space-y-2 p-3">
-              <h2 className="font-display text-sm font-bold">Transform &amp; Outline</h2>
+              <h2 className="font-display text-sm font-bold">Active Layer Transform</h2>
               <div className="grid grid-cols-4 gap-1 text-xs">
                 <button type="button" onClick={() => nudge(-1, 0)} className="px-btn py-1 font-bold">
                   ←
@@ -910,8 +1289,8 @@ export function SpriteEditor() {
                 <button
                   type="button"
                   onClick={() => {
-                    pushHistory(sprite)
-                    setSprite(prev => ({ ...prev, buf: autoOutlineBuf(prev.buf, prev.w, prev.h, INK_D) }))
+                    pushHistory(doc)
+                    mutateActiveLayer((buf, w, h) => autoOutlineBuf(buf, w, h, INK_D))
                     flash('Added Style B outline')
                   }}
                   className="px-btn py-1.5 font-semibold"
@@ -921,12 +1300,12 @@ export function SpriteEditor() {
                 <button
                   type="button"
                   onClick={() => {
-                    pushHistory(sprite)
-                    setSprite(prev => ({ ...prev, buf: new Array<string | null>(prev.w * prev.h).fill(null) }))
+                    pushHistory(doc)
+                    mutateActiveLayer((_buf, w, h) => new Array<string | null>(w * h).fill(null))
                   }}
                   className="px-btn col-span-2 py-1.5 font-semibold text-coral"
                 >
-                  Clear Canvas
+                  Clear Active Layer
                 </button>
               </div>
             </section>
