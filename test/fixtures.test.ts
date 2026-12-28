@@ -68,7 +68,7 @@ describe('remastered House fixtures', () => {
           const buf = renderOne(it, mood, palName)
           const painted = buf.filter((c): c is string => c !== null)
           expect(painted.length, `${it.id}/${mood}/${palName}`).toBeGreaterThan(80)
-          for (const c of painted) expect(c, `${it.id}/${mood}/${palName} -> ${c}`).toMatch(HEX6)
+          expect(painted.filter(c => !HEX6.test(c)), `${it.id}/${mood}/${palName}`).toEqual([])
         }
       }
     }
@@ -117,7 +117,7 @@ describe('remastered Apartment fixtures', () => {
       drawFixtureToPx(px, Ia, it, getPalette('teal', 'day'), roomPal('day', 'japandi', 'teal'), 'day', getCache('teal', 'day'))
       const painted = px.buf.filter((c): c is string => c !== null)
       expect(painted.length, it.id).toBeGreaterThan(60)
-      for (const c of painted) expect(c, `${it.id} -> ${c}`).toMatch(HEX6)
+      expect(painted.filter(c => !HEX6.test(c)), it.id).toEqual([])
     }
     const drawApt = (it: GridItem) => {
       const px = createPxCore(WORLD_W, WORLD_H)
