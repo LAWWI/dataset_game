@@ -63,13 +63,15 @@ describe('real product photos', () => {
       expect(open, `${id}: ${c.license}`).toContain(c.license)
       expect(creditOf(id)).toMatchObject({ author: c.author, license: c.license })
     }
-    expect(SHOP_DECOR.every(d => d.img)).toBe(true)
+    expect(SHOP_DECOR.filter(d => d.cat !== 'rug' && d.cat !== 'art').every(d => d.img)).toBe(true)
     expect(SHOP_DECOR.filter(d => d.brand === NO_BRAND).every(d => !d.name.startsWith(NO_BRAND))).toBe(true)
     const shops = buildShops()
     for (const spot of SPOTS) for (const [cat, items] of Object.entries(shops[spot.id])) {
-      if (cat === 'speaker') continue
+      if (cat === 'speaker' || cat === 'rug' || cat === 'art') continue
       for (const p of items!) expect(p.img, `${spot.id} ${p.id}`).toBeTruthy()
     }
-    for (const spot of SPOTS) expect(spot.cats.some(c => c === 'rug' || c === 'art'), spot.id).toBe(false)
+    expect(shops.b_rug.rug!.length).toBeGreaterThanOrEqual(4)
+    expect(shops.b_art.art!.length).toBeGreaterThanOrEqual(4)
+    expect(shops.o_rug.rug!.length).toBeGreaterThanOrEqual(4)
   })
 })

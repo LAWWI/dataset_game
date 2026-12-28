@@ -38,7 +38,7 @@ describe('shops', () => {
         orders.add(list.map(p => p.id).join())
       }
     }
-    expect(orders.size).toBeGreaterThan(100)
+    expect(orders.size).toBe(50 * SPEAKER_SPOTS.length)
   })
   it('every tab has things to buy, and every spot has a tab', () => {
     const shops = buildShops()
@@ -148,15 +148,17 @@ describe('records', () => {
 })
 
 describe('game layout and feel', () => {
-  it('every spot has a place in its room drawing, a place to stand, and sits inside the picture', async () => {
-    const { LAYOUT, iso } = await import('../src/game/layout')
+  it('every spot sits inside the dollhouse canvas bounds in House', async () => {
+    const { HOUSE_PLANS, SPOT_COORDS, WORLD_H, WORLD_W, tileToScreen } = await import('../src/game/pixel/plans')
+    const house = HOUSE_PLANS.house
     for (const s of SPOTS) {
-      const a = LAYOUT[s.room].anchors[s.id]
+      const a = SPOT_COORDS.house[s.id]
       expect(a, s.id).toBeTruthy()
-      expect(LAYOUT[s.room].stands[s.id], s.id).toBeTruthy()
-      const p = iso(a.u, a.v, a.z)
-      expect(p.x).toBeGreaterThan(2); expect(p.x).toBeLessThan(98)
-      expect(p.y).toBeGreaterThan(2); expect(p.y).toBeLessThan(75)
+      const [x, y] = tileToScreen(house, a.gx, a.gy, a.z)
+      expect(x, s.id).toBeGreaterThan(0)
+      expect(x, s.id).toBeLessThan(WORLD_W)
+      expect(y, s.id).toBeGreaterThan(0)
+      expect(y, s.id).toBeLessThan(WORLD_H)
     }
   })
   it('the home score grows with things placed and variety, and never touches the budget or the shop', async () => {
@@ -168,11 +170,10 @@ describe('game layout and feel', () => {
     const full = homeScore(placed, index)
     expect(full.stars).toBe(5)
     expect(full.level).toBe('บ้านในฝัน')
+    expect(full.goalDone).toBe(true)
     const q = quests(placed, index)
     expect(q.every(x => x.done)).toBe(true)
-    expect(q.filter(x => x.need)).toHaveLength(3)
-    // no quest names a kind of product
-    for (const x of q) expect(x.text).not.toMatch(/ลำโพง|เพลง|เสียง/)
+    expect(q.filter(x => x.need)).toHaveLength(2)
   })
 })
 

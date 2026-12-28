@@ -16,7 +16,7 @@ export interface Room { id: RoomId; name: string; blurb: string; wall: string; f
 export const ROOMS: Room[] = [
   { id: 'living', name: 'ห้องนั่งเล่น', blurb: 'มุมดูหนัง ฟังเพลง และรับแขก', wall: '#f3e6d3', floor: '#c9a57c' },
   { id: 'bedroom', name: 'ห้องนอน', blurb: 'มุมพักผ่อนและโต๊ะทำงานส่วนตัว', wall: '#dfe7ef', floor: '#b8916a' },
-  { id: 'outdoor', name: 'นอกบ้าน', blurb: 'ระเบียงและสวนหน้าบ้าน ไว้นั่งเล่นและปาร์ตี้', wall: '#bfe3f2', floor: '#8cc084' },
+  { id: 'outdoor', name: 'หน้าบ้าน', blurb: 'ระเบียงและสวนหน้าบ้าน ไว้นั่งเล่นและปาร์ตี้', wall: '#bfe3f2', floor: '#8cc084' },
 ]
 export const ROOM_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r])) as Record<RoomId, Room>
 
@@ -29,18 +29,33 @@ export interface Spot {
 }
 
 export const SPOTS: Spot[] = [
-  { id: 'l_tv', room: 'living', name: 'ชั้นวางทีวี', cats: ['speaker'] },
-  { id: 'l_shelf', room: 'living', name: 'ชั้นวางของมุมห้อง', cats: ['speaker', 'vase', 'clock'] },
-  { id: 'l_wall', room: 'living', name: 'ผนังเหนือโซฟา', cats: ['clock'] },
-  { id: 'l_sofa', room: 'living', name: 'โต๊ะข้างโซฟา', cats: ['lamp', 'plant'] },
-  { id: 'l_floor', room: 'living', name: 'พื้นกลางห้อง', cats: ['vase', 'scent'] },
-  { id: 'b_bedside', room: 'bedroom', name: 'โต๊ะหัวเตียง', cats: ['speaker', 'lamp', 'clock'] },
-  { id: 'b_desk', room: 'bedroom', name: 'โต๊ะทำงาน', cats: ['speaker', 'lamp'] },
-  { id: 'b_wall', room: 'bedroom', name: 'ผนังหัวเตียง', cats: ['clock'] },
-  { id: 'b_window', room: 'bedroom', name: 'ขอบหน้าต่าง', cats: ['plant', 'scent', 'vase'] },
-  { id: 'o_patio', room: 'outdoor', name: 'โต๊ะริมระเบียง', cats: ['speaker', 'lights', 'plant'] },
-  { id: 'o_party', room: 'outdoor', name: 'มุมปาร์ตี้หน้าบ้าน', cats: ['speaker', 'lights'] },
-  { id: 'o_garden', room: 'outdoor', name: 'สนามหญ้า', cats: ['chair', 'plant', 'lights'] },
+  // House layout: 21 slots across 4 playable zones (living 7, bedroom 8, outdoor 2, patio 4).
+  // Non-buyable rooms (kitchen, hall, bath, closet) stay closed.
+  // --- living (ห้องนั่งเล่น · 7) ---
+  { id: 'l_tv', room: 'living', name: 'ลำโพง', cats: ['speaker'] },
+  { id: 'l_sofa', room: 'living', name: 'โคมไฟ', cats: ['lamp'] },
+  { id: 'l_wall', room: 'living', name: 'ต้นไม้', cats: ['plant'] },
+  { id: 'l_floor', room: 'living', name: 'แจกัน', cats: ['vase'] },
+  { id: 'l_scent', room: 'living', name: 'กลิ่นหอม', cats: ['scent'] },
+  { id: 'l_clock', room: 'living', name: 'นาฬิกา', cats: ['clock'] },
+  { id: 'l_shelf', room: 'living', name: 'ไฟประดับ', cats: ['lights'] },
+  // --- bedroom (ห้องนอน · 8) ---
+  { id: 'b_bedside', room: 'bedroom', name: 'ลำโพง', cats: ['speaker'] },
+  { id: 'custom_18', room: 'bedroom', name: 'โคมไฟ', cats: ['lamp'] },
+  { id: 'b_window', room: 'bedroom', name: 'ต้นไม้', cats: ['plant'] },
+  { id: 'b_desk', room: 'bedroom', name: 'กลิ่นหอม', cats: ['scent'] },
+  { id: 'b_wall', room: 'bedroom', name: 'นาฬิกา', cats: ['clock'] },
+  { id: 'custom_16', room: 'bedroom', name: 'ไฟประดับ', cats: ['lights'] },
+  { id: 'b_rug', room: 'bedroom', name: 'พรม', cats: ['rug'] },
+  { id: 'b_art', room: 'bedroom', name: 'ภาพ/ของแต่งผนัง', cats: ['art'] },
+  // --- outdoor (หน้าบ้าน · 2) ---
+  { id: 'o_garden', room: 'outdoor', name: 'ต้นไม้', cats: ['plant'] },
+  { id: 'o_rug', room: 'outdoor', name: 'พรม', cats: ['rug'] },
+  // --- patio (สนามหลังบ้าน · 4, House-only zone; room stays 'outdoor' for records) ---
+  { id: 'o_party', room: 'outdoor', name: 'ลำโพง', cats: ['speaker'] },
+  { id: 'custom_20', room: 'outdoor', name: 'ต้นไม้', cats: ['plant'] },
+  { id: 'custom_14', room: 'outdoor', name: 'ไฟประดับ', cats: ['lights'] },
+  { id: 'custom_15', room: 'outdoor', name: 'เก้าอี้สนาม', cats: ['chair'] },
 ]
 export const SPOT_BY_ID = Object.fromEntries(SPOTS.map(s => [s.id, s])) as Record<string, Spot>
 export const SPEAKER_SPOTS = SPOTS.filter(s => s.cats.includes('speaker'))
@@ -279,10 +294,10 @@ const shuffle = <T,>(a: T[]): T[] => {
 export const SHOP_SPEAKERS: RealSpeaker[] = REAL_SPEAKERS.filter(s => photoOf(s.id))
 
 /**
- * Home decor the shop sells (catalog real-v4, app 3.7.0): only things with a real photo, like the speakers. The rest stays
- * in DECOR so older rows keep their names. Rugs and wall art have no usable open-licence photo yet, so no spot sells them.
+ * Home decor the shop sells: categories with real Commons photos, plus drawn-fallback categories (`rug`, `art`)
+ * enabled while real photos for those two are still pending.
  */
-export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img)
+export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img || d.cat === 'rug' || d.cat === 'art')
 
 /**
  * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker with a photo (all 3 kinds); the person can

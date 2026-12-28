@@ -26,8 +26,137 @@ button { cursor: pointer; }
 @keyframes slidein { from { opacity: 0; transform: translateX(var(--from, 0)); } to { opacity: 1; transform: translateX(0); } }
 @keyframes sparkle { 0% { opacity: 0.9; transform: scale(0.3); box-shadow: 0 0 0 0 rgba(255, 216, 102, 0.9), 0 0 0 0 rgba(255, 255, 255, 0.8) inset; } 100% { opacity: 0; transform: scale(1.4); box-shadow: 0 0 0 10px rgba(255, 216, 102, 0), 0 0 22px 6px rgba(255, 255, 255, 0) inset; } }
 @keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); } 100% { transform: translateY(110vh) rotate(720deg); } }
+@keyframes note-float {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.75); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(1.1); }
+}
+@keyframes ray-pulse {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
+}
+@keyframes room-float {
+  0%, 100% { transform: translateY(-2.5%); }
+  50% { transform: translateY(-3.35%); }
+}
+@keyframes dust-rise {
+  0% { opacity: 0; transform: translate(0px, 0px); }
+  18% { opacity: 0.92; }
+  65% { opacity: 0.65; transform: translate(var(--sway, 5px), -68px); }
+  100% { opacity: 0; transform: translate(calc(var(--sway, 5px) * -0.6), -118px); }
+}
 .anim-pop { animation: pop 0.45s cubic-bezier(.2,.9,.3,1.3) both; transform-origin: bottom center; }
 .anim-walk { animation: walk 0.3s ease-in-out infinite; }
 .anim-rise { animation: rise 0.3s ease-out both; }
 .anim-glow { animation: glow 1.6s ease-in-out infinite; }
 .anim-slidein { animation: slidein 0.35s ease-out both; }
+.anim-note { animation: note-float 1.8s ease-out infinite; }
+.anim-ray { animation: ray-pulse 2.4s ease-in-out infinite; }
+.anim-room-float { animation: room-float 3.2s ease-in-out infinite; }
+.anim-dust { animation: dust-rise var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
+
+/* Pixel-Art Frame UI tokens (mood-synced via data-mood) */
+:root,
+[data-mood="day"] {
+  --px-ink: #1f121d;
+  --px-bg: #fff5e6;
+  --px-panel: #fffaf0;
+  --px-panel-alt: #f3e4cd;
+  --px-text: #1f121d;
+  --px-muted: #5e4453;
+  --px-bevel-hi: #ffffff;
+  --px-bevel-lo: #d6c0a2;
+  --px-accent: #d9482a;
+  --px-accent-lo: #9b2e17;
+  --px-accent-text: #ffffff;
+}
+
+[data-mood="golden"] {
+  --px-ink: #241320;
+  --px-bg: #f5dbc2;
+  --px-panel: #fff0da;
+  --px-panel-alt: #eed2b0;
+  --px-text: #241320;
+  --px-muted: #69444e;
+  --px-bevel-hi: #fff8ea;
+  --px-bevel-lo: #cca37c;
+  --px-accent: #b84b18;
+  --px-accent-lo: #7f310c;
+  --px-accent-text: #ffffff;
+}
+
+[data-mood="night"] {
+  --px-ink: #120914;
+  --px-bg: #1e1629;
+  --px-panel: #2b203a;
+  --px-panel-alt: #392b4d;
+  --px-text: #fff2e0;
+  --px-muted: #cab8d8;
+  --px-bevel-hi: #55426d;
+  --px-bevel-lo: #171022;
+  --px-accent: #ffb84d;
+  --px-accent-lo: #b97517;
+  --px-accent-text: #1f121d;
+}
+
+.px-canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.px-box {
+  background: var(--px-panel);
+  color: var(--px-text);
+  border: 2px solid var(--px-ink);
+  box-shadow:
+    inset 2px 2px 0 var(--px-bevel-hi),
+    inset -2px -2px 0 var(--px-bevel-lo),
+    3px 3px 0 var(--px-ink);
+}
+
+.px-btn {
+  border: 2px solid var(--px-ink);
+  background: var(--px-panel);
+  color: var(--px-text);
+  box-shadow:
+    inset 2px 2px 0 var(--px-bevel-hi),
+    inset -2px -2px 0 var(--px-bevel-lo),
+    2px 2px 0 var(--px-ink);
+  transition: transform 80ms steps(2, end), box-shadow 80ms steps(2, end), filter 80ms linear;
+}
+.px-btn:hover:not(:disabled) { filter: brightness(1.04); }
+.px-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 var(--px-bevel-lo),
+    inset -2px -2px 0 var(--px-bevel-hi),
+    0 0 0 var(--px-ink);
+}
+.px-btn[data-active="true"] {
+  background: var(--px-accent);
+  color: var(--px-accent-text);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.35),
+    inset -2px -2px 0 var(--px-accent-lo),
+    2px 2px 0 var(--px-ink);
+}
+
+.px-group {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--px-ink);
+  background: var(--px-panel-alt);
+  box-shadow: 2px 2px 0 var(--px-ink);
+}
+.px-group > button {
+  border: 0;
+  border-right: 2px solid var(--px-ink);
+  background: transparent;
+  color: var(--px-text);
+}
+.px-group > button:last-child { border-right: 0; }
+.px-group > button[data-active="true"] {
+  background: var(--px-accent);
+  color: var(--px-accent-text);
+}

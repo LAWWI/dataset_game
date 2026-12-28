@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Consent } from './components/Consent'
-import { Game } from './components/Game'
+import { Game, type HomePrefs } from './components/Game'
 import { Result } from './components/Result'
 import { SpeakerUses } from './components/SpeakerUses'
 import { Profile } from './components/Profile'
@@ -15,11 +15,24 @@ import { DEMO, demoSave } from './lib/demo'
 
 // the admin page (exports, charts) loads only when #admin is opened, so players download less
 const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Admin })))
+const LightingEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/LightingEditor').then(m => ({ default: m.LightingEditor })))
+  : null
+const SpriteEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/SpriteEditor').then(m => ({ default: m.SpriteEditor })))
+  : null
+const SpotEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/SpotEditor').then(m => ({ default: m.SpotEditor })))
+  : null
 
 type Stage = 'consent' | 'profile' | 'uses' | 'game' | 'result'
 
 export default function App() {
-  const [isAdmin, setIsAdmin] = useState(location.hash === '#admin')
+  const [hash, setHash] = useState(location.hash)
+  const isAdmin = hash === '#admin'
+  const isLightingEditor = Boolean(LightingEditor && hash === '#lighting')
+  const isSpriteEditor = Boolean(SpriteEditor && hash === '#sprites')
+  const isSpotEditor = Boolean(SpotEditor && hash === '#spots')
   const [stage, setStage] = useState<Stage>('consent')
   const [game, setGame] = useState<GameState | null>(null)
   const [saving, setSaving] = useState(false)
@@ -30,16 +43,38 @@ export default function App() {
   const [shops, setShops] = useState(buildShops)
   const [typeUses, setTypeUses] = useState<TypeUses>({})
   const [quiz, setQuiz] = useState<QuizAnswer[]>([])
+  const [homePrefs, setHomePrefs] = useState<HomePrefs>({ homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {}, lightsOn: true })
   const index = useMemo(() => productIndex(shops), [shops])
 
   useEffect(() => {
-    const on = () => setIsAdmin(location.hash === '#admin')
+    const on = () => setHash(location.hash)
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [stage])
 
   if (isAdmin) return <Suspense fallback={<p className="p-6 text-ink/70" role="status">กำลังโหลดหน้าผู้ดูแล…</p>}><Admin /></Suspense>
+  if (isLightingEditor && LightingEditor) {
+    return (
+      <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Lighting Editor…</p>}>
+        <LightingEditor />
+      </Suspense>
+    )
+  }
+  if (isSpriteEditor && SpriteEditor) {
+    return (
+      <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Sprite Editor…</p>}>
+        <SpriteEditor />
+      </Suspense>
+    )
+  }
+  if (isSpotEditor && SpotEditor) {
+    return (
+      <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Spot Editor…</p>}>
+        <SpotEditor />
+      </Suspense>
+    )
+  }
 
   const submit = async (state: GameState, age: string | null) => {
     setSaving(true); setError(null)
@@ -102,7 +137,7 @@ export default function App() {
   }} />
   if (stage === 'profile') return <Profile onDone={a => { setQuiz(a); setStage('uses') }} />
   if (stage === 'uses') return <SpeakerUses onDone={a => { setTypeUses(a); setStage('game') }} />
-  if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} />
-  return <Result state={game} index={index} respondent={rid} quiz={quiz} typeUses={typeUses}
+  if (stage === 'game' || !game) return <Game shops={shops} saving={saving} error={error} onDone={submit} homePrefs={homePrefs} onHomePrefsChange={setHomePrefs} />
+  return <Result state={game} index={index} respondent={rid} quiz={quiz} typeUses={typeUses} homePrefs={homePrefs}
     onRestart={() => { setShops(buildShops()); setTypeUses({}); setQuiz([]); setGame(null); setStage('consent') }} />
 }
