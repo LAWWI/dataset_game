@@ -707,6 +707,9 @@ export function LightingEditor() {
             <a href="#" className="px-btn px-2.5 py-1 text-xs font-semibold">
               ← กลับเกม
             </a>
+            <a href="#sprites" className="px-btn px-2.5 py-1 text-xs font-semibold">
+              🎨 Sprite Editor
+            </a>
             {statusMsg ? <span className="border border-[var(--px-ink)] bg-sun px-2 py-0.5 text-xs font-bold text-ink">{statusMsg}</span> : null}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">

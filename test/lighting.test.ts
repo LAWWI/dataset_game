@@ -70,8 +70,8 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
   const lightsId = Object.keys(index).find(id => index[id].cat === 'lights')!
   const speakerId = Object.keys(index).find(id => index[id].isSpeaker)!
 
-  it('locks dot density at 45%, omits door lights, and preserves shaped emitters', () => {
-    expect(LIGHT_DOT_DENSITY).toBe(0.45)
+  it('locks baked dot density at 0.01, omits door lights, and preserves shaped emitters', () => {
+    expect(LIGHT_DOT_DENSITY).toBe(0.01)
 
     for (const homeType of ['house', 'apartment'] as const) {
       const plan = HOUSE_PLANS[homeType]
@@ -124,7 +124,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       onMain.ctx,
       { getContext: () => onDark.ctx } as unknown as HTMLCanvasElement,
       sources,
-      { mood: 'night', lightsOn: true, timeSec: 1.5, animate: true },
+      { mood: 'night', lightsOn: true, timeSec: 1.5, animate: true, tuning: { ...DEFAULT_LIGHTING_TUNING, dotDensity: 0.45 } },
     )
     expect(onDark.ops.history).toContain('destination-out')
     expect(onMain.ops.rects).toBeGreaterThan(200)
@@ -137,7 +137,8 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       sources,
       { mood: 'night', lightsOn: false, timeSec: 1.5, animate: false },
     )
-    expect(offMain.ops.rects).toBeLessThan(onMain.ops.rects)
+    // With dotDensity at 0.01, both ON/OFF emit very sparse stipple; verify ON carves strictly more gradients than OFF
+    expect(onDark.ops.gradients).toBeGreaterThan(offDark.ops.gradients)
   })
 
   it('applies LightingTuning overrides and global cutout toggle', () => {
@@ -272,7 +273,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       mainCtx.ctx,
       { getContext: () => darkCtx.ctx } as unknown as HTMLCanvasElement,
       [free],
-      { mood: 'night', lightsOn: true, timeSec: 1.0, animate: true },
+      { mood: 'night', lightsOn: true, timeSec: 1.0, animate: true, tuning: { ...DEFAULT_LIGHTING_TUNING, dotDensity: 0.45 } },
     )
     expect(mainCtx.ops.rects).toBeGreaterThan(200)
     expect(darkCtx.ops.history).toContain('destination-out')

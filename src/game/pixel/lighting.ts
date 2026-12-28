@@ -112,7 +112,7 @@ export interface LightingTuning {
   custom: Record<HomeType, CustomLightSpec[]>
 }
 
-export const LIGHT_DOT_DENSITY = 0.45
+export const LIGHT_DOT_DENSITY = 0.01
 
 export const DEFAULT_LIGHTING_TUNING: LightingTuning = {
   darkAlphaNight: 0.56,
@@ -476,11 +476,15 @@ export function collectLightSources(opts: {
       })
     } else if (it.def === 'tv') {
       const negX = facing === 'nx'
-      const a = tileToScreen(plan, it.gx + (negX ? 0.72 : 0.68), it.gy + 0.5, 22)
-      const b = tileToScreen(plan, it.gx + (negX ? 0.72 : 0.68), it.gy + fp.d - 0.5, 22)
+      // Baked alignment from user lighting-config.json for Apartment TV (fx_a_tv: dx +11, dy -12)
+      const ox = it.id === 'a_tv' ? 11 : 0
+      const oy = it.id === 'a_tv' ? -12 : 0
+      const shift = (p: Pt): Pt => [p[0] + ox, p[1] + oy]
+      const a = shift(tileToScreen(plan, it.gx + (negX ? 0.72 : 0.68), it.gy + 0.5, 22))
+      const b = shift(tileToScreen(plan, it.gx + (negX ? 0.72 : 0.68), it.gy + fp.d - 0.5, 22))
       const outX = negX ? it.gx - 1.4 : it.gx + fp.w + 1.25
-      const c = tileToScreen(plan, outX, it.gy + fp.d - 0.2, 0)
-      const d = tileToScreen(plan, outX, it.gy + 0.2, 0)
+      const c = shift(tileToScreen(plan, outX, it.gy + fp.d - 0.2, 0))
+      const d = shift(tileToScreen(plan, outX, it.gy + 0.2, 0))
       out.push({
         id: `fx_${it.id}`,
         kind: 'tv',

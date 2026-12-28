@@ -18,6 +18,9 @@ const Admin = lazy(() => import('./components/Admin').then(m => ({ default: m.Ad
 const LightingEditor = import.meta.env.DEV
   ? lazy(() => import('./components/LightingEditor').then(m => ({ default: m.LightingEditor })))
   : null
+const SpriteEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/SpriteEditor').then(m => ({ default: m.SpriteEditor })))
+  : null
 
 type Stage = 'consent' | 'profile' | 'uses' | 'game' | 'result'
 
@@ -25,6 +28,7 @@ export default function App() {
   const [hash, setHash] = useState(location.hash)
   const isAdmin = hash === '#admin'
   const isLightingEditor = Boolean(LightingEditor && hash === '#lighting')
+  const isSpriteEditor = Boolean(SpriteEditor && hash === '#sprites')
   const [stage, setStage] = useState<Stage>('consent')
   const [game, setGame] = useState<GameState | null>(null)
   const [saving, setSaving] = useState(false)
@@ -50,6 +54,13 @@ export default function App() {
     return (
       <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Lighting Editor…</p>}>
         <LightingEditor />
+      </Suspense>
+    )
+  }
+  if (isSpriteEditor && SpriteEditor) {
+    return (
+      <Suspense fallback={<p className="p-6 text-ink/70" role="status">Loading Sprite Editor…</p>}>
+        <SpriteEditor />
       </Suspense>
     )
   }
