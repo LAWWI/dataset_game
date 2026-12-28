@@ -78,229 +78,352 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
   const glowOuter = '#ff9d42'
 
   if (kind === 'spk_portable') {
-    const px = createPxCore(40, 36)
-    const I = px.makeIso(20, 22)
-    px.isoBoxD(I, -3, -2, 6, 4, 11, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.55))
-    // Woven front speaker grille & passive button accent
-    const [cx, cy] = I(0, 2, 5.5)
-    px.discD(cx, cy, 2.8, 2.8, ['#363b4d', '#1c202e'], INK_D)
-    px.set(cx - 1, cy - 1, '#a8b8d4')
-    px.set(cx - 4, cy + 2, lampOn ? '#5cf7ed' : '#ffca3d')
+    const px = createPxCore(44, 38)
+    const I = px.makeIso(22, 24)
+    // Carry strap loop peeking on top-back edge
+    px.line(...I(-2.8, -1.2, 11), ...I(-1.4, -1.8, 13.5), INK_IN)
+    px.line(...I(-1.4, -1.8, 13.5), ...I(1.4, -1.8, 13.5), '#523c34')
+    px.line(...I(1.4, -1.8, 13.5), ...I(2.8, -1.2, 11), INK_IN)
+    // Main rugged body
+    px.isoBoxD(I, -3.6, -2.1, 7.2, 4.2, 10.5, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.52))
+    // Woven front speaker grille recess
+    const [gx, gy] = I(0, 2.1, 5.2)
+    px.discD(gx, gy, 3.2, 3.0, ['#363b4d', '#1c202e'], INK_D)
+    px.discD(gx, gy, 1.5, 1.4, ['#252a38', '#141722'])
+    px.set(gx - 1, gy - 1, '#a8b8d4')
+    px.set(gx + 1, gy - 1, '#6f81a3')
+    // Top button strip & tiny power LED
+    px.line(...I(-1.6, 0, 10.6), ...I(1.6, 0, 10.6), shift(baseHex, 0.65))
+    const [lx, ly] = I(-2.6, 2.1, 8.2)
+    px.set(lx, ly, lampOn ? '#5cf7ed' : '#ffca3d')
+    // Subtle rubber foot edge
+    const [fx, fy] = I(0, 2.1, 0.4)
+    px.line(fx - 4, fy - 1, fx + 4, fy + 1, INK_D)
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'spk_desktop') {
-    const px = createPxCore(52, 44)
-    const I = px.makeIso(26, 26)
-    // Left & right bookshelf monitor pair
-    for (const ox of [-5.8, 1.4]) {
-      px.isoBoxD(I, ox, -2.2, 4.4, 4.4, 16, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
-      const [wx, wy] = I(ox + 2.2, 2.2, 6)
-      px.discD(wx, wy, 2.6, 2.8, ['#ffe67a', '#d99e28', '#8f5d14'], INK_D)
+    const px = createPxCore(54, 46)
+    const I = px.makeIso(27, 28)
+    // Left & right studio monitor pair
+    for (const ox of [-6.0, 1.6]) {
+      px.isoBoxD(I, ox, -2.4, 4.5, 4.8, 16.5, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
+      // Front acoustic baffle
+      const [wx, wy] = I(ox + 2.25, 2.4, 6.8)
+      px.discD(wx, wy, 2.7, 2.9, ['#ffe67a', '#d99e28', '#8f5d14'], INK_D)
       px.discD(wx, wy, 1.0, 1.0, '#1f121d')
-      const [tx, ty] = I(ox + 2.2, 2.2, 12.2)
-      px.discD(tx, ty, 1.3, 1.3, ['#e8f0f8', '#7e90a8'], INK_D)
+      px.set(wx - 1, wy - 2, '#fff5b8')
+      const [tx, ty] = I(ox + 2.25, 2.4, 13.0)
+      px.discD(tx, ty, 1.35, 1.35, ['#e8f0f8', '#7e90a8'], INK_D)
+      // Thin bass-reflex slot below woofer
+      px.line(...I(ox + 1.0, 2.4, 2.4), ...I(ox + 3.5, 2.4, 2.4), '#1f121d')
     }
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'spk_theater') {
-    const px = createPxCore(64, 44)
-    const I = px.makeIso(30, 28)
-    // Sleek soundbar + subwoofer box
-    px.isoBoxD(I, -8.5, -1.5, 11.5, 2.8, 5, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.5))
-    px.line(...I(-7.5, 1.3, 2.5), ...I(2.0, 1.3, 2.5), lampOn ? '#5cf7ed' : '#748bb5')
-    px.isoBoxD(I, 4.2, -2.5, 5.2, 5.0, 14, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
-    const [sx, sy] = I(6.8, 2.5, 6.5)
-    px.discD(sx, sy, 3.1, 3.2, ['#3a4459', '#1c2233'], INK_D)
+    const px = createPxCore(66, 46)
+    const I = px.makeIso(31, 30)
+    // Sleek wide soundbar with status strip
+    px.isoBoxD(I, -9.0, -1.6, 12.2, 3.0, 4.8, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.5))
+    px.line(...I(-8.0, 1.4, 2.4), ...I(2.2, 1.4, 2.4), lampOn ? '#5cf7ed' : '#748bb5')
+    px.set(...I(-3.0, 0, 4.9), shift(baseHex, 0.7))
+    px.set(...I(-1.5, 0, 4.9), shift(baseHex, 0.7))
+    // Matching wireless subwoofer cube
+    px.isoBoxD(I, 4.4, -2.6, 5.4, 5.2, 14.2, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.42))
+    const [sx, sy] = I(7.1, 2.6, 6.8)
+    px.discD(sx, sy, 3.3, 3.4, ['#44506a', '#1f2638'], INK_D)
+    px.discD(sx, sy, 1.4, 1.4, ['#283044', '#161a26'])
     px.set(sx - 1, sy - 1, '#9ab2d9')
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'plant_tall') {
-    const px = createPxCore(44, 58)
-    const I = px.makeIso(22, 42)
-    // Tall ceramic/terracotta pot + lush monstera leaves
-    const pot = makeRamp('#bf7241', mood)
-    px.isoBoxD(I, -2.6, -2.6, 5.2, 5.2, 13, pot.dark, pot.mid, ['#6e4d3a', '#4a3026'], INK_IN)
+    const px = createPxCore(46, 60)
+    const potBase = '#c46c44'
+    const pot = makeRamp(potBase, mood)
+    const soil = mood === 'night' ? '#36221b' : '#4a3126'
+    // Tapered terracotta floor planter + projecting rim lip
+    px.polyRamp(
+      [
+        [15, 39],
+        [31, 39],
+        [28, 53],
+        [18, 53],
+      ],
+      pot.mid,
+      'x',
+    )
+    px.strokePoly(
+      [
+        [15, 39],
+        [31, 39],
+        [28, 53],
+        [18, 53],
+      ],
+      INK_IN,
+    )
+    px.discD(23, 53, 5, 2.2, pot.dark, INK_IN)
+    px.rect(14, 36, 18, 4, pot.top, INK_IN)
+    px.discD(23, 36.5, 8.5, 3.2, pot.top, INK_IN)
+    px.discD(23, 36.5, 6.6, 2.2, soil)
+    // Sturdy angled stems
     const leafCol = makeRamp(normHex(colorOverride || p.tone, '#4e9e63'), mood)
-    px.line(...I(0, 0, 13), ...I(0, 0, 27), '#2d6338')
-    px.line(...I(0, 0, 18), ...I(-4, 0, 26), '#2d6338')
-    px.line(...I(0, 0, 18), ...I(4, 0, 28), '#2d6338')
-    px.discD(22, 17, 7, 5, leafCol.top, INK_IN)
-    px.discD(15, 22, 6, 4.5, leafCol.mid, INK_IN)
-    px.discD(29, 20, 6.5, 4.5, leafCol.top, INK_IN)
-    px.discD(21, 11, 5.5, 4, leafCol.top, INK_IN)
+    px.line(23, 36, 23, 18, '#285c34')
+    px.line(23, 30, 15, 22, '#285c34')
+    px.line(23, 28, 31, 20, '#285c34')
+    px.line(23, 24, 19, 13, '#285c34')
+    // Back darker leaves for depth
+    px.discD(16, 22, 6.5, 4.6, leafCol.dark, INK_IN)
+    px.discD(30, 21, 6.8, 4.8, leafCol.dark, INK_IN)
+    // Mid & bright front monstera canopy
+    px.discD(13, 25, 5.2, 3.8, leafCol.mid, INK_IN)
+    px.discD(32, 24, 5.4, 3.8, leafCol.mid, INK_IN)
+    px.discD(23, 19, 7.6, 5.2, leafCol.top, INK_IN)
+    px.discD(19, 13, 5.6, 4.0, leafCol.top, INK_IN)
+    px.discD(28, 14, 5.2, 3.8, leafCol.top, INK_IN)
+    // Crisp central leaf vein highlights
+    px.line(20, 19, 26, 18, shift(normHex(colorOverride || p.tone, '#4e9e63'), 0.45))
+    px.line(17, 13, 21, 12, shift(normHex(colorOverride || p.tone, '#4e9e63'), 0.45))
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'plant_small') {
-    const px = createPxCore(34, 34)
-    const I = px.makeIso(17, 24)
-    const pot = makeRamp('#d48c6a', mood)
-    px.isoBoxD(I, -2, -2, 4, 4, 7, pot.dark, pot.mid, ['#5e4235', '#3d2820'], INK_IN)
+    const px = createPxCore(36, 36)
+    const pot = makeRamp('#d4845e', mood)
+    const soil = mood === 'night' ? '#36221b' : '#4a3126'
+    // Tapered desktop ceramic/terracotta pot + lip
+    px.polyRamp(
+      [
+        [11, 21],
+        [25, 21],
+        [22, 30],
+        [14, 30],
+      ],
+      pot.mid,
+      'x',
+    )
+    px.strokePoly(
+      [
+        [11, 21],
+        [25, 21],
+        [22, 30],
+        [14, 30],
+      ],
+      INK_IN,
+    )
+    px.discD(18, 30, 4, 1.6, pot.dark, INK_IN)
+    px.rect(10, 19, 16, 3, pot.top, INK_IN)
+    px.discD(18, 19.5, 7.2, 2.5, pot.top, INK_IN)
+    px.discD(18, 19.5, 5.5, 1.7, soil)
+    // Lush rosette / leafy clump
     const leafCol = makeRamp(normHex(colorOverride || p.tone, '#58bd78'), mood)
-    px.discD(13, 14, 4, 3.2, leafCol.mid, INK_IN)
-    px.discD(21, 14, 4, 3.2, leafCol.top, INK_IN)
-    px.discD(17, 10, 4.2, 3.6, leafCol.top, INK_IN)
+    px.discD(12, 16, 4.4, 3.2, leafCol.dark, INK_IN)
+    px.discD(24, 16, 4.4, 3.2, leafCol.dark, INK_IN)
+    px.discD(15, 13, 4.2, 3.3, leafCol.mid, INK_IN)
+    px.discD(21, 13, 4.2, 3.3, leafCol.top, INK_IN)
+    px.discD(18, 10, 4.0, 3.4, leafCol.top, INK_IN)
+    px.set(17, 9, shift(normHex(colorOverride || p.tone, '#58bd78'), 0.48))
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'lamp_floor') {
-    const px = createPxCore(44, 62)
-    const I = px.makeIso(22, 50)
-    // Weighted base + brass pole + glowing shade
-    px.discD(22, 50, 7, 3.5, ['#5c4c44', '#382c2a'], INK_D)
-    px.rect(21, 20, 2, 29, ['#ffe67a', '#b88628'], INK_IN)
+    const px = createPxCore(46, 62)
+    // Weighted circular base with rim highlight
+    px.discD(23, 52, 8, 3.6, ['#63534b', '#3a2d2b'], INK_D)
+    px.line(18, 50, 26, 50, '#8f7b70')
+    // Brass stem with collar ring
+    px.rect(22, 20, 2, 31, ['#ffe67a', '#b88628'], INK_IN)
+    px.rect(21, 35, 4, 2, ['#ffe67a', '#a6741f'], INK_IN)
+    // Wide flared shade
+    const shadePts: [number, number][] = [
+      [13, 21],
+      [33, 21],
+      [29, 9],
+      [17, 9],
+    ]
     const shade = makeRamp(normHex(colorOverride || p.tone, '#f5d293'), mood)
-    px.polyRamp(
-      [
-        [14, 21],
-        [30, 21],
-        [27, 10],
-        [17, 10],
-      ],
-      lampOn ? ['#fff6c4', '#ffbe55'] : shade.top,
-      'y',
-    )
-    px.strokePoly(
-      [
-        [14, 21],
-        [30, 21],
-        [27, 10],
-        [17, 10],
-      ],
-      INK_D,
-    )
-    if (lampOn) px.ditherGlow(22, 19, 14, glowInner, glowOuter, 0.25)
-    void I
+    px.polyRamp(shadePts, lampOn ? ['#fff6c4', '#ffbe55'] : shade.top, 'y')
+    px.strokePoly(shadePts, INK_D)
+    // Subtle inner rim & bulb glow under shade
+    px.discD(23, 21, 9.5, 2.0, lampOn ? ['#fffdf0', '#ffd06b'] : ['#7a6860', '#4f403b'], INK_IN)
+    // Tiny pull chain bead
+    px.line(27, 22, 27, 26, '#d8aa4c')
+    px.set(27, 27, '#ffe67a')
+    if (lampOn) px.ditherGlow(23, 19, 15, glowInner, glowOuter, 0.25)
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'lamp_table') {
-    const px = createPxCore(36, 40)
-    px.discD(18, 30, 5.5, 2.8, r.dark, INK_D)
-    px.rect(17, 20, 2, 9, ['#ffe67a', '#bd8628'], INK_IN)
-    px.polyRamp(
-      [
-        [10, 20],
-        [26, 20],
-        [23, 10],
-        [13, 10],
-      ],
-      lampOn ? ['#fff7cc', '#ffb84d'] : r.top,
-      'y',
-    )
-    px.strokePoly(
-      [
-        [10, 20],
-        [26, 20],
-        [23, 10],
-        [13, 10],
-      ],
-      INK_D,
-    )
-    if (lampOn) px.ditherGlow(18, 17, 11, glowInner, glowOuter, 0.22)
+    const px = createPxCore(38, 42)
+    // Sculpted ceramic/metal base + highlight
+    px.discD(19, 32, 6.2, 3.0, r.mid, INK_D)
+    px.discD(19, 28, 3.8, 2.4, r.top, INK_IN)
+    px.set(17, 27, shift(baseHex, 0.58))
+    // Brass neck
+    px.rect(18, 20, 2, 7, ['#ffe67a', '#bd8628'], INK_IN)
+    // Flared drum shade
+    const shadePts: [number, number][] = [
+      [10, 21],
+      [28, 21],
+      [24, 10],
+      [14, 10],
+    ]
+    px.polyRamp(shadePts, lampOn ? ['#fff7cc', '#ffb84d'] : ['#fff8eb', '#e6d7be'], 'y')
+    px.strokePoly(shadePts, INK_D)
+    // Warm inner bottom rim
+    px.discD(19, 21, 8.2, 1.8, lampOn ? ['#fffdf2', '#ffd166'] : ['#d9c7ad', '#a69178'], INK_IN)
+    // Tiny pull chain
+    px.line(23, 22, 23, 25, '#c99b3c')
+    px.set(23, 26, '#ffe67a')
+    if (lampOn) px.ditherGlow(19, 18, 12, glowInner, glowOuter, 0.22)
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'lights') {
-    const px = createPxCore(46, 32)
+    const px = createPxCore(48, 34)
     const pts: [number, number][] = [
-      [6, 10],
-      [15, 16],
-      [23, 18],
-      [31, 15],
-      [40, 9],
+      [6, 9],
+      [15, 15],
+      [24, 17],
+      [33, 14],
+      [42, 8],
     ]
+    // Continuous dark cord sag
     for (let i = 0; i < pts.length - 1; i++) {
       px.line(...pts[i], ...pts[i + 1], INK_IN)
     }
     for (const [bx, by] of pts) {
-      px.discD(bx, by + 3, 2.6, 2.8, lampOn ? ['#fff8bd', '#ffad33'] : r.top, INK_D)
-      if (lampOn) px.ditherGlow(bx, by + 3, 6, glowInner, glowOuter, 0.2)
+      // Socket cap
+      px.rect(bx - 1, by, 3, 2, '#5e4c44', INK_IN)
+      // Glowing glass bulb + specular pin
+      px.discD(bx, by + 4, 2.8, 3.0, lampOn ? ['#fff8bd', '#ffad33'] : r.top, INK_D)
+      px.set(bx - 1, by + 3, '#fffdf5')
+      if (lampOn) px.ditherGlow(bx, by + 4, 6, glowInner, glowOuter, 0.2)
     }
     return px.capture()
   }
 
   if (kind === 'clock') {
-    const px = createPxCore(32, 32)
-    px.discD(16, 16, 9, 9, r.mid, INK_D)
-    px.discD(16, 16, 6.8, 6.8, ['#fffdf7', '#e8dfd3'], INK_IN)
-    px.line(16, 16, 16, 11, INK_D)
-    px.line(16, 16, 20, 17, '#d9482a')
-    px.set(16, 16, INK_D)
+    const px = createPxCore(34, 34)
+    // Outer beveled bezel + top highlight
+    px.discD(17, 17, 10, 10, r.mid, INK_D)
+    px.discD(17, 17, 7.6, 7.6, ['#fffdf7', '#e8dfd3'], INK_IN)
+    // 4 cardinal hour ticks (12/3/6/9)
+    px.set(17, 11, INK_D)
+    px.set(23, 17, INK_D)
+    px.set(17, 23, INK_D)
+    px.set(11, 17, INK_D)
+    // Clock hands + red second hand + brass pin
+    px.line(17, 17, 17, 12, INK_D)
+    px.line(17, 17, 21, 16, INK_D)
+    px.line(17, 17, 20, 20, '#d9482a')
+    px.set(17, 17, '#e6b83c')
     return px.capture()
   }
 
   if (kind === 'vase') {
-    const px = createPxCore(32, 38)
-    px.line(16, 18, 12, 9, '#2e7d47')
-    px.line(16, 18, 19, 8, '#2e7d47')
-    px.discD(12, 8, 2.6, 2.6, ['#ffb8a6', '#f26d5b'], INK_D)
-    px.discD(20, 7, 2.4, 2.4, ['#ffef8a', '#f2bd35'], INK_D)
-    px.discD(16, 24, 5.5, 6.8, r.mid, INK_D)
-    px.rect(14, 15, 4, 4, r.top, INK_IN)
+    const px = createPxCore(34, 40)
+    // Floral stems & tiny side leaves
+    px.line(17, 17, 12, 9, '#2e7d47')
+    px.line(17, 17, 17, 7, '#2e7d47')
+    px.line(17, 17, 22, 10, '#2e7d47')
+    px.discD(13, 15, 2.4, 1.4, '#4e9e63', INK_IN)
+    px.discD(21, 15, 2.4, 1.4, '#4e9e63', INK_IN)
+    // 3 balanced blooms
+    px.discD(11, 9, 2.7, 2.6, ['#ffb8a6', '#f26d5b'], INK_D)
+    px.discD(17, 6, 2.6, 2.5, ['#fff7d4', '#f2d9b1'], INK_D)
+    px.discD(23, 9, 2.6, 2.5, ['#ffef8a', '#f2bd35'], INK_D)
+    // Sculpted ceramic amphora body + highlight + lip rim
+    px.discD(17, 26, 6.2, 7.2, r.mid, INK_D)
+    px.line(14, 23, 14, 27, shift(baseHex, 0.5))
+    px.rect(14, 17, 6, 4, r.top, INK_IN)
+    px.discD(17, 17, 3.6, 1.4, r.top, INK_IN)
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'scent') {
-    const px = createPxCore(30, 36)
-    px.line(15, 16, 10, 6, '#9c6e46')
-    px.line(15, 16, 15, 5, '#9c6e46')
-    px.line(15, 16, 20, 7, '#9c6e46')
-    px.rect(10, 17, 10, 11, ['#f7d08a', '#c97e38'], INK_D)
-    px.rect(12, 20, 6, 4, ['#fffdf7', '#e6d5bf'])
-    px.rect(13, 14, 4, 3, '#523426', INK_D)
+    const px = createPxCore(32, 38)
+    // Angled dark rattan reeds
+    px.line(16, 16, 9, 6, '#875b36')
+    px.line(16, 16, 13, 4, '#a6764d')
+    px.line(16, 16, 18, 4, '#875b36')
+    px.line(16, 16, 23, 7, '#a6764d')
+    // Glass bottle body + amber liquid + crisp label
+    px.rect(10, 18, 12, 13, ['#f7d08a', '#c97e38'], INK_D)
+    px.rect(12, 22, 8, 5, ['#fffdf7', '#e6d5bf'])
+    px.line(13, 24, 18, 24, '#a89680')
+    // Subtle vertical glass sheen
+    px.line(11, 19, 11, 29, '#fff7dc')
+    // Bottle shoulder & dark wooden collar
+    px.rect(12, 15, 8, 3, ['#f2e4cc', '#c9b496'], INK_IN)
+    px.rect(13, 12, 6, 3, '#523426', INK_D)
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'rug') {
-    const px = createPxCore(48, 30)
-    const I = px.makeIso(24, 15)
-    px.isoBoxD(I, -11, -7, 22, 14, 1.5, r.dark, r.mid, r.top, INK_IN)
-    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.5), -8, -4.5, 16, 9, 0.4, r.mid, r.dark, [shift(baseHex, 0.45), shift(baseHex, 0.24)], INK_IN)
-    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.9), -4.5, -2.5, 9, 5, 0.2, r.dark, r.mid, ['#fff6e8', '#f2dfc4'], INK_IN)
-    // subtle corner tassels
-    for (const u of [-10, -5, 0, 5, 9]) {
-      px.isoBoxD(I, u, -8.2, 1, 1.2, 0.8, r.dark, r.mid, ['#f5e7d0', '#dfd0b8'])
-      px.isoBoxD(I, u, 7, 1, 1.2, 0.8, r.dark, r.mid, ['#f5e7d0', '#dfd0b8'])
+    const px = createPxCore(58, 36)
+    const I = px.makeIso(29, 18)
+    // Thin cream end-fringe tassels flush at short ends (u = -10.5 and +10.5)
+    for (let v = -5.5; v <= 5.5; v += 2.2) {
+      px.line(...I(-10.5, v, 0.2), ...I(-11.8, v, 0.2), '#e8dcc8')
+      px.line(...I(10.5, v, 0.2), ...I(11.8, v, 0.2), '#e8dcc8')
     }
+    // Thin flat woven carpet slab (zero clipping, true rug thickness)
+    px.isoBoxD(I, -10.5, -6.2, 21, 12.4, 0.9, r.dark, r.mid, r.top, INK_IN)
+    // Inner woven border & warm geometric center medallion
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 0.9), -8.2, -4.6, 16.4, 9.2, 0.2, r.mid, r.dark, ['#fff4e4', '#edd8bc'], INK_IN)
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.1), -5.6, -2.9, 11.2, 5.8, 0.1, r.dark, r.mid, r.mid, INK_IN)
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.2), -2.4, -1.3, 4.8, 2.6, 0.1, r.dark, r.mid, ['#ffe8b8', '#f0cf92'])
     px.autoOutline(INK_D)
     return px.capture()
   }
 
   if (kind === 'art') {
-    const px = createPxCore(36, 34)
-    // wooden outer frame
-    px.rect(4, 4, 28, 24, ['#a87042', '#7a4d2a'], INK_D)
-    // warm matte border
-    px.rect(7, 7, 22, 18, ['#fffbf2', '#efe4d4'], INK_IN)
-    // painted interior art (sky, sun, hills tinted by product color)
-    px.rect(9, 9, 18, 14, r.top, INK_IN)
-    px.discD(21, 13, 2.2, 2.2, ['#fff2a6', '#f7b945'])
-    px.rect(9, 17, 18, 6, r.mid)
-    px.rect(9, 19, 10, 4, r.dark)
+    const px = createPxCore(38, 36)
+    // Beveled wooden outer frame
+    px.rect(4, 4, 30, 26, ['#b37949', '#754825'], INK_D)
+    px.line(5, 5, 32, 5, '#d19866')
+    // Warm matte border
+    px.rect(7, 7, 24, 20, ['#fffbf2', '#efe4d4'], INK_IN)
+    // Painted interior art (sky, sun, layered hills tinted by product color)
+    px.rect(9, 9, 20, 16, r.top, INK_IN)
+    px.discD(23, 13, 2.4, 2.4, ['#fff5b0', '#f7b945'])
+    px.rect(9, 18, 20, 7, r.mid)
+    px.rect(9, 20, 12, 5, r.dark)
+    // Tiny diagonal glass reflection glint
+    px.line(11, 11, 14, 14, shift(baseHex, 0.72))
     px.autoOutline(INK_D)
     return px.capture()
   }
 
-  // chair (cozy wooden outdoor/accent chair)
-  const px = createPxCore(44, 44)
-  const I = px.makeIso(22, 28)
-  px.isoBoxD(I, -3.5, -3.5, 7, 7, 4, r.dark, r.mid, r.top, INK_IN)
-  px.isoBoxD((u, v, z = 0) => I(u, v, z + 4), -3.5, -3.5, 7, 1.4, 11, r.dark, r.mid, r.top, INK_IN)
-  px.isoBoxD(I, -3.5, 2.2, 1.2, 1.2, 4, r.dark, r.mid, r.top, INK_IN)
-  px.isoBoxD(I, 2.3, 2.2, 1.2, 1.2, 4, r.dark, r.mid, r.top, INK_IN)
+  // chair (elevated 4-legged isometric wooden patio/accent chair with armrests & slatted back)
+  const px = createPxCore(46, 48)
+  const I = px.makeIso(23, 30)
+  // Back 2 legs (behind seat, going up into backrest posts)
+  px.isoBoxD(I, -3.6, -3.6, 1.1, 1.1, 17, r.dark, r.mid, r.top, INK_IN)
+  px.isoBoxD(I, 2.5, -3.6, 1.1, 1.1, 17, r.dark, r.mid, r.top, INK_IN)
+  // Slatted backrest between back posts
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 10.5), -2.5, -3.5, 5.0, 0.8, 2.2, r.dark, r.mid, r.top, INK_IN)
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 14.0), -2.5, -3.5, 5.0, 0.8, 2.2, r.dark, r.mid, r.top, INK_IN)
+  // Elevated seat frame + cozy cushion top
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 5.5), -3.6, -3.6, 7.2, 7.2, 1.8, r.dark, r.mid, r.top, INK_IN)
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 7.3), -2.9, -2.9, 5.8, 5.8, 1.2, ['#d9ccb8', '#b8a993'], ['#efe4d2', '#d9ccb8'], ['#fffaf0', '#ede1ce'], INK_IN)
+  // Side armrests connecting front & back posts
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 10.2), -3.6, -3.0, 1.1, 6.6, 0.9, r.dark, r.mid, r.top, INK_IN)
+  px.isoBoxD((u, v, z = 0) => I(u, v, z + 10.2), 2.5, -3.0, 1.1, 6.6, 0.9, r.dark, r.mid, r.top, INK_IN)
+  // Front 2 legs (under front corners, up to armrests)
+  px.isoBoxD(I, -3.6, 2.5, 1.1, 1.1, 10.2, r.dark, r.mid, r.top, INK_IN)
+  px.isoBoxD(I, 2.5, 2.5, 1.1, 1.1, 10.2, r.dark, r.mid, r.top, INK_IN)
   px.autoOutline(INK_D)
   return px.capture()
 }
