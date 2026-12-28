@@ -89,5 +89,11 @@ describe('homeStats engine', () => {
     expect(homeStats({ b_rug: byCat('rug').id }, index).vibe.id).toBe('comfort')
     expect(homeStats({ l_wall: byCat('plant').id }, index).vibe.id).toBe('harmony')
     expect(homeStats({ l_tv: dearTheater.id }, index).vibe.id).toBe('luxury')
+    // 2 items with balanced Comfort/Harmony/Luxury totals (max - min <= 10)
+    const rug = byCat('rug')
+    const balancedItems = { l_tv: dearTheater.id, b_rug: rug.id }
+    const b = homeStats(balancedItems, index, {}, 'house')
+    expect(Math.max(b.totals.comfort, b.totals.harmony, b.totals.luxury) - Math.min(b.totals.comfort, b.totals.harmony, b.totals.luxury)).toBeLessThanOrEqual(10)
+    expect(b.vibe.id).toBe('balanced')
   })
 })

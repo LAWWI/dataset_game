@@ -183,30 +183,33 @@ describe('Shop interactive extras (UI-only)', () => {
     expect(within(modal).getByText('Luxury')).toBeTruthy()
     fireEvent.click(within(modal).getByRole('button', { name: 'ปิดหน้าต่างนี้' }))
 
-    // Detail stat bars + delta preview when replacing an existing item
+    // Detail stat bars + unconditional checkout & negative delta when replacing expensive theater speaker with cheapest portable
     const dear = Object.values(index).filter(p => p.isSpeaker && p.kind === 'theater').sort((a, b) => b.thb - a.thb)[0]
+    const cheapPortable = Object.values(index).filter(p => p.isSpeaker && p.kind === 'portable').sort((a, b) => a.thb - b.thb)[0]
+    const shopTabs = buildShops().l_tv
     const view = render(
       <Shop
         spot={SPOTS.find(s => s.id === 'l_tv')!}
-        tabs={buildShops().l_tv}
+        tabs={{ speaker: [cheapPortable, ...shopTabs.speaker!.filter(p => p.id !== cheapPortable.id)] }}
         placed={dear.id}
         allPlaced={{ l_tv: dear.id }}
-        index={{ ...index, [dear.id]: dear }}
+        index={{ ...index, [dear.id]: dear, [cheapPortable.id]: cheapPortable }}
         total={dear.thb}
         since={{ current: 0 }}
         onClose={vi.fn()}
       />,
     )
-    const detailBtn = view.container.querySelector('button[data-item]')!
+    const detailBtn = view.container.querySelector(`button[data-item="${cheapPortable.id}"]`)!
     fireEvent.click(detailBtn)
-    const bars = view.container.querySelectorAll('[data-product] [role="progressbar"][aria-valuemax="10"]')
+    const productEl = view.container.querySelector('[data-product]') as HTMLElement
+    const bars = productEl.querySelectorAll('[role="progressbar"][aria-valuemax="10"]')
     expect(bars.length).toBe(3)
-    expect(within(view.container.querySelector('[data-product]') as HTMLElement).getByText(/ผลต่อบ้านของคุณ/)).toBeTruthy()
+    expect(within(productEl).getByText(/ผลต่อบ้านของคุณ/)).toBeTruthy()
+    expect(productEl.textContent).toMatch(/Luxury −\d+/)
 
-    const buyBtn = within(view.container.querySelector('[data-product]') as HTMLElement).queryByRole('button', { name: 'ซื้อเลย' })
-    if (buyBtn) {
-      fireEvent.click(buyBtn)
-      expect(within(view.container.querySelector('[data-checkout]') as HTMLElement).getByText('ผลต่อสถิติบ้าน')).toBeTruthy()
-    }
+    fireEvent.click(within(productEl).getByRole('button', { name: 'ซื้อเลย' }))
+    const checkoutEl = view.container.querySelector('[data-checkout]') as HTMLElement
+    expect(within(checkoutEl).getByText('ผลต่อสถิติบ้าน')).toBeTruthy()
+    expect(checkoutEl.textContent).toMatch(/L −\d+/)
   })
 })

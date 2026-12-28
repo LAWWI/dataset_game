@@ -61,7 +61,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
 
   return (
     <Shell>
-      <div data-mood={prefs.mood}>
+      <div data-mood="day">
       <section className="overflow-hidden border-2 border-[var(--px-ink)] bg-plum text-white shadow-[4px_4px_0_#1f121d]">
         <div className="p-6 sm:p-10">
           <p className="text-white/80">ฉลองขึ้นบ้านใหม่แล้ว</p>

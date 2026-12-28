@@ -489,7 +489,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             {stats.synergyBonus > 0 ? (
               <span
                 title={stats.synergyReasons.join(' · ')}
-                className="border border-[var(--px-ink)] bg-mint/25 px-1.5 py-0.5 text-[10px] font-bold text-[#145e4b]"
+                className="border border-[var(--px-ink)] bg-[#d4f3ea] px-1.5 py-0.5 text-[10px] font-bold text-[#145e4b]"
               >
                 Harmony +{stats.synergyBonus}
               </span>
@@ -502,7 +502,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             {stats.synergyBonus > 0 ? (
               <span
                 title={stats.synergyReasons.join(' · ')}
-                className="hidden shrink-0 border-2 border-[var(--px-ink)] bg-mint/25 px-2 py-1 text-[11px] font-bold text-ink shadow-[2px_2px_0_var(--px-ink)] sm:inline-block"
+                className="hidden shrink-0 border-2 border-[var(--px-ink)] bg-[#d4f3ea] px-2 py-1 text-[11px] font-bold text-[#145e4b] shadow-[2px_2px_0_var(--px-ink)] sm:inline-block"
               >
                 🌿 +{stats.synergyBonus}
               </span>
