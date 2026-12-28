@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AGE_RANGES, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, type RoomId, type Shops } from '../game/catalog'
+import { homeStats } from '../game/homeStats'
 import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
 import { ITEM_COLOR_SWATCHES } from '../game/pixel/palettes'
 import { SPOT_COORDS, HOUSE_PLANS, defaultFixtures, type GridItem, type HomeType } from '../game/pixel/plans'
@@ -12,7 +13,7 @@ import { AVATARS } from '../game/avatars'
 import { Dollhouse } from './Dollhouse'
 import { ProductArt } from './ProductArt'
 import { Shop } from './Shop'
-import { Button } from './ui'
+import { Button, StatBars, VibeBadge } from './ui'
 
 export interface HomePrefs {
   homeType: HomeType
@@ -95,6 +96,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [toast, setToast] = useState('')
   const [muted, setMute] = useState(isMuted)
   const [showQuests, setShowQuests] = useState(false)
+  const [styleOpen, setStyleOpen] = useState(false)
   const [wished, setWished] = useState<string[]>([])
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [recs, setRecs] = useState<RecAnswer[]>([])
@@ -110,10 +112,25 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
 
   const total = spent(placed, index)
   const score = homeScore(placed, index)
+  const stats = useMemo(() => homeStats(placed, index, itemColors, homeType), [placed, index, itemColors, homeType])
   const qs = quests(placed, index)
   const ready = score.goalDone
   const spot = openSpot ? SPOTS.find(s => s.id === openSpot)! : null
   const spotZone = spot ? (SPOT_COORDS[homeType][spot.id]?.zone ?? spot.room) : null
+
+  const onEscape = useRef<(e: KeyboardEvent) => void>(() => {})
+  useEffect(() => {
+    onEscape.current = (e: KeyboardEvent) => {
+      if (phase !== 'play' || openSpot || rec) return
+      if (styleOpen) { e.preventDefault(); setStyleOpen(false) }
+      else if (showQuests) { e.preventDefault(); setShowQuests(false) }
+    }
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onEscape.current(e) }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 
   const walkTo = (to: { gx: number; gy: number }) => {
     if (Math.abs(to.gx - me.gx) > 0.05) setFacing(to.gx > me.gx ? 1 : -1)
@@ -242,19 +259,24 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   if (phase === 'intro') return (
     <div className="min-h-screen bg-plum-dark text-white">
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
-        <h1 className="mt-2 font-display text-4xl sm:text-5xl">ยินดีต้อนรับสู่บ้านใหม่!</h1>
+        <span className="border-2 border-[#1f121d] bg-sun px-3 py-1 text-xs font-bold text-ink shadow-[2px_2px_0_#1f121d]">
+          🏡 ย้ายเข้าบ้านใหม่
+        </span>
+        <h1 className="mt-3 font-display text-4xl sm:text-5xl">ยินดีต้อนรับสู่บ้านใหม่!</h1>
         <p className="mt-3 max-w-lg text-lg text-white/85">คุณได้กุญแจบ้านแล้ว มีห้องนั่งเล่น ห้องนอน และลานนอกบ้านให้ตกแต่งตามใจ ซื้อได้ไม่จำกัด เกมจะรวมยอดที่ใช้ไปให้</p>
-        <div className="mt-6 h-40 w-28"><AvatarFigure shirt={look.shirt} hair={look.hair} /></div>
+        <div className="mt-6 flex h-44 w-36 items-center justify-center border-2 border-[#1f121d] bg-[#fff5e6] p-2 shadow-[4px_4px_0_#1f121d]">
+          <div className="h-36 w-24"><AvatarFigure shirt={look.shirt} hair={look.hair} /></div>
+        </div>
         <p className="mt-4 font-semibold">เลือกตัวละครของคุณ</p>
         <div className="mt-3 flex gap-3" role="radiogroup" aria-label="ตัวละคร">
           {AVATARS.map((a, i) => (
             <button key={a.id} role="radio" aria-checked={look.id === a.id} aria-label={`ตัวละครแบบที่ ${i + 1}`} onClick={() => { sfx.tap(); setLook(a) }}
-              className={`size-14 rounded-2xl p-1 ${look.id === a.id ? 'bg-sun' : 'bg-white/15'}`}><AvatarFigure shirt={a.shirt} hair={a.hair} /></button>
+              className={`size-14 border-2 border-[#1f121d] p-1 shadow-[3px_3px_0_#1f121d] transition ${look.id === a.id ? 'bg-sun -translate-y-0.5' : 'bg-white/20 hover:bg-white/30'}`}><AvatarFigure shirt={a.shirt} hair={a.hair} /></button>
           ))}
         </div>
         <ol className="mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-3">
-          {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดสีเหลืองเพื่อเลือกของ'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`], ['✋', 'ย้ายของจัดบ้านเองได้', 'กดปุ่มย้ายของเพื่อเลื่อนเฟอร์นิเจอร์ตามใจ']].map(([e, t, d]) => (
-            <li key={t} className="rounded-2xl bg-white/10 p-4"><span className="text-2xl" aria-hidden="true">{e}</span><p className="mt-1 font-semibold">{t}</p><p className="text-sm text-white/75">{d}</p></li>
+          {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดในห้องเพื่อเปิดร้าน'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`], ['✋', 'ย้ายของจัดบ้านเองได้', 'กดปุ่มย้ายของเพื่อเลื่อนเฟอร์นิเจอร์ตามใจ']].map(([e, t, d]) => (
+            <li key={t} className="border-2 border-[#1f121d] bg-[#3b2170] p-4 shadow-[3px_3px_0_#1f121d]"><span className="text-2xl" aria-hidden="true">{e}</span><p className="mt-1 font-semibold">{t}</p><p className="text-sm text-white/80">{d}</p></li>
           ))}
         </ol>
         <div className="mt-8"><Button onClick={() => { sfx.door(); setPhase('play') }}>เริ่มแต่งบ้าน</Button></div>
@@ -266,23 +288,35 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     <div className="min-h-screen bg-plum-dark text-white">
       <Confetti />
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
-        <h1 className="font-display text-4xl sm:text-5xl">ฉลองขึ้นบ้านใหม่!</h1>
+        <VibeBadge vibe={stats.vibe} />
+        <h1 className="mt-3 font-display text-4xl sm:text-5xl">ฉลองขึ้นบ้านใหม่!</h1>
         <p className="mt-3"><Stars n={score.stars} size="text-4xl" /></p>
         <p className="mt-1 font-display text-2xl">บ้านระดับ “{score.level}”</p>
-        <p className="mt-2 text-white/80">ยอดซื้อรวม {baht(total)} · ของในบ้าน {Object.keys(placed).length} ชิ้น</p>
-        <div className="mt-6 w-full max-w-md rounded-3xl bg-white p-5 text-left text-ink">
-          <p>ช่วงอายุของคุณ (ไม่บังคับ ข้ามได้)</p>
+        <p className="mt-2 text-white/85">ยอดซื้อรวม {baht(total)} · ของในบ้าน {Object.keys(placed).length} ชิ้น</p>
+        <div className="px-box mt-6 w-full max-w-md p-5 text-left text-ink" data-mood="day">
+          <div className="mb-4 border-2 border-[var(--px-ink)] bg-[#f3e4cd] p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#24315e]">สรุปสถิติบ้าน</p>
+              {stats.synergyBonus > 0 ? (
+                <span className="border border-[var(--px-ink)] bg-mint/25 px-1.5 py-0.5 text-[10px] font-bold text-[#145e4b]">
+                  Harmony +{stats.synergyBonus}
+                </span>
+              ) : null}
+            </div>
+            <StatBars stats={stats.gauges} max={100} showThai />
+          </div>
+          <p className="font-semibold">ช่วงอายุของคุณ (ไม่บังคับ ข้ามได้)</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {AGE_RANGES.map(a => (
-              <button key={a} onClick={() => setAge(age === a ? null : a)} aria-pressed={age === a}
-                className={`min-h-11 rounded-full border-2 px-5 ${age === a ? 'border-plum bg-plum text-white' : 'border-ink/15 bg-white'}`}>{a}</button>
+              <button key={a} type="button" onClick={() => setAge(age === a ? null : a)} aria-pressed={age === a}
+                className={`min-h-11 border-2 border-[var(--px-ink)] px-4 font-bold shadow-[2px_2px_0_var(--px-ink)] ${age === a ? 'bg-plum text-white' : 'bg-white text-ink hover:bg-sun/30'}`}>{a}</button>
             ))}
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button onClick={() => onDone({ placed, visits, recs }, age)} disabled={saving}>{saving ? 'กำลังบันทึก…' : 'ส่งผลและดูบ้านของฉัน'}</Button>
-            <button className="min-h-11 px-2 text-ink/70 underline" onClick={() => setPhase('play')} disabled={saving}>กลับไปแต่งต่อ</button>
+            <button type="button" className="min-h-11 px-2 text-ink/70 underline" onClick={() => setPhase('play')} disabled={saving}>กลับไปแต่งต่อ</button>
           </div>
-          {error ? <p className="mt-3 text-coral" role="alert">{error}</p> : null}
+          {error ? <p className="mt-3 font-semibold text-coral" role="alert">{error}</p> : null}
         </div>
       </main>
     </div>
@@ -296,7 +330,11 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             <span className="flex size-6 items-center justify-center border border-[var(--px-ink)] bg-sun text-sm text-ink" aria-hidden="true">฿</span>
             <span className="sr-only">ยอดซื้อรวม</span>{baht(total)}
           </div>
-          <div className="flex items-center gap-1 text-sm"><span className="hidden sm:inline">ความน่าอยู่</span><Stars n={score.stars} /></div>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="hidden sm:inline">ความน่าอยู่</span>
+            <Stars n={score.stars} />
+            <VibeBadge vibe={stats.vibe} className="hidden sm:inline-flex" />
+          </div>
           <div className="flex gap-2">
             <button className="px-btn flex size-11 items-center justify-center text-base" onClick={() => setShowQuests(q => !q)} aria-expanded={showQuests} aria-label="ภารกิจ"><span aria-hidden="true">📋</span></button>
             <button className="px-btn flex size-11 items-center justify-center text-base" onClick={toggleMute} aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}><span aria-hidden="true">{muted ? '🔇' : '🔊'}</span></button>
@@ -305,8 +343,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
       </header>
 
       <main className="mx-auto max-w-5xl px-3 pb-28 pt-3">
-        {/* Top Pixel HUD Controls */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {/* Clean Primary Pixel HUD Row */}
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {focusedRoom ? (
               <button
@@ -326,26 +364,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 🛋 ช่องแต่งห้อง ({spotsInZone(focusedRoom).length})
               </button>
             ) : null}
-            <div className="px-group" role="group" aria-label="แบบบ้าน">
-              {([['house', '🏡 บ้านเดี่ยว'], ['apartment', '🏢 อพาร์ตเมนต์']] as const).map(([t, label]) => (
-                <button
-                  key={t}
-                  type="button"
-                  data-active={homeType === t ? 'true' : 'false'}
-                  onClick={() => {
-                    sfx.tap()
-                    setHomeType(t)
-                    setFocusedRoom(null)
-                    setShowRoomTray(false)
-                    setMoveMode(false)
-                    setMe(ZONE_STAND[t].living)
-                  }}
-                  className="min-h-11 px-2.5 text-xs font-semibold sm:text-sm"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               data-active={moveMode ? 'true' : 'false'}
@@ -369,7 +387,41 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-style-toggle=""
+            data-active={styleOpen ? 'true' : 'false'}
+            aria-expanded={styleOpen}
+            onClick={() => { sfx.tap(); setStyleOpen(o => !o) }}
+            className="px-btn min-h-11 px-3.5 text-xs font-bold sm:text-sm"
+          >
+            {styleOpen ? '✕ ปิดตั้งค่าบ้าน' : '🎨 แต่งบ้าน'}
+          </button>
+        </div>
+
+        {/* Collapsible Style / Layout / Lighting Panel */}
+        {styleOpen ? (
+          <section className="px-box anim-rise mb-2.5 flex flex-wrap items-center gap-2 p-2.5" data-style-panel="" aria-label="ตั้งค่าสไตล์และแสงบ้าน">
+            <div className="px-group" role="group" aria-label="แบบบ้าน">
+              {([['house', '🏡 บ้านเดี่ยว'], ['apartment', '🏢 อพาร์ตเมนต์']] as const).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  data-active={homeType === t ? 'true' : 'false'}
+                  onClick={() => {
+                    sfx.tap()
+                    setHomeType(t)
+                    setFocusedRoom(null)
+                    setShowRoomTray(false)
+                    setMoveMode(false)
+                    setMe(ZONE_STAND[t].living)
+                  }}
+                  className="min-h-10 px-2.5 text-xs font-semibold"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="px-group" role="group" aria-label="เวลาแสง">
               {([['day', '☀️ กลางวัน'], ['golden', '🌅 เย็น'], ['night', '🌙 กลางคืน']] as const).map(([m, label]) => (
                 <button
@@ -377,7 +429,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   type="button"
                   data-active={mood === m ? 'true' : 'false'}
                   onClick={() => { sfx.tap(); setMood(m) }}
-                  className="min-h-11 px-2 text-xs font-semibold"
+                  className="min-h-10 px-2 text-xs font-semibold"
                 >
                   {label}
                 </button>
@@ -389,7 +441,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
               data-active={lightsOn ? 'true' : 'false'}
               aria-pressed={lightsOn}
               onClick={() => { sfx.tap(); setLightsOn(on => !on) }}
-              className="px-btn min-h-11 px-2.5 text-xs font-semibold"
+              className="px-btn min-h-10 px-2.5 text-xs font-semibold"
             >
               {lightsOn ? '💡 เปิดไฟ' : '🕯 ปิดไฟ'}
             </button>
@@ -400,7 +452,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   type="button"
                   data-active={theme === th ? 'true' : 'false'}
                   onClick={() => { sfx.tap(); setTheme(th) }}
-                  className="min-h-11 px-2 text-xs font-semibold"
+                  className="min-h-10 px-2 text-xs font-semibold"
                 >
                   {label}
                 </button>
@@ -420,15 +472,43 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   data-active={palette === p ? 'true' : 'false'}
                   aria-label={`โทนสี ${label}`}
                   onClick={() => { sfx.tap(); setPalette(p) }}
-                  className="flex min-h-11 items-center gap-1 px-2 text-xs font-semibold"
+                  className="flex min-h-10 items-center gap-1 px-2 text-xs font-semibold"
                 >
                   <span className="size-2.5 shrink-0 border border-[var(--px-ink)]" style={{ background: dot }} aria-hidden="true" />
                   <span className="hidden sm:inline">{label}</span>
                 </button>
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {/* Compact Live Home Stats Strip */}
+        <section className="px-box mb-2.5 p-2.5" data-home-stats="" aria-label="สถิติบ้านของคุณ">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 sm:hidden">
+            <VibeBadge vibe={stats.vibe} />
+            {stats.synergyBonus > 0 ? (
+              <span
+                title={stats.synergyReasons.join(' · ')}
+                className="border border-[var(--px-ink)] bg-mint/25 px-1.5 py-0.5 text-[10px] font-bold text-[#145e4b]"
+              >
+                Harmony +{stats.synergyBonus}
+              </span>
+            ) : null}
           </div>
-        </div>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <StatBars stats={stats.gauges} max={100} compact />
+            </div>
+            {stats.synergyBonus > 0 ? (
+              <span
+                title={stats.synergyReasons.join(' · ')}
+                className="hidden shrink-0 border-2 border-[var(--px-ink)] bg-mint/25 px-2 py-1 text-[11px] font-bold text-ink shadow-[2px_2px_0_var(--px-ink)] sm:inline-block"
+              >
+                🌿 +{stats.synergyBonus}
+              </span>
+            ) : null}
+          </div>
+        </section>
 
         {showQuests ? (
           <section className="px-box anim-rise mb-3 p-4" aria-label="ภารกิจขึ้นบ้านใหม่">
@@ -633,11 +713,11 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
 function RecCard({ p, onAnswer }: { p: Product; onAnswer: (a: 'yes' | 'no') => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rec-title" data-rec={p.id}>
-      <div className="anim-rise w-full max-w-sm rounded-3xl bg-white p-5 text-ink shadow-2xl">
-        <p className="text-sm font-semibold text-coral">สินค้าที่คุณอาจสนใจ</p>
+      <div className="px-box anim-rise w-full max-w-sm p-5 text-ink" data-mood="day">
+        <p className="text-xs font-bold uppercase tracking-wide text-coral">สินค้าที่คุณอาจสนใจ</p>
         <h2 id="rec-title" className="mt-1 font-display text-xl">คุณสนใจสินค้านี้ไหม</h2>
         <div className="mt-3 flex gap-3">
-          <div className="size-28 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-ink/10"><ProductArt p={p} /></div>
+          <div className="size-28 shrink-0 overflow-hidden border-2 border-[var(--px-ink)] bg-white p-1 shadow-[2px_2px_0_#1f121d]"><ProductArt p={p} /></div>
           <div className="min-w-0">
             <p className="font-semibold leading-snug">{p.name}</p>
             <p className="text-sm text-ink/70">{p.brand}</p>

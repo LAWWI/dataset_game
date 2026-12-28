@@ -744,7 +744,7 @@ export function Dollhouse({
   useEffect(() => {
     if (!interactive) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       if (activePickedId) {
         setPickedId(null)
         return
