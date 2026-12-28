@@ -96,7 +96,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [toast, setToast] = useState('')
   const [muted, setMute] = useState(isMuted)
   const [showQuests, setShowQuests] = useState(false)
-  const [styleOpen, setStyleOpen] = useState(false)
   const [wished, setWished] = useState<string[]>([])
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [recs, setRecs] = useState<RecAnswer[]>([])
@@ -122,8 +121,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   useEffect(() => {
     onEscape.current = (e: KeyboardEvent) => {
       if (phase !== 'play' || openSpot || rec) return
-      if (styleOpen) { e.preventDefault(); setStyleOpen(false) }
-      else if (showQuests) { e.preventDefault(); setShowQuests(false) }
+      if (showQuests) { e.preventDefault(); setShowQuests(false) }
     }
   })
   useEffect(() => {
@@ -258,28 +256,124 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
 
   if (phase === 'intro') return (
     <div className="min-h-screen bg-plum-dark text-white">
-      <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
+      <main className="mx-auto flex max-w-4xl flex-col items-center px-4 py-8 text-center">
         <span className="border-2 border-[#1f121d] bg-sun px-3 py-1 text-xs font-bold text-ink shadow-[2px_2px_0_#1f121d]">
           🏡 ย้ายเข้าบ้านใหม่
         </span>
         <h1 className="mt-3 font-display text-4xl sm:text-5xl">ยินดีต้อนรับสู่บ้านใหม่!</h1>
-        <p className="mt-3 max-w-lg text-lg text-white/85">คุณได้กุญแจบ้านแล้ว มีห้องนั่งเล่น ห้องนอน และลานนอกบ้านให้ตกแต่งตามใจ ซื้อได้ไม่จำกัด เกมจะรวมยอดที่ใช้ไปให้</p>
-        <div className="mt-6 flex h-44 w-36 items-center justify-center border-2 border-[#1f121d] bg-[#fff5e6] p-2 shadow-[4px_4px_0_#1f121d]">
-          <div className="h-36 w-24"><AvatarFigure shirt={look.shirt} hair={look.hair} /></div>
+        <p className="mt-2 max-w-lg text-base text-white/85 sm:text-lg">เลือกแบบบ้าน สไตล์ และโทนสีที่ชอบก่อนเริ่มตกแต่ง (เริ่มเกมแล้วเปลี่ยนไม่ได้)</p>
+
+        <section className="px-box mt-6 w-full p-4 text-left text-ink sm:p-5" data-mood="day" aria-label="ตั้งค่าบ้านก่อนเริ่มเกม">
+          <div data-intro-preview="" className="mx-auto w-full max-w-2xl">
+            <Dollhouse
+              homeType={homeType}
+              mood={mood}
+              palette={palette}
+              theme={theme}
+              itemColors={itemColors}
+              lightsOn={lightsOn}
+              focusedRoom={null}
+              onFocusRoom={() => {}}
+              placed={placed}
+              index={index}
+              interactive={false}
+            />
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-[#24315e]">แบบบ้าน</p>
+              <div className="px-group flex w-full" role="group" aria-label="แบบบ้าน">
+                {([['house', '🏡 บ้านเดี่ยว'], ['apartment', '🏢 อพาร์ตเมนต์']] as const).map(([t, label]) => (
+                  <button
+                    key={t}
+                    type="button"
+                    data-active={homeType === t ? 'true' : 'false'}
+                    onClick={() => {
+                      sfx.tap()
+                      setHomeType(t)
+                      setFocusedRoom(null)
+                      setShowRoomTray(false)
+                      setMoveMode(false)
+                      setMe(ZONE_STAND[t].living)
+                    }}
+                    className="min-h-11 flex-1 px-2 text-xs font-bold"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-[#24315e]">สไตล์ห้อง</p>
+              <div className="px-group flex w-full" role="group" aria-label="สไตล์ห้อง">
+                {([['japandi', 'Japandi'], ['retro', 'Retro'], ['lofi', 'Lo-Fi']] as const).map(([th, label]) => (
+                  <button
+                    key={th}
+                    type="button"
+                    data-active={theme === th ? 'true' : 'false'}
+                    onClick={() => { sfx.tap(); setTheme(th) }}
+                    className="min-h-11 flex-1 px-2 text-xs font-bold"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-[#24315e]">โทนสี</p>
+              <div className="px-group flex w-full flex-wrap" role="group" aria-label="โทนสี">
+                {([
+                  ['teal', 'Teal', '#299ead'],
+                  ['matcha', 'Matcha', '#58bd78'],
+                  ['plum', 'Plum', '#cf6496'],
+                  ['pink', 'Pink', '#f28cab'],
+                  ['black', 'Black', '#3a3642'],
+                ] as const).map(([p, label, dot]) => (
+                  <button
+                    key={p}
+                    type="button"
+                    data-active={palette === p ? 'true' : 'false'}
+                    aria-label={`โทนสี ${label}`}
+                    onClick={() => { sfx.tap(); setPalette(p) }}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1 px-1.5 text-[11px] font-bold"
+                  >
+                    <span className="size-2.5 shrink-0 border border-[var(--px-ink)]" style={{ background: dot }} aria-hidden="true" />
+                    <span className="hidden md:inline">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-3 text-center text-xs font-medium text-ink/70">
+            เริ่มเกมแล้วจะล็อกแบบบ้าน สไตล์ และโทนสีนี้ไว้ ปรับได้เฉพาะช่วงเวลากลางวัน/เย็น/กลางคืนและไฟในบ้าน
+          </p>
+        </section>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+          <div className="flex h-24 w-20 items-center justify-center border-2 border-[#1f121d] bg-[#fff5e6] p-1 shadow-[3px_3px_0_#1f121d]">
+            <div className="h-20 w-14"><AvatarFigure shirt={look.shirt} hair={look.hair} /></div>
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-semibold">เลือกตัวละครของคุณ</p>
+            <div className="mt-2 flex gap-2" role="radiogroup" aria-label="ตัวละคร">
+              {AVATARS.map((a, i) => (
+                <button key={a.id} role="radio" aria-checked={look.id === a.id} aria-label={`ตัวละครแบบที่ ${i + 1}`} onClick={() => { sfx.tap(); setLook(a) }}
+                  className={`size-12 border-2 border-[#1f121d] p-1 shadow-[2px_2px_0_#1f121d] transition ${look.id === a.id ? 'bg-sun -translate-y-0.5' : 'bg-white/20 hover:bg-white/30'}`}><AvatarFigure shirt={a.shirt} hair={a.hair} /></button>
+              ))}
+            </div>
+          </div>
         </div>
-        <p className="mt-4 font-semibold">เลือกตัวละครของคุณ</p>
-        <div className="mt-3 flex gap-3" role="radiogroup" aria-label="ตัวละคร">
-          {AVATARS.map((a, i) => (
-            <button key={a.id} role="radio" aria-checked={look.id === a.id} aria-label={`ตัวละครแบบที่ ${i + 1}`} onClick={() => { sfx.tap(); setLook(a) }}
-              className={`size-14 border-2 border-[#1f121d] p-1 shadow-[3px_3px_0_#1f121d] transition ${look.id === a.id ? 'bg-sun -translate-y-0.5' : 'bg-white/20 hover:bg-white/30'}`}><AvatarFigure shirt={a.shirt} hair={a.hair} /></button>
-          ))}
-        </div>
-        <ol className="mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-3">
+
+        <ol className="mt-6 grid w-full max-w-2xl gap-3 text-left sm:grid-cols-3">
           {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดในห้องเพื่อเปิดร้าน'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`], ['✋', 'ย้ายของจัดบ้านเองได้', 'กดปุ่มย้ายของเพื่อเลื่อนเฟอร์นิเจอร์ตามใจ']].map(([e, t, d]) => (
-            <li key={t} className="border-2 border-[#1f121d] bg-[#3b2170] p-4 shadow-[3px_3px_0_#1f121d]"><span className="text-2xl" aria-hidden="true">{e}</span><p className="mt-1 font-semibold">{t}</p><p className="text-sm text-white/80">{d}</p></li>
+            <li key={t} className="border-2 border-[#1f121d] bg-[#3b2170] p-3.5 shadow-[3px_3px_0_#1f121d]"><span className="text-xl" aria-hidden="true">{e}</span><p className="mt-1 text-sm font-semibold">{t}</p><p className="text-xs text-white/80">{d}</p></li>
           ))}
         </ol>
-        <div className="mt-8"><Button onClick={() => { sfx.door(); setPhase('play') }}>เริ่มแต่งบ้าน</Button></div>
+        <div className="mt-6"><Button onClick={() => { sfx.door(); setPhase('play') }}>เริ่มแต่งบ้าน</Button></div>
       </main>
     </div>
   )
@@ -387,41 +481,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             ) : null}
           </div>
 
-          <button
-            type="button"
-            data-style-toggle=""
-            data-active={styleOpen ? 'true' : 'false'}
-            aria-expanded={styleOpen}
-            onClick={() => { sfx.tap(); setStyleOpen(o => !o) }}
-            className="px-btn min-h-11 px-3.5 text-xs font-bold sm:text-sm"
-          >
-            {styleOpen ? '✕ ปิดตั้งค่าบ้าน' : '🎨 แต่งบ้าน'}
-          </button>
-        </div>
-
-        {/* Collapsible Style / Layout / Lighting Panel */}
-        {styleOpen ? (
-          <section className="px-box anim-rise mb-2.5 flex flex-wrap items-center gap-2 p-2.5" data-style-panel="" aria-label="ตั้งค่าสไตล์และแสงบ้าน">
-            <div className="px-group" role="group" aria-label="แบบบ้าน">
-              {([['house', '🏡 บ้านเดี่ยว'], ['apartment', '🏢 อพาร์ตเมนต์']] as const).map(([t, label]) => (
-                <button
-                  key={t}
-                  type="button"
-                  data-active={homeType === t ? 'true' : 'false'}
-                  onClick={() => {
-                    sfx.tap()
-                    setHomeType(t)
-                    setFocusedRoom(null)
-                    setShowRoomTray(false)
-                    setMoveMode(false)
-                    setMe(ZONE_STAND[t].living)
-                  }}
-                  className="min-h-10 px-2.5 text-xs font-semibold"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2" data-time-controls="">
             <div className="px-group" role="group" aria-label="เวลาแสง">
               {([['day', '☀️ กลางวัน'], ['golden', '🌅 เย็น'], ['night', '🌙 กลางคืน']] as const).map(([m, label]) => (
                 <button
@@ -429,7 +489,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                   type="button"
                   data-active={mood === m ? 'true' : 'false'}
                   onClick={() => { sfx.tap(); setMood(m) }}
-                  className="min-h-10 px-2 text-xs font-semibold"
+                  className="min-h-11 px-2.5 text-xs font-semibold"
                 >
                   {label}
                 </button>
@@ -441,46 +501,12 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
               data-active={lightsOn ? 'true' : 'false'}
               aria-pressed={lightsOn}
               onClick={() => { sfx.tap(); setLightsOn(on => !on) }}
-              className="px-btn min-h-10 px-2.5 text-xs font-semibold"
+              className="px-btn min-h-11 px-2.5 text-xs font-semibold"
             >
               {lightsOn ? '💡 เปิดไฟ' : '🕯 ปิดไฟ'}
             </button>
-            <div className="px-group" role="group" aria-label="สไตล์ห้อง">
-              {([['japandi', 'Japandi'], ['retro', 'Retro'], ['lofi', 'Lo-Fi']] as const).map(([th, label]) => (
-                <button
-                  key={th}
-                  type="button"
-                  data-active={theme === th ? 'true' : 'false'}
-                  onClick={() => { sfx.tap(); setTheme(th) }}
-                  className="min-h-10 px-2 text-xs font-semibold"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="px-group" role="group" aria-label="โทนสี">
-              {([
-                ['teal', 'Teal', '#299ead'],
-                ['matcha', 'Matcha', '#58bd78'],
-                ['plum', 'Plum', '#cf6496'],
-                ['pink', 'Pink', '#f28cab'],
-                ['black', 'Black', '#3a3642'],
-              ] as const).map(([p, label, dot]) => (
-                <button
-                  key={p}
-                  type="button"
-                  data-active={palette === p ? 'true' : 'false'}
-                  aria-label={`โทนสี ${label}`}
-                  onClick={() => { sfx.tap(); setPalette(p) }}
-                  className="flex min-h-10 items-center gap-1 px-2 text-xs font-semibold"
-                >
-                  <span className="size-2.5 shrink-0 border border-[var(--px-ink)]" style={{ background: dot }} aria-hidden="true" />
-                  <span className="hidden sm:inline">{label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
+          </div>
+        </div>
 
         {/* Compact Live Home Stats Strip */}
         <section className="px-box mb-2.5 p-2.5" data-home-stats="" aria-label="สถิติบ้านของคุณ">

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Game } from '../src/components/Game'
 import { Result } from '../src/components/Result'
@@ -12,32 +12,56 @@ function mountGame() {
   return view
 }
 
-describe('Game HUD & collapsible style panel', () => {
-  it('renders live Comfort/Harmony/Luxury gauges and keeps style panel collapsed by default', () => {
+describe('Game intro home setup & play HUD', () => {
+  it('lets player choose home type, theme, and color on intro with live preview, then locks them in play', () => {
+    const { container } = render(<Game shops={buildShops()} onDone={vi.fn()} saving={false} error={null} />)
+    const preview = container.querySelector('[data-intro-preview]')!
+    expect(preview).not.toBeNull()
+    expect(preview.querySelector('[data-scene="house"]')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /อพาร์ตเมนต์/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'โทนสี Pink' }))
+    expect(preview.querySelector('[data-scene="apartment"]')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'เริ่มแต่งบ้าน' }))
+
+    // Locked to apartment once game starts; home type / theme / color selectors are gone
+    expect(container.querySelector('[data-scene="apartment"]')).not.toBeNull()
+    expect(container.querySelector('[data-intro-preview]')).toBeNull()
+    expect(container.querySelector('[data-style-toggle]')).toBeNull()
+    expect(container.querySelector('[data-style-panel]')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'แบบบ้าน' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'สไตล์ห้อง' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'โทนสี' })).toBeNull()
+
+    // Only time cycle + lights toggle remain inline
+    const timeBar = container.querySelector('[data-time-controls]') as HTMLElement
+    expect(timeBar).not.toBeNull()
+    expect(within(timeBar).getByRole('button', { name: /กลางวัน/ })).toBeTruthy()
+    expect(within(timeBar).getByRole('button', { name: /เย็น/ })).toBeTruthy()
+    expect(within(timeBar).getByRole('button', { name: /กลางคืน/ })).toBeTruthy()
+    expect(timeBar.querySelector('[data-lights-toggle]')).not.toBeNull()
+
+    fireEvent.click(within(timeBar).getByRole('button', { name: /กลางคืน/ }))
+    expect(container.querySelector('[data-mood="night"]')).not.toBeNull()
+  })
+
+  it('renders live Comfort/Harmony/Luxury gauges and closes quests on Escape without unfocusing the room', () => {
     const { container } = mountGame()
     const statsStrip = container.querySelector('[data-home-stats]')
     expect(statsStrip).not.toBeNull()
     expect(statsStrip!.querySelectorAll('[role="progressbar"]').length).toBe(3)
-    expect(container.querySelector('[data-style-panel]')).toBeNull()
-    expect(container.querySelector('[data-style-toggle]')!.getAttribute('aria-expanded')).toBe('false')
-  })
 
-  it('toggles style panel open with lights toggle inside and closes it on Escape without unfocusing the room', () => {
-    const { container } = mountGame()
     fireEvent.click(container.querySelector('[data-zone="living"]')!)
     expect(container.querySelector('[data-scene="living"]')).not.toBeNull()
 
-    const toggle = container.querySelector('[data-style-toggle]')!
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    const panel = container.querySelector('[data-style-panel]')!
-    expect(panel).not.toBeNull()
-    expect(panel.querySelector('[data-lights-toggle]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'ภารกิจ' }))
+    expect(screen.getByText('ภารกิจขึ้นบ้านใหม่')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(container.querySelector('[data-style-panel]')).toBeNull()
+    expect(screen.queryByText('ภารกิจขึ้นบ้านใหม่')).toBeNull()
     expect(container.querySelector('[data-scene="living"]')).not.toBeNull()
-    expect(container.querySelector('[data-room-tray="living"]')).not.toBeNull()
   })
 
   it('keeps Result cards pinned to light parchment mood while preserving the night dollhouse', () => {
