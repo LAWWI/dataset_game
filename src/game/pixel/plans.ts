@@ -417,46 +417,77 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 }
 
 /**
- * Exact per-home coordinates from user's verdict-spots.json (17 spots in both House and Apartment).
+ * Per-home spot coordinates:
+ * - House: 32 spots (4 playable zones × 8 stocked categories; 0 spots in kitchen/hall/bath/closet).
+ * - Apartment: 24 spots across its 3 playable zones (living, bedroom, outdoor); patio spots are House-only.
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
   house: {
+    // living (ห้องนั่งเล่น)
     l_tv: { gx: 0.9, gy: 7.5, z: 22, room: 'living' },
-    l_shelf: { gx: 0.9, gy: 10.0, z: 34, room: 'bedroom' },
-    l_wall: { gx: 0.5, gy: 5.0, z: 42, room: 'living' },
     l_sofa: { gx: 5.0, gy: 7.5, z: 16, room: 'living' },
+    l_wall: { gx: 0.5, gy: 5.0, z: 42, room: 'living' },
     l_floor: { gx: 6.0, gy: 4.0, z: 0, room: 'living' },
+    l_scent: { gx: 2.8, gy: 7.5, z: 10, room: 'living' },
+    l_clock: { gx: 4.2, gy: 1.2, z: 36, room: 'living' },
+    l_shelf: { gx: 0.9, gy: 10.0, z: 34, room: 'living' },
+    l_chair: { gx: 3.0, gy: 9.6, z: 0, room: 'living' },
+    // bedroom (ห้องนอน)
     b_bedside: { gx: 11.5, gy: 7.6, z: 16, room: 'bedroom' },
+    custom_18: { gx: 9.5, gy: 10.5, z: 12, room: 'bedroom' },
+    b_window: { gx: 12.0, gy: 12.4, z: 18, room: 'bedroom' },
+    b_vase: { gx: 10.6, gy: 8.8, z: 12, room: 'bedroom' },
     b_desk: { gx: 14.0, gy: 12.0, z: 22, room: 'bedroom' },
     b_wall: { gx: 13.5, gy: 7.2, z: 32, room: 'bedroom' },
-    b_window: { gx: 12.0, gy: 12.4, z: 18, room: 'bedroom' },
-    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor', zone: 'patio' },
-    o_garden: { gx: 1.5, gy: 11.5, z: 4, room: 'outdoor', zone: 'outdoor' },
-    custom_18: { gx: 9.5, gy: 10.5, z: 12, room: 'bedroom' },
-    custom_20: { gx: 12.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
-    custom_14: { gx: 14.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
-    custom_15: { gx: 12.0, gy: 1.0, z: 12, room: 'living', zone: 'patio' },
     custom_16: { gx: 12.0, gy: 10.0, z: 12, room: 'bedroom' },
-    custom_17: { gx: 3.0, gy: 11.5, z: 12, room: 'outdoor', zone: 'outdoor' },
+    b_chair: { gx: 10.2, gy: 12.0, z: 0, room: 'bedroom' },
+    // outdoor (หน้าบ้าน)
+    o_speaker: { gx: 0.7, gy: 11.5, z: 6, room: 'outdoor', zone: 'outdoor' },
+    o_lamp: { gx: 1.9, gy: 11.5, z: 10, room: 'outdoor', zone: 'outdoor' },
+    o_garden: { gx: 0.9, gy: 12.4, z: 4, room: 'outdoor', zone: 'outdoor' },
+    o_vase: { gx: 2.3, gy: 12.4, z: 4, room: 'outdoor', zone: 'outdoor' },
+    o_scent: { gx: 3.3, gy: 11.5, z: 8, room: 'outdoor', zone: 'outdoor' },
+    o_clock: { gx: 4.6, gy: 11.4, z: 22, room: 'outdoor', zone: 'outdoor' },
+    o_lights: { gx: 5.2, gy: 12.3, z: 10, room: 'outdoor', zone: 'outdoor' },
+    custom_17: { gx: 3.8, gy: 12.4, z: 0, room: 'outdoor', zone: 'outdoor' },
+    // patio (สนามหลังบ้าน)
+    o_party: { gx: 14.0, gy: 1.0, z: 12, room: 'outdoor', zone: 'patio' },
+    p_lamp: { gx: 13.0, gy: 0.8, z: 10, room: 'outdoor', zone: 'patio' },
+    custom_20: { gx: 12.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
+    p_vase: { gx: 12.8, gy: 2.2, z: 8, room: 'outdoor', zone: 'patio' },
+    p_scent: { gx: 13.8, gy: 2.1, z: 8, room: 'outdoor', zone: 'patio' },
+    p_clock: { gx: 11.4, gy: 1.8, z: 22, room: 'outdoor', zone: 'patio' },
+    custom_14: { gx: 14.0, gy: 3.0, z: 12, room: 'outdoor', zone: 'patio' },
+    custom_15: { gx: 12.0, gy: 1.0, z: 0, room: 'outdoor', zone: 'patio' },
   },
   apartment: {
+    // living (สตูดิโอ & นั่งเล่น)
     l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },
-    l_shelf: { gx: 0.5, gy: 3.5, z: 18, room: 'bedroom' },
-    l_wall: { gx: 0.4, gy: 8.4, z: 36, room: 'living' },
     l_sofa: { gx: 4.0, gy: 6.5, z: 16, room: 'living' },
+    l_wall: { gx: 0.4, gy: 8.4, z: 36, room: 'living' },
     l_floor: { gx: 7.5, gy: 4.5, z: 0, room: 'living' },
+    l_scent: { gx: 5.5, gy: 5.8, z: 10, room: 'living' },
+    l_clock: { gx: 2.2, gy: 4.3, z: 32, room: 'living' },
+    l_shelf: { gx: 0.9, gy: 6.8, z: 28, room: 'living' },
+    l_chair: { gx: 5.4, gy: 7.6, z: 0, room: 'living' },
+    // bedroom (มุมนอน)
     b_bedside: { gx: 3.5, gy: 1.0, z: 14, room: 'bedroom' },
+    custom_18: { gx: 0.8, gy: 3.4, z: 12, room: 'bedroom' },
+    b_window: { gx: 3.0, gy: 0.3, z: 24, room: 'bedroom' },
+    b_vase: { gx: 2.4, gy: 3.3, z: 10, room: 'bedroom' },
     b_desk: { gx: 4.5, gy: 1.0, z: 22, room: 'bedroom' },
     b_wall: { gx: 0.3, gy: 1.4, z: 36, room: 'bedroom' },
-    b_window: { gx: 3.0, gy: 0.3, z: 24, room: 'bedroom' },
-    o_party: { gx: 5.0, gy: 11.0, z: 16, room: 'outdoor' },
-    o_garden: { gx: 6.5, gy: 1.0, z: 10, room: 'outdoor' },
-    custom_18: { gx: 6.5, gy: 8.5, z: 12, room: 'bedroom' },
-    custom_20: { gx: 6.5, gy: 14.5, z: 12, room: 'outdoor' },
-    custom_14: { gx: 4.5, gy: 6.5, z: 12, room: 'outdoor' },
-    custom_15: { gx: 4.5, gy: 6.5, z: 12, room: 'living' },
-    custom_16: { gx: 4.5, gy: 6.5, z: 12, room: 'bedroom' },
-    custom_17: { gx: 4.5, gy: 6.5, z: 12, room: 'outdoor' },
+    custom_16: { gx: 1.5, gy: 2.2, z: 12, room: 'bedroom' },
+    b_chair: { gx: 4.1, gy: 2.8, z: 0, room: 'bedroom' },
+    // outdoor (ระเบียงห้อง)
+    o_speaker: { gx: 5.8, gy: 0.8, z: 8, room: 'outdoor' },
+    o_lamp: { gx: 6.8, gy: 0.8, z: 10, room: 'outdoor' },
+    o_garden: { gx: 6.5, gy: 1.5, z: 10, room: 'outdoor' },
+    o_vase: { gx: 5.7, gy: 2.2, z: 8, room: 'outdoor' },
+    o_scent: { gx: 6.5, gy: 2.6, z: 8, room: 'outdoor' },
+    o_clock: { gx: 5.3, gy: 1.6, z: 22, room: 'outdoor' },
+    o_lights: { gx: 7.2, gy: 1.8, z: 10, room: 'outdoor' },
+    custom_17: { gx: 6.2, gy: 3.3, z: 0, room: 'outdoor' },
   },
 }
 

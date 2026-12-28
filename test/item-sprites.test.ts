@@ -12,7 +12,7 @@ describe('itemSprites (Style B archetypes)', () => {
     expect(itemArchetype(speakers.find(p => p.kind === 'desktop')!)).toBe('spk_desktop')
     expect(itemArchetype(speakers.find(p => p.kind === 'theater')!)).toBe('spk_theater')
 
-    const plants = shops.l_sofa.plant!
+    const plants = shops.l_wall.plant!
     const tallPlant = plants.find(p => /ตั้งพื้น|ใหญ่|มอนสเตอร่า|ไทร|สูง|ปาล์ม/.test(p.name))
     const smallPlant = plants.find(p => !/ตั้งพื้น|ใหญ่|มอนสเตอร่า|ไทร|สูง|ปาล์ม/.test(p.name))
     if (tallPlant) expect(itemArchetype(tallPlant)).toBe('plant_tall')
@@ -30,9 +30,9 @@ describe('itemSprites (Style B archetypes)', () => {
     const samples = [
       shops.l_tv.speaker![0],
       shops.l_sofa.lamp![0],
-      shops.l_sofa.plant![0],
+      shops.l_wall.plant![0],
       shops.l_floor.vase![0],
-      shops.l_floor.scent![0],
+      shops.l_scent.scent![0],
       shops.b_wall.clock![0],
       shops.custom_14.lights![0],
       shops.custom_15.chair![0],

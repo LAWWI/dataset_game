@@ -37,17 +37,17 @@ describe('room game: full play', () => {
     // finish is locked until every area has 2 things
     expect((screen.getByRole('button', { name: 'แต่งเสร็จแล้ว' }) as HTMLButtonElement).disabled).toBe(true)
 
-    // TV stand — look at 3 speakers, buy the 2nd; shelf — buy a scent
+    // TV stand — look at 3 speakers, buy the 2nd; living scent — buy a scent
     const L = visit({ spot: 'l_tv', view: [0, 1, 2], buy: 1 })
     expect(L).toHaveLength(PAGE_SIZE)
     expect(L.every(id => REAL_SPEAKER_BY_ID[id])).toBe(true)
-    visit({ spot: 'l_shelf', tab: 'scent', buy: 0 })
-    // bedside speaker — buy first, then swap for another; desk lamp; wall clock; garden plant
-    visit({ spot: 'b_bedside', tab: 'speaker', view: [0], buy: 0 })
-    visit({ spot: 'b_bedside', tab: 'speaker', view: [2], buy: 2 })
+    visit({ spot: 'l_scent', buy: 0 })
+    // bedside speaker — buy first, then swap for another; desk scent; sofa lamp; garden plant
+    visit({ spot: 'b_bedside', view: [0], buy: 0 })
+    visit({ spot: 'b_bedside', view: [2], buy: 2 })
     visit({ spot: 'b_desk', buy: 0 })
-    visit({ spot: 'l_wall', tab: 'lamp', buy: 0 })
-    visit({ spot: 'b_bedside', tab: 'speaker', view: [4, 1] })
+    visit({ spot: 'l_sofa', buy: 0 })
+    visit({ spot: 'b_bedside', view: [4, 1] })
     visit({ spot: 'o_garden', buy: 0 })
 
     expect((screen.getByRole('button', { name: 'แต่งเสร็จแล้ว' }) as HTMLButtonElement).disabled).toBe(false)
@@ -81,8 +81,8 @@ describe('room game: full play', () => {
     expect(row.product_picks.every((p: any) => p.kind === 'shop')).toBe(true)
     expect(row.placed.l_tv).toBe(L[1])
     expect(row.placed.b_bedside).toBe(L[2])
-    expect(DECOR_BY_ID[row.placed.l_shelf].cat).toBe('scent')
-    expect(DECOR_BY_ID[row.placed.l_wall].cat).toBe('lamp')
+    expect(DECOR_BY_ID[row.placed.l_scent].cat).toBe('scent')
+    expect(DECOR_BY_ID[row.placed.l_sofa].cat).toBe('lamp')
     expect(Object.keys(row.placed)).toHaveLength(6)
 
     const labels = row.speaker_labels
@@ -117,7 +117,7 @@ describe('room game: full play', () => {
     expect(tvPick.views.map((v: any) => v.item)).toEqual([L[0], L[1], L[2], L[1]])
     expect(tvPick.checkouts).toEqual([L[1]])
     expect(row.product_picks.filter((p: any) => p.round === 'b_bedside')[1].removed).toBe(L[0])
-    expect(SPEAKER_SPOTS.length).toBe(3)
+    expect(SPEAKER_SPOTS.length).toBe(4)
     cleanup()
   })
 
@@ -206,7 +206,7 @@ describe('room game: full play', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
     expect(document.querySelector('[data-shop]')).toBeNull()
     // decorate the rest and send, then read what the store logged
-    for (const [spot, tab] of [['l_sofa'], ['l_wall'], ['b_bedside', 'speaker'], ['l_tv'], ['b_window'], ['o_garden']]) visit({ spot, tab, buy: 0 })
+    for (const spot of ['l_sofa', 'l_wall', 'b_bedside', 'l_tv', 'b_window', 'o_garden']) visit({ spot, buy: 0 })
     const before = inserts().length
     finish('23–29')
     await waitFor(() => expect(inserts().length).toBe(before + 1))

@@ -75,11 +75,12 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
 
     for (const homeType of ['house', 'apartment'] as const) {
       const plan = HOUSE_PLANS[homeType]
+      const lightsSpot = homeType === 'house' ? 'custom_14' : 'o_lights'
       const sources = collectLightSources({
         plan,
         homeType,
         fixtures: defaultFixtures(homeType),
-        placed: { l_sofa: lampId, custom_14: lightsId, l_tv: speakerId },
+        placed: { l_sofa: lampId, [lightsSpot]: lightsId, l_tv: speakerId },
         index,
         resolveSpot: sid => SPOT_COORDS[homeType][sid] ?? null,
         mood: 'night',
@@ -92,7 +93,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       expect(sources.some(s => s.kind === 'stove' && s.shape === 'round')).toBe(true)
       expect(sources.some(s => s.kind === 'ceiling' && s.shape === 'round')).toBe(true)
       expect(sources.find(s => s.id === 'item_l_sofa')?.shape).toBe('square')
-      expect(sources.find(s => s.id === 'item_custom_14')?.shape).toBe('round')
+      expect(sources.find(s => s.id === `item_${lightsSpot}`)?.shape).toBe('round')
       expect(sources.find(s => s.id === 'item_l_tv')?.shape).toBe('round')
 
       if (homeType === 'house') {

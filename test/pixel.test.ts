@@ -70,11 +70,13 @@ describe('pixel core & palettes', () => {
 })
 
 describe('floorplans & Style B sprites', () => {
-  it('maps all 17 spots identically across both House and Apartment', () => {
+  it('maps all 32 House spots (4 zones × 8 categories) and 24 Apartment spots (3 zones × 8 categories)', () => {
     const allIds = SPOTS.map(s => s.id).sort()
-    expect(allIds).toHaveLength(17)
+    expect(allIds).toHaveLength(32)
     expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(allIds)
-    expect(Object.keys(SPOT_COORDS.apartment).sort()).toEqual(allIds)
+    const aptIds = Object.keys(SPOT_COORDS.apartment).sort()
+    expect(aptIds).toHaveLength(24)
+    expect(aptIds.every(id => SPOT_COORDS.house[id].zone !== 'patio')).toBe(true)
   })
 
   it('has zero collisions across all default fixtures in House and Apartment', () => {
