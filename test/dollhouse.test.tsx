@@ -117,37 +117,6 @@ describe('Dollhouse', () => {
     expect(spots.every(s => (s.textContent ?? '').trim() === '')).toBe(true)
   })
 
-  it('lets the player pick up and move furniture onto valid tiles in moveMode', () => {
-    const onFixturesChange = vi.fn()
-    const { container } = render(
-      <Dollhouse
-        homeType="house"
-        mood="day"
-        palette="teal"
-        focusedRoom={null}
-        onFocusRoom={() => {}}
-        placed={{}}
-        index={{}}
-        moveMode
-        onFixturesChange={onFixturesChange}
-      />,
-    )
-
-    // Pick dining table (gx:5, gy:3, 2x2)
-    const tableTile = container.querySelector('[data-tile="5,3"]')
-    expect(tableTile).not.toBeNull()
-    fireEvent.click(tableTile!)
-
-    // Move to open floor tile (gx:6, gy:8)
-    const targetTile = container.querySelector('[data-tile="6,8"]')
-    expect(targetTile).not.toBeNull()
-    fireEvent.click(targetTile!)
-
-    expect(onFixturesChange).toHaveBeenCalledTimes(1)
-    const moved = onFixturesChange.mock.calls[0][0].find((it: { id: string }) => it.id === 'h_din')
-    expect(moved).toMatchObject({ gx: 6, gy: 8 })
-  })
-
   it('renders placed items as 1:1 Style B pixel canvases instead of floating product photos', () => {
     const shops = buildShops()
     const index = productIndex(shops)

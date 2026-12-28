@@ -15,12 +15,10 @@ import {
 } from '../game/pixel/core'
 import { getPalette, roomPal } from '../game/pixel/palettes'
 import {
-  FIXTURE_DEFS,
   HOUSE_PLANS,
   SPOT_COORDS,
   WORLD_H,
   WORLD_W,
-  canPlaceItem,
   defaultFixtures,
   itemFootprint,
   tileToScreen,
@@ -57,9 +55,7 @@ export interface DollhouseProps {
   onSpotClick?: (spotId: string) => void
   showGrid?: boolean
   interactive?: boolean
-  moveMode?: boolean
   fixtures?: GridItem[]
-  onFixturesChange?: (items: GridItem[]) => void
   /** Optional override for live spot coordinates (used by dev-only SpotEditor). */
   spotCoordsOverride?: Record<string, SpotCoord>
   playerPos?: { gx: number; gy: number; facing?: 1 | -1; walking?: boolean; look?: { shirt: string; hair: string } }
@@ -685,9 +681,7 @@ export function Dollhouse({
   onSpotClick,
   showGrid = true,
   interactive = true,
-  moveMode = false,
   fixtures: fixturesProp,
-  onFixturesChange,
   spotCoordsOverride,
   playerPos,
 }: DollhouseProps) {
@@ -701,14 +695,8 @@ export function Dollhouse({
 
   const plan = HOUSE_PLANS[homeType]
   const coords = spotCoordsOverride ?? SPOT_COORDS[homeType]
-  const defaultFixtureMap = useMemo(() => new Map(defaultFixtures(homeType).map(f => [f.id, f])), [homeType])
-
-  const [localFixtures, setLocalFixtures] = useState<Record<HomeType, GridItem[]>>(() => ({
-    house: defaultFixtures('house'),
-    apartment: defaultFixtures('apartment'),
-  }))
-  const [pickedId, setPickedId] = useState<string | null>(null)
-  const [hoverTile, setHoverTile] = useState<[number, number] | null>(null)
+  const defaultFixturesMemo = useMemo(() => defaultFixtures(homeType), [homeType])
+  const defaultFixtureMap = useMemo(() => new Map(defaultFixturesMemo.map(f => [f.id, f])), [defaultFixturesMemo])
   const [hoveredRoom, setHoveredRoom] = useState<string | null>(null)
   const [mouseIdle, setMouseIdle] = useState(false)
   const idleTimerRef = useRef<number | null>(null)
@@ -727,8 +715,7 @@ export function Dollhouse({
     }
   }, [interactive])
 
-  const fixtures = fixturesProp ?? localFixtures[homeType]
-  const activePickedId = moveMode && pickedId && fixtures.some(f => f.id === pickedId) ? pickedId : null
+  const fixtures = fixturesProp ?? defaultFixturesMemo
 
   const spriteCache = useMemo(
     () => ({
@@ -745,15 +732,11 @@ export function Dollhouse({
     if (!interactive) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
-      if (activePickedId) {
-        setPickedId(null)
-        return
-      }
       if (focusedRoom) onFocusRoom(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [interactive, focusedRoom, activePickedId, onFocusRoom])
+  }, [interactive, focusedRoom, onFocusRoom])
 
   // Stable memo tracking only bought/recolored/moved rugs so non-rug purchases never redraw floor/furniture canvases
   const rugSpecs = useMemo(() => {
@@ -1036,7 +1019,7 @@ export function Dollhouse({
       drawFixtureToPx(scratch, I, it, pal, rp, mood, spriteCache)
 
     const liftedItems: GridItem[] = []
-    const focusZone = focusedRoom && !moveMode && interactive ? plan.rooms[focusedRoom] : undefined
+    const focusZone = focusedRoom && interactive ? plan.rooms[focusedRoom] : undefined
 
     for (const node of sorted) {
       scratch.buf.fill(null)
@@ -1192,48 +1175,13 @@ export function Dollhouse({
         }
       }
     }
-  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures, moveMode, interactive, rugSpecs])
+  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures, interactive, rugSpecs])
 
   // Lift, dark fade & ray of light ONLY when a room is selected; hover shows ONLY a dashed colored outline!
-  const isRoomFocused = Boolean(focusedRoom && !moveMode && interactive)
+  const isRoomFocused = Boolean(focusedRoom && interactive)
   const activeRoom = isRoomFocused ? focusedRoom : null
   const liftPx = isRoomFocused ? 14 : 0
   const liftPct = (liftPx / WORLD_H) * 100
-
-  const findItemAt = (gx: number, gy: number): GridItem | undefined =>
-    fixtures.find(it => {
-      const fp = itemFootprint(it)
-      return gx >= it.gx && gx < it.gx + fp.w && gy >= it.gy && gy < it.gy + fp.d
-    })
-
-  const handleTileClick = (gx: number, gy: number) => {
-    if (!moveMode) return
-    if (!activePickedId) {
-      const hit = findItemAt(gx, gy)
-      if (hit) setPickedId(hit.id)
-      return
-    }
-    const picked = fixtures.find(it => it.id === activePickedId)
-    if (!picked) {
-      setPickedId(null)
-      return
-    }
-    // Clicking the currently picked item cancels selection
-    const hit = findItemAt(gx, gy)
-    if (hit?.id === activePickedId) {
-      setPickedId(null)
-      return
-    }
-    if (canPlaceItem(plan, fixtures, activePickedId, gx, gy)) {
-      const next = fixtures.map(it => (it.id === activePickedId ? { ...it, gx, gy } : it))
-      if (!fixturesProp) setLocalFixtures(prev => ({ ...prev, [homeType]: next }))
-      onFixturesChange?.(next)
-      setPickedId(null)
-      setHoverTile(null)
-    } else if (hit) {
-      setPickedId(hit.id)
-    }
-  }
 
   const playableZones = useMemo(
     () => Object.entries(plan.rooms).filter(([, z]) => z.playable),
@@ -1346,7 +1294,7 @@ export function Dollhouse({
       onMouseMove={interactive ? wakeLabels : undefined}
       onMouseLeave={interactive ? () => setMouseIdle(true) : undefined}
       onClick={() => {
-        if (interactive && !moveMode && focusedRoom) onFocusRoom(null)
+        if (interactive && focusedRoom) onFocusRoom(null)
       }}
     >
       <canvas
@@ -1400,7 +1348,7 @@ export function Dollhouse({
         />
 
         {/* Dark vignette fade over non-selected rooms — oversized + userSpaceOnUse mask so zoom-to-edge never clips! */}
-        {!moveMode && interactive ? (
+        {interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
             className={`pointer-events-none absolute inset-0 z-[4] h-full w-full overflow-visible transition-opacity duration-200 ${
@@ -1553,79 +1501,7 @@ export function Dollhouse({
           }}
         />
 
-        {interactive && moveMode ? (
-          <svg
-            viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-            className="absolute inset-0 z-20 h-full w-full"
-            aria-label="โหมดย้ายเฟอร์นิเจอร์"
-          >
-            {plan.tiles.flatMap((row, gy) =>
-              row.map((tile, gx) => {
-                if (tile === 'empty') return null
-                const pts = [
-                  tileToScreen(plan, gx, gy),
-                  tileToScreen(plan, gx + 1, gy),
-                  tileToScreen(plan, gx + 1, gy + 1),
-                  tileToScreen(plan, gx, gy + 1),
-                ]
-                  .map(p => p.join(','))
-                  .join(' ')
-                const occupied = findItemAt(gx, gy)
-                const isPicked = activePickedId && occupied?.id === activePickedId
-                return (
-                  <polygon
-                    key={`${gx},${gy}`}
-                    points={pts}
-                    data-tile={`${gx},${gy}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={occupied ? `ช่อง ${gx},${gy}: ${FIXTURE_DEFS[occupied.def].name}` : `ช่องว่าง ${gx},${gy}`}
-                    onMouseEnter={() => setHoverTile([gx, gy])}
-                    onMouseLeave={() => setHoverTile(null)}
-                    onClick={() => handleTileClick(gx, gy)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        handleTileClick(gx, gy)
-                      }
-                    }}
-                    className="cursor-pointer"
-                    fill={isPicked ? '#ffc845' : occupied ? '#299ead' : '#ffffff'}
-                    fillOpacity={isPicked ? 0.36 : occupied ? 0.1 : 0.01}
-                    stroke={isPicked ? '#ffc845' : '#1f121d'}
-                    strokeOpacity={isPicked ? 0.95 : 0.15}
-                    strokeWidth={isPicked ? 2.5 : 1}
-                  />
-                )
-              }),
-            )}
-            {activePickedId && hoverTile ? (() => {
-              const picked = fixtures.find(it => it.id === activePickedId)
-              if (!picked) return null
-              const fp = itemFootprint(picked)
-              const [hx, hy] = hoverTile
-              const ok = canPlaceItem(plan, fixtures, activePickedId, hx, hy)
-              const pts = [
-                tileToScreen(plan, hx, hy),
-                tileToScreen(plan, hx + fp.w, hy),
-                tileToScreen(plan, hx + fp.w, hy + fp.d),
-                tileToScreen(plan, hx, hy + fp.d),
-              ]
-                .map(p => p.join(','))
-                .join(' ')
-              return (
-                <polygon
-                  points={pts}
-                  className="pointer-events-none"
-                  fill={ok ? '#2fbf9b' : '#ff6b4a'}
-                  fillOpacity={0.38}
-                  stroke={ok ? '#1f8a6f' : '#c2452a'}
-                  strokeWidth={2.5}
-                />
-              )
-            })() : null}
-          </svg>
-        ) : interactive ? (
+        {interactive ? (
           <svg
             viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
             className="absolute inset-0 z-[10] h-full w-full"
@@ -1794,11 +1670,9 @@ export function Dollhouse({
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                   className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-300 ease-out ${
-                    moveMode
-                      ? 'pointer-events-none opacity-40'
-                      : !item || !inRoomFocus
-                        ? 'pointer-events-none'
-                        : 'pointer-events-auto z-20 opacity-100'
+                    !item || !inRoomFocus
+                      ? 'pointer-events-none'
+                      : 'pointer-events-auto z-20 opacity-100'
                   } ${!inFocus ? 'opacity-35' : ''}`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >

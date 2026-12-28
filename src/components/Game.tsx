@@ -3,7 +3,7 @@ import { AGE_RANGES, ROOM_BY_ID, SPOTS, SPOT_BY_ID, productIndex, type Product, 
 import { homeStats } from '../game/homeStats'
 import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
 import { ITEM_COLOR_SWATCHES } from '../game/pixel/palettes'
-import { SPOT_COORDS, HOUSE_PLANS, defaultFixtures, type GridItem, type HomeType } from '../game/pixel/plans'
+import { SPOT_COORDS, HOUSE_PLANS, defaultFixtures, type HomeType } from '../game/pixel/plans'
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_ITEMS, MIN_SPEAKERS, homeScore, quests } from '../game/score'
@@ -80,11 +80,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<string | null>(null)
   const [showRoomTray, setShowRoomTray] = useState(false)
-  const [moveMode, setMoveMode] = useState(false)
-  const [fixturesByHome, setFixturesByHome] = useState<Record<HomeType, GridItem[]>>(() => ({
-    house: defaultFixtures('house'),
-    apartment: defaultFixtures('apartment'),
-  }))
+  const fixtures = useMemo(() => defaultFixtures(homeType), [homeType])
   const [me, setMe] = useState<{ gx: number; gy: number }>(() => ZONE_STAND[homePrefs?.homeType ?? 'house'].living)
   const [facing, setFacing] = useState<1 | -1>(1)
   const [walking, setWalking] = useState(false)
@@ -146,7 +142,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     })
 
   const findClearFloor = (gx: number, gy: number, zone: string): { gx: number; gy: number } => {
-    const fixtures = fixturesByHome[homeType]
     const blocked = (x: number, y: number) =>
       fixtures.some(it => {
         const w = it.w ?? 1
@@ -296,7 +291,6 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                       setHomeType(t)
                       setFocusedRoom(null)
                       setShowRoomTray(false)
-                      setMoveMode(false)
                       setMe(ZONE_STAND[t].living)
                     }}
                     className="min-h-11 flex-1 px-2 text-xs font-bold"
@@ -370,8 +364,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
           </div>
         </div>
 
-        <ol className="mt-6 grid w-full max-w-2xl gap-3 text-left sm:grid-cols-3">
-          {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดในห้องเพื่อเปิดร้าน'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`], ['✋', 'ย้ายของจัดบ้านเองได้', 'กดปุ่มย้ายของเพื่อเลื่อนเฟอร์นิเจอร์ตามใจ']].map(([e, t, d]) => (
+        <ol className="mt-6 grid w-full max-w-2xl gap-3 text-left sm:grid-cols-2">
+          {[['✨', 'แตะห้องหรือเฟอร์นิเจอร์', 'ซูมดูใกล้ ๆ แล้วแตะจุดในห้องเพื่อเปิดร้าน'], ['🛍️', 'เลือกของที่ชอบมาวาง', `อย่างน้อย ${MIN_ITEMS} ชิ้น และมีลำโพงอย่างน้อย ${MIN_SPEAKERS} รุ่น`]].map(([e, t, d]) => (
             <li key={t} className="border-2 border-[#1f121d] bg-[#3b2170] p-3.5 shadow-[3px_3px_0_#1f121d]"><span className="text-xl" aria-hidden="true">{e}</span><p className="mt-1 text-sm font-semibold">{t}</p><p className="text-xs text-white/80">{d}</p></li>
           ))}
         </ol>
@@ -451,34 +445,13 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                 ← ทั้งบ้าน (Esc)
               </button>
             ) : null}
-            {focusedRoom && !moveMode && !showRoomTray ? (
+            {focusedRoom && !showRoomTray ? (
               <button
                 type="button"
                 className="px-btn min-h-11 bg-sun! px-3 text-xs font-bold text-ink! sm:text-sm"
                 onClick={() => { sfx.tap(); setShowRoomTray(true) }}
               >
                 🛋 ช่องแต่งห้อง ({spotsInZone(focusedRoom).length})
-              </button>
-            ) : null}
-            <button
-              type="button"
-              data-active={moveMode ? 'true' : 'false'}
-              aria-pressed={moveMode}
-              onClick={() => { sfx.tap(); setMoveMode(m => !m) }}
-              className="px-btn min-h-11 px-3 text-xs font-bold sm:text-sm"
-            >
-              {moveMode ? '✓ เสร็จสิ้นการย้าย' : '✋ ย้ายของ'}
-            </button>
-            {moveMode ? (
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.tap()
-                  setFixturesByHome(prev => ({ ...prev, [homeType]: defaultFixtures(homeType) }))
-                }}
-                className="px-btn min-h-11 px-2.5 text-xs font-semibold"
-              >
-                ↺ คืนตำแหน่ง
               </button>
             ) : null}
           </div>
@@ -567,25 +540,17 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             index={index}
             justPlaced={justPlaced}
             onSpotClick={goSpot}
-            moveMode={moveMode}
-            fixtures={fixturesByHome[homeType]}
-            onFixturesChange={next => {
-              sfx.tap()
-              setFixturesByHome(prev => ({ ...prev, [homeType]: next }))
-            }}
             playerPos={{ gx: me.gx, gy: me.gy, facing, walking, look }}
           />
         </div>
         <p className="mt-2 text-center text-sm font-medium" style={{ color: 'var(--px-muted)' }}>
-          {moveMode
-            ? 'โหมดย้ายของ: แตะเฟอร์นิเจอร์เพื่อยก แล้วแตะช่องสีเขียวเพื่อวาง (กด Esc เพื่อยกเลิก)'
-            : focusedRoom
-              ? `${zoneName(focusedRoom)} · เลือกช่องแต่งห้องด้านล่าง`
-              : 'แตะห้องเพื่อซูมดูและเปิดช่องแต่งห้อง หรือกด ✋ ย้ายของ เพื่อจัดวางเฟอร์นิเจอร์เอง'}
+          {focusedRoom
+            ? `${zoneName(focusedRoom)} · เลือกช่องแต่งห้องด้านล่าง`
+            : 'แตะห้องเพื่อซูมดูและเปิดช่องแต่งห้อง'}
         </p>
 
         {/* Compact Pixel-Art Bottom Drawer showing furniture slots for the focused zone */}
-        {focusedRoom && !moveMode && showRoomTray ? (() => {
+        {focusedRoom && showRoomTray ? (() => {
           const roomSpots = spotsInZone(focusedRoom)
           const catEmoji: Record<string, string> = {
             speaker: '🔊',
