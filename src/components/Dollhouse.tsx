@@ -30,7 +30,8 @@ import {
   type WallStyle,
 } from '../game/pixel/plans'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
-import { buildItemSprite } from '../game/pixel/itemSprites'
+import { buildItemSprite, type WallSide } from '../game/pixel/itemSprites'
+import { buildRoomLightsSprite, hasRoomLightsLayout } from '../game/pixel/roomUpgrades'
 import {
   applyLightingTuning,
   collectLightSources,
@@ -111,19 +112,81 @@ function applyCanvasMoodWash(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.globalCompositeOperation = prev
 }
 
+function wallSideForSpot(homeType: HomeType, spotId: string): WallSide {
+  if (homeType === 'apartment' && spotId === 'b_wall') return 'left'
+  return 'right'
+}
+
+function PixelRoomLightsCanvas({
+  plan,
+  homeType,
+  zone,
+  product,
+  mood,
+  lightsOn,
+  colorOverride,
+  className,
+}: {
+  plan: (typeof HOUSE_PLANS)[HomeType]
+  homeType: HomeType
+  zone: string
+  product: Product
+  mood: Mood
+  lightsOn: boolean
+  colorOverride?: string
+  className?: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const spr = useMemo(
+    () => buildRoomLightsSprite(plan, homeType, zone, product, mood, lightsOn, colorOverride),
+    [plan, homeType, zone, product, mood, lightsOn, colorOverride],
+  )
+
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv || !spr) return
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    if (cv.width !== spr.w || cv.height !== spr.h) {
+      cv.width = spr.w
+      cv.height = spr.h
+    }
+    ctx.imageSmoothingEnabled = false
+    ctx.clearRect(0, 0, spr.w, spr.h)
+    blitFast(ctx, spr.buf, spr.w, spr.h, 1)
+  }, [spr])
+
+  if (!spr) return null
+  return (
+    <canvas
+      ref={ref}
+      width={spr.w}
+      height={spr.h}
+      data-room-lights={zone}
+      className={className}
+      aria-hidden="true"
+    />
+  )
+}
+
 function PixelItemBadge({
   product,
   mood,
   colorOverride,
   lightsOn = true,
+  wallSide = 'right',
 }: {
   product: Product
   mood: Mood
   colorOverride?: string
   lightsOn?: boolean
+  wallSide?: WallSide
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const spr = useMemo(() => buildItemSprite(product, mood, colorOverride), [product, mood, colorOverride])
+  const spr = useMemo(
+    () => buildItemSprite(product, mood, colorOverride, wallSide),
+    [product, mood, colorOverride, wallSide],
+  )
 
   useEffect(() => {
     const cv = ref.current
@@ -1605,6 +1668,40 @@ export function Dollhouse({
           )
         })() : null}
 
+        {/* Room-upgrade string lights draped along walls / backyard pergola when bought */}
+        {SPOTS.map(s => {
+          const item = placed[s.id] ? index[placed[s.id]] : undefined
+          if (!item || item.cat !== 'lights') return null
+          const c = resolveSpotCoord(s.id)
+          if (!c) return null
+          const spotZone = c.zone ?? s.room
+          if (!hasRoomLightsLayout(homeType, spotZone)) return null
+          const inFocus = !focusedRoom || focusedRoom === spotZone
+          const spotLifted = activeRoom === spotZone
+          const layer = (
+            <PixelRoomLightsCanvas
+              key={`rl_${s.id}`}
+              plan={plan}
+              homeType={homeType}
+              zone={spotZone}
+              product={item}
+              mood={mood}
+              lightsOn={lightsOn}
+              colorOverride={itemColors?.[s.id]}
+              className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
+                inFocus ? 'z-[14] opacity-100' : 'z-[11] opacity-30'
+              }`}
+            />
+          )
+          return spotLifted ? (
+            <div key={`rlw_${s.id}`} className="anim-room-float pointer-events-none absolute inset-0 z-[14]">
+              {layer}
+            </div>
+          ) : (
+            layer
+          )
+        })}
+
         {/* Clean interactive spot hit-zones: zero floating text labels! */}
         {interactive
           ? SPOTS.map(s => {
@@ -1613,6 +1710,7 @@ export function Dollhouse({
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               const spotZone = c.zone ?? s.room
+              const isRoomLights = Boolean(item && item.cat === 'lights' && hasRoomLightsLayout(homeType, spotZone))
               const inFocus = !focusedRoom || focusedRoom === spotZone
               const spotLifted = activeRoom === spotZone
               const btnEl = (
@@ -1637,22 +1735,36 @@ export function Dollhouse({
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
                   {item ? (
-                    <span
-                      key={placed[s.id]}
-                      className={`relative block ${speakerSizeClass(item)} ${
-                        justPlaced === s.id ? 'anim-pop' : ''
-                      }`}
-                    >
-                      {item.isSpeaker ? (
-                        <span
-                          className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
-                          aria-hidden="true"
-                        >
-                          ♪
-                        </span>
-                      ) : null}
-                      <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} lightsOn={lightsOn} />
-                    </span>
+                    isRoomLights ? (
+                      <span
+                        className="block size-3.5 border border-[#1f121d] bg-[#ffe066]/80 shadow-[0_0_6px_rgba(255,214,102,0.85)] transition group-hover:scale-125"
+                        style={itemColors?.[s.id] ? { background: itemColors[s.id] } : undefined}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        key={placed[s.id]}
+                        className={`relative block ${speakerSizeClass(item)} ${
+                          justPlaced === s.id ? 'anim-pop' : ''
+                        }`}
+                      >
+                        {item.isSpeaker ? (
+                          <span
+                            className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
+                            aria-hidden="true"
+                          >
+                            ♪
+                          </span>
+                        ) : null}
+                        <PixelItemBadge
+                          product={item}
+                          mood={mood}
+                          colorOverride={itemColors?.[s.id]}
+                          lightsOn={lightsOn}
+                          wallSide={wallSideForSpot(homeType, s.id)}
+                        />
+                      </span>
+                    )
                   ) : null}
                 </button>
               )
@@ -1668,6 +1780,8 @@ export function Dollhouse({
               const c = resolveSpotCoord(s.id)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               if (!c || !item) return null
+              const spotZone = c.zone ?? s.room
+              if (item.cat === 'lights' && hasRoomLightsLayout(homeType, spotZone)) return null
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               return (
                 <div
@@ -1676,7 +1790,13 @@ export function Dollhouse({
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
                   <span className={`block ${speakerSizeClass(item)}`}>
-                    <PixelItemBadge product={item} mood={mood} colorOverride={itemColors?.[s.id]} lightsOn={lightsOn} />
+                    <PixelItemBadge
+                      product={item}
+                      mood={mood}
+                      colorOverride={itemColors?.[s.id]}
+                      lightsOn={lightsOn}
+                      wallSide={wallSideForSpot(homeType, s.id)}
+                    />
                   </span>
                 </div>
               )

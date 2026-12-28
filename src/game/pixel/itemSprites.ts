@@ -79,8 +79,49 @@ export function itemArchetype(p: Product): ItemArchetype {
   return 'chair'
 }
 
+export type WallSide = 'left' | 'right'
+
+/** Shears a flat wall-mounted sprite onto the 2:1 isometric wall plane with a crisp 2px frame depth edge. */
+function shearToWall(spr: PxSprite, side: WallSide): PxSprite {
+  const { w, h, buf } = spr
+  const padY = Math.ceil(w * 0.5)
+  const outW = w + 2
+  const outH = h + padY + 2
+  const out = new Array<string | null>(outW * outH).fill(null)
+
+  const put = (x: number, y: number, c: string) => {
+    if (x >= 0 && y >= 0 && x < outW && y < outH) out[y * outW + x] = c
+  }
+
+  // First pass: 2px extruded side/back bevel edge hugging the wall
+  const ex = side === 'right' ? 0 : 2
+  const edgeCol = INK_IN
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = buf[y * w + x]
+      if (!c) continue
+      const sy = y + Math.round((side === 'right' ? x : w - 1 - x) * 0.5) + 1
+      put(x + ex, sy, edgeCol)
+      put(x + ex, sy + 1, edgeCol)
+    }
+  }
+
+  // Second pass: crisp painted front face shifted 1px out from the wall
+  const fx = side === 'right' ? 1 : 1
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = buf[y * w + x]
+      if (!c) continue
+      const sy = y + Math.round((side === 'right' ? x : w - 1 - x) * 0.5)
+      put(x + fx, sy, c)
+    }
+  }
+
+  return { w: outW, h: outH, buf: out }
+}
+
 /** Builds a compact, crisp 1:1 Style B pixel sprite tinted to the product's color (or user colorOverride). */
-export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string): PxSprite {
+export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string, wallSide: WallSide = 'right'): PxSprite {
   const kind = itemArchetype(p)
   const baseHex = normHex(colorOverride || p.tone)
   const r = makeRamp(baseHex, mood)
@@ -337,7 +378,7 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     px.line(17, 17, 21, 16, INK_D)
     px.line(17, 17, 20, 20, '#d9482a')
     px.set(17, 17, '#e6b83c')
-    return px.capture()
+    return shearToWall(px.capture(), wallSide)
   }
 
   if (kind === 'clock_table') {
@@ -433,7 +474,7 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     px.rect(8, 14, 12, 4, r.mid)
     px.set(10, 10, shift(baseHex, 0.72))
     px.autoOutline(INK_D)
-    return px.capture()
+    return shearToWall(px.capture(), wallSide)
   }
 
   if (kind === 'art_medium') {
@@ -447,7 +488,7 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     px.rect(9, 20, 12, 5, r.dark)
     px.line(11, 11, 14, 14, shift(baseHex, 0.72))
     px.autoOutline(INK_D)
-    return px.capture()
+    return shearToWall(px.capture(), wallSide)
   }
 
   if (kind === 'art_large') {
@@ -483,7 +524,7 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     px.line(12, 12, 18, 18, shift(baseHex, 0.72))
     px.line(14, 12, 19, 17, shift(baseHex, 0.62))
     px.autoOutline(INK_D)
-    return px.capture()
+    return shearToWall(px.capture(), wallSide)
   }
 
   // chair (elevated 4-legged isometric wooden patio/accent chair with armrests & slatted back)
