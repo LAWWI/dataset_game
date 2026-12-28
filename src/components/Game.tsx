@@ -95,6 +95,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [toast, setToast] = useState('')
   const [muted, setMute] = useState(isMuted)
   const [showQuests, setShowQuests] = useState(false)
+  const [wished, setWished] = useState<string[]>([])
+  const [compareIds, setCompareIds] = useState<string[]>([])
   const [recs, setRecs] = useState<RecAnswer[]>([])
   const [rec, setRec] = useState<{ item: string; basis: RecAnswer['basis']; from: string[]; placed: number; at: number; t: number } | null>(null)
   const recTried = useRef<number[]>([])
@@ -111,6 +113,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const qs = quests(placed, index)
   const ready = score.goalDone
   const spot = openSpot ? SPOTS.find(s => s.id === openSpot)! : null
+  const spotZone = spot ? (SPOT_COORDS[homeType][spot.id]?.zone ?? spot.room) : null
 
   const walkTo = (to: { gx: number; gy: number }) => {
     if (Math.abs(to.gx - me.gx) > 0.05) setFacing(to.gx > me.gx ? 1 : -1)
@@ -192,7 +195,11 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     setRecs(x => [...x, { item: rec.item, basis: rec.basis, from: rec.from, answer, placed: rec.placed, ms: Math.round(performance.now() - rec.at), t: rec.t }])
     setRec(null)
   }
-  const closeShop = (visit: Visit, result: { bought: string | null; removed: boolean }) => {
+  const toggleWish = (id: string) => setWished(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  const toggleCompare = (id: string) => setCompareIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : prev.length < 2 ? [...prev, id] : prev)
+  const removeCompare = (id: string) => setCompareIds(prev => prev.filter(x => x !== id))
+  const clearCompare = () => setCompareIds([])
+  const closeShop = (visit: Visit, result: { bought: string | null; removed: boolean; color?: string }) => {
     const allVisits = [...visits, visit]
     setVisits(allVisits)
     if (result.bought) {
@@ -200,6 +207,17 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
       maybeRecommend(allVisits, Object.keys(next).length)
       const up = homeScore(next, index).stars > score.stars
       setPlaced(next)
+      if (result.color !== undefined) {
+        setItemColors(prev => {
+          if (!result.color) {
+            if (!(visit.spot in prev)) return prev
+            const copy = { ...prev }
+            delete copy[visit.spot]
+            return copy
+          }
+          return { ...prev, [visit.spot]: result.color }
+        })
+      }
       setJustPlaced(visit.spot)
       // Auto-close room tray so the player immediately admires the newly placed pixel item!
       setShowRoomTray(false)
@@ -581,7 +599,32 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
 
       {toast ? <p className="anim-rise fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90%] border-2 border-[var(--px-ink)] bg-sun px-5 py-3 text-center font-semibold text-ink shadow-[3px_3px_0_#1f121d]" role="status">{toast}</p> : null}
       {rec && index[rec.item] ? <RecCard p={index[rec.item]} onAnswer={answerRec} /> : null}
-      {spot ? <Shop spot={spot} tabs={shops[spot.id]} placed={placed[spot.id] ?? null} index={index} total={total} since={since} onClose={closeShop} /> : null}
+      {spot ? (
+        <Shop
+          spot={spot}
+          spotZone={spotZone ?? spot.room}
+          roomLabel={zoneName(spotZone ?? spot.room)}
+          tabs={shops[spot.id]}
+          placed={placed[spot.id] ?? null}
+          allPlaced={placed}
+          index={index}
+          total={total}
+          since={since}
+          homeType={homeType}
+          mood={mood}
+          palette={palette}
+          theme={theme}
+          lightsOn={lightsOn}
+          itemColors={itemColors}
+          wished={wished}
+          onToggleWish={toggleWish}
+          compareIds={compareIds}
+          onToggleCompare={toggleCompare}
+          onRemoveCompare={removeCompare}
+          onClearCompare={clearCompare}
+          onClose={closeShop}
+        />
+      ) : null}
     </div>
   )
 }

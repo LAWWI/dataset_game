@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ROOM_BY_ID, SPOTS, type Product } from '../game/catalog'
 import {
   INK_D,
@@ -691,6 +691,7 @@ export function Dollhouse({
   spotCoordsOverride,
   playerPos,
 }: DollhouseProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const bgRef = useRef<HTMLCanvasElement>(null)
   const backRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
@@ -1410,7 +1411,7 @@ export function Dollhouse({
           >
             <defs>
               <mask
-                id={`room-spot-mask-${homeType}`}
+                id={`room-spot-mask-${homeType}-${uid}`}
                 maskUnits="userSpaceOnUse"
                 x={-WORLD_W}
                 y={-WORLD_H}
@@ -1433,7 +1434,7 @@ export function Dollhouse({
               height={WORLD_H * 3}
               fill="#0a0612"
               fillOpacity={0.56}
-              mask={`url(#room-spot-mask-${homeType})`}
+              mask={`url(#room-spot-mask-${homeType}-${uid})`}
             />
           </svg>
         ) : null}
@@ -1472,13 +1473,13 @@ export function Dollhouse({
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id={`room-ray-wall-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                <linearGradient id={`room-ray-wall-${homeType}-${uid}`} x1="0" y1="1" x2="0" y2="0">
                   <stop offset="0%" stopColor="#ffd23f" stopOpacity={mood === 'night' ? 0.72 : 0.62} />
                   <stop offset="32%" stopColor="#ffe066" stopOpacity={mood === 'night' ? 0.34 : 0.28} />
                   <stop offset="70%" stopColor="#ffea85" stopOpacity="0.06" />
                   <stop offset="100%" stopColor="#ffea85" stopOpacity="0" />
                 </linearGradient>
-                <linearGradient id={`room-ray-edge-${homeType}`} x1="0" y1="1" x2="0" y2="0">
+                <linearGradient id={`room-ray-edge-${homeType}-${uid}`} x1="0" y1="1" x2="0" y2="0">
                   <stop offset="0%" stopColor="#ffe66d" stopOpacity="0.95" />
                   <stop offset="42%" stopColor="#ffdf5e" stopOpacity="0.45" />
                   <stop offset="100%" stopColor="#ffdf5e" stopOpacity="0" />
@@ -1489,7 +1490,7 @@ export function Dollhouse({
                 <polygon
                   key={`ray-wall-${i}`}
                   points={`${a[0]},${a[1]} ${b[0]},${b[1]} ${b[0]},${b[1] - rayH} ${a[0]},${a[1] - rayH}`}
-                  fill={`url(#room-ray-wall-${homeType})`}
+                  fill={`url(#room-ray-wall-${homeType}-${uid})`}
                 />
               ))}
               {/* Crisp glowing golden corner beams rising straight up from each wall corner */}
@@ -1500,7 +1501,7 @@ export function Dollhouse({
                   y1={cy}
                   x2={cx}
                   y2={cy - rayH}
-                  stroke={`url(#room-ray-edge-${homeType})`}
+                  stroke={`url(#room-ray-edge-${homeType}-${uid})`}
                   strokeWidth={2}
                 />
               ))}

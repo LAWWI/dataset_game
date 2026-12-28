@@ -1,9 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Shop } from '../src/components/Shop'
 import { SPOTS, buildShops, productIndex } from '../src/game/catalog'
 
-function mountSpeakerShop() {
+afterEach(() => cleanup())
+
+function mountSpeakerShop(extra?: Partial<Parameters<typeof Shop>[0]>) {
   const shops = buildShops()
   const index = productIndex(shops)
   const spot = SPOTS.find(s => s.id === 'l_tv')!
@@ -18,9 +21,10 @@ function mountSpeakerShop() {
       total={0}
       since={since}
       onClose={onClose}
+      {...extra}
     />,
   )
-  return { ...view, onClose }
+  return { ...view, onClose, index, spot }
 }
 
 describe('Shop interactive extras (UI-only)', () => {
@@ -37,7 +41,15 @@ describe('Shop interactive extras (UI-only)', () => {
     expect(cards.map(c => (c as HTMLElement).dataset.item)).toEqual([targetId])
   })
 
-  it('compares up to 2 speakers side-by-side and guards against selecting a 3rd', () => {
+  it('shows a helpful empty wishlist message and recovers with one click', () => {
+    mountSpeakerShop()
+    fireEvent.click(screen.getByRole('button', { name: /ที่ชอบ \(0\)/ }))
+    screen.getByText('ยังไม่มีสินค้าที่กดถูกใจ')
+    fireEvent.click(screen.getByRole('button', { name: 'ดูสินค้าทั้งหมด' }))
+    expect(screen.queryByText('ยังไม่มีสินค้าที่กดถูกใจ')).toBeNull()
+  })
+
+  it('compares up to 2 speakers side-by-side, guards against a 3rd, and supports clearing', () => {
     const { container } = mountSpeakerShop()
     const cmpBtns = [...container.querySelectorAll('button[data-compare]')] as HTMLButtonElement[]
     expect(cmpBtns.length).toBeGreaterThanOrEqual(3)
@@ -50,16 +62,103 @@ describe('Shop interactive extras (UI-only)', () => {
     const modal = container.querySelector('[data-compare-modal]')
     expect(modal).not.toBeNull()
     expect(within(modal as HTMLElement).getByText('เปรียบเทียบสินค้า')).toBeTruthy()
+    fireEvent.click(within(modal as HTMLElement).getByRole('button', { name: 'ปิดหน้าต่างนี้' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'ล้างรายการเปรียบเทียบ' }))
+    expect(screen.queryByRole('button', { name: /เปรียบเทียบ \(/ })).toBeNull()
   })
 
-  it('opens Try-in-Room preview from product detail without triggering checkout or purchase', () => {
-    const { container, onClose } = mountSpeakerShop()
+  it('uses real zone roomLabel instead of generic parent room name', () => {
+    const { container } = mountSpeakerShop({
+      spotZone: 'patio',
+      roomLabel: 'สนามหลังบ้าน',
+    })
+    expect(container.querySelector('header')!.textContent).toContain('สนามหลังบ้าน')
+    screen.getByText(/ของแต่งสนามหลังบ้าน/)
+    fireEvent.click(container.querySelector('button[data-item]')!)
+    screen.getByText(/ถึงสนามหลังบ้าน/)
+  })
+
+  it('filters by price tier and resets all active filters in one click', () => {
+    const { container, index } = mountSpeakerShop()
+    fireEvent.click(container.querySelector('[data-price="u3"]')!)
+    const filteredIds = [...container.querySelectorAll('button[data-item]')].map(el => (el as HTMLElement).dataset.item!)
+    expect(filteredIds.every(id => index[id].thb <= 3000)).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: /ล้างตัวกรอง/ }))
+    expect(container.querySelector('[data-price="all"]')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows live Dollhouse room preview and pixel sprite preview with pre-purchase color swatch', () => {
+    const { container, onClose } = mountSpeakerShop({
+      spotZone: 'patio',
+      roomLabel: 'สนามหลังบ้าน',
+      homeType: 'house',
+      mood: 'day',
+    })
     const firstItem = container.querySelector('button[data-item]')!
+    const pickedId = (firstItem as HTMLElement).dataset.item!
     fireEvent.click(firstItem)
 
+    expect(container.querySelector(`canvas[data-sprite-preview="${pickedId}"]`)).not.toBeNull()
+    fireEvent.click(container.querySelector('button[data-swatch="pink"]')!)
+
     fireEvent.click(screen.getByRole('button', { name: /ลองวางในห้อง/ }))
-    expect(container.querySelector('[data-room-preview]')).not.toBeNull()
+    const preview = container.querySelector('[data-room-preview]')!
+    expect(preview).not.toBeNull()
+    expect(preview.querySelector('[data-scene="patio"]')).not.toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(container.querySelector('[data-checkout]')).toBeNull()
+
+    fireEvent.click(within(preview as HTMLElement).getByRole('button', { name: /กลางคืน/ }))
+    expect(preview.querySelector('[data-light-canvas]')).not.toBeNull()
+
+    fireEvent.click(within(preview as HTMLElement).getByRole('button', { name: 'ซื้อชิ้นนี้เลย' }))
+    expect(container.querySelector(`[data-checkout="${pickedId}"]`)).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'ยืนยันการสั่งซื้อ' }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose.mock.calls[0][1]).toEqual({ bought: pickedId, removed: false, color: '#f08aa8' })
+  })
+
+  it('persists lifted wishlist and compare state across shop re-mounts', () => {
+    const shops = buildShops()
+    const index = productIndex(shops)
+    const spot = SPOTS.find(s => s.id === 'l_tv')!
+    const since = { current: 0 }
+
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      const [wished, setWished] = useState<string[]>([])
+      const [compareIds, setCompareIds] = useState<string[]>([])
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(o => !o)}>toggle</button>
+          {open ? (
+            <Shop
+              spot={spot}
+              tabs={shops[spot.id]}
+              placed={null}
+              index={index}
+              total={0}
+              since={since}
+              wished={wished}
+              onToggleWish={id => setWished(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])}
+              compareIds={compareIds}
+              onToggleCompare={id => setCompareIds(p => p.includes(id) ? p.filter(x => x !== id) : p.length < 2 ? [...p, id] : p)}
+              onClose={() => setOpen(false)}
+            />
+          ) : null}
+        </div>
+      )
+    }
+
+    const { container } = render(<Harness />)
+    fireEvent.click(container.querySelector('button[data-wish]')!)
+    fireEvent.click(container.querySelector('button[data-compare]')!)
+    fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }))
+    screen.getByRole('button', { name: /ที่ชอบ \(1\)/ })
+    screen.getByRole('button', { name: /เปรียบเทียบ \(1\)/ })
   })
 })
