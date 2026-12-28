@@ -1,6 +1,6 @@
 // Real product photos from Wikimedia Commons, shown straight from Wikimedia (not copied into this repo).
 // Only exact-model photos with an open licence; each keeps its author, licence and file page for the credit line.
-// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). 30 more added 2026-12-24 (real-v5) and 44 more (real-v6): 131 in all. Models not listed here have no exact-model photo on Commons and keep their drawing.
+// Checked 2026-12-20; 57 models (real-v2; the shop lists only these from real-v3). 30 more added 2026-12-24 (real-v5), 44 more (real-v6) 14 more on 2026-12-26 (real-v8) and 16 more on 2026-12-27 (real-v9): 161 in all. Models not listed here have no exact-model photo on Commons and keep their drawing.
 import type { PhotoCredit } from './credits'
 
 export interface RemotePhoto extends PhotoCredit { src: string }
@@ -146,4 +146,36 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'T-TECHNICS-SB7': p('c/cc', 'Technics_SB-7_%288188406507%29.jpg', 'Jacques', 'CC BY 2.0', 500),
   'T-SVS-PRIMESATELLITE51': p('1/1f', 'SVS_Prime_sub_sat_speaker_package_%2842920852301%29.jpg', 'david falkner', 'CC BY 2.0'),
   'T-SONY-SSGZR5D': p('d/d9', 'Sony_SS_GZR5D_Speaker_System_%282011%29.jpg', 'Gpkp', 'CC BY-SA 4.0'),
+  // Added 2026-12-26 (catalog real-v8, app 3.11.0): 14 more models, each photo opened and checked by eye.
+  'P-AMAZON-TAP': p('2/22', 'Amazon_Tap.jpg', 'Daylen', 'CC BY 4.0'),
+  'P-BOSE-SOUNDLINKMINI': p('5/5f', 'Bose_Soundlink_Mini.jpg', 'Nobuyuki Kondo', 'CC BY-SA 2.0'),
+  'D-AMAZON-ECHOFLEX': p('c/cc', 'Echo_Flex.jpg', 'ReferenceMan', 'CC BY-SA 4.0'),
+  'D-AMAZON-ECHODOTMAX': p('e/ec', 'Amazon_Echo_Dot_Max.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'D-AMAZON-ECHOSHOW': p('d/d6', 'Amazon_Echo_Show_in_white.jpg', 'Daylen', 'CC BY 4.0'),
+  'D-AMAZON-ECHOSHOW2NDGEN': p('a/a3', 'Echo_Show_2_Generation.jpg', 'SammyZimmermanns', 'CC BY-SA 4.0'),
+  'D-GOOGLE-NESTHUB': p('0/0f', 'Google_Nest_Hub.jpg', 'Grace Duggan', 'CC BY-SA 4.0'),
+  'D-SONY-LSPXS2': p('5/5c', 'GER_%E2%80%94_BY_%E2%80%94_Flughafen_M%C3%BCnchen_Franz_Josef_Strau%C3%9F_%E2%80%94_T_2_%28glass_loudspeaker_Sony_LSPX_S-2%29_Mattes_2021.jpg', 'Mateus2019', 'CC BY-SA 3.0'),
+  'D-KEF-IQ1': p('0/06', 'KEF_iQ1_2008-07.jpg', 'Markus Kniebes', 'CC0', 500),
+  'D-BOWERSANDWILKINS-DM5': p('d/d0', 'Bowers_%26_Wilkins_DM5.jpg', 'Andy / Andrew Fogg', 'CC BY 2.0', 500),
+  'D-ADAMAUDIO-S3A': p('e/eb', 'ADAM_S3A_%40_Supernatural_%28enhanced_contrast_%26_color%29.jpg', 'eyeliam; derivative by Clusternote', 'CC BY 3.0', 500),
+  'T-BOWERSANDWILKINS-805S': p('a/a5', 'B%26W_805S_%2820893646198%29.jpg', 'Jan Hammershaug', 'CC BY 2.0'),
+  'T-BOWERSANDWILKINS-604': p('3/3b', 'B%26W_604_-_PVA_edition_%289570708041%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-KEF-Q50A': p('9/97', 'KEF_Q50a_Atmos_speaker_module_%2826818046228%29.jpg', 'david falkner', 'CC BY 2.0'),
+  // Added 2026-12-27 (catalog real-v9, app 3.12.0): 16 more models, each photo opened and checked by eye.
+  'P-SCOSCHE-HANDLEIT': p('a/ae', 'The_Scosche_BMLS_HANDLEIT.jpg', 'NeoBatfreak', 'CC BY-SA 4.0'),
+  'P-PHILIPS-OST900': p('3/3a', 'Philips_OST_900_Bluetooth-Sound-System_2015.jpg', 'VSchagow', 'CC BY-SA 4.0'),
+  'P-ANCOON-S01': p('1/1e', 'Ancoon_S01_Bluetooth_Speaker.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'P-MUSICCUBE-TINYBOXD2': p('8/87', 'Musiccube_Tiny_Box_D2.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'),
+  'D-MORDAUNTSHORT-MS310': p('a/a2', 'Mordaunt-Short_MS_3.10.jpg', 'Sam Sailor', 'CC BY-SA 4.0'),
+  'D-ECLIPSE-TD510ZMKII': p('f/fd', 'Eclipse_TD510Z_MkII_speakers_at_the_little_audio_company_%2832458795165%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'D-SPENDOR-CLASSICSP12R2': p('2/22', 'Spendor_Classic_SP1-2R2_24236483533crop.jpg', 'Jan Hammershaug', 'CC BY 2.0'),
+  'D-BRAUN-L710': p('9/9e', 'Braun_L710_%284627596151%29.jpg', 'Piano Piano!', 'CC BY 2.0'),
+  'D-CELESTION-DITTON240': p('a/ad', 'Celestion_Ditton_240_%2810452053533%29.jpg', 'Jacques', 'CC BY 2.0', 500),
+  'T-QUADRAL-SHOGUNMKII': p('d/dd', 'Quadral_Shogun_Mk_II_pair.jpg', 'Bullenwächter', 'CC BY 4.0'),
+  'T-NUBERT-NUPROA700': p('0/01', 'Nubert_nuPro_A-700_%28cropped%29.jpg', 'Hg6996', 'CC BY-SA 4.0'),
+  'T-NUBERT-AW1000': p('4/47', 'Nubert_AW-1000.jpg', 'Precog', 'CC BY-SA 4.0'),
+  'T-NUBERT-CS330': p('c/c4', 'Nubert_CS-330.jpg', 'Precog', 'CC BY-SA 4.0'),
+  'T-SHARP-ANSP230': p('b/bb', 'SHARP_Speaker_system_AN-SP230.jpg', 'Mj-bird', 'CC BY-SA 4.0'),
+  'T-JAMO-507': p('6/67', 'Jamo_507-130212-0001CEC.jpg', 'JPRoche', 'CC BY-SA 3.0'),
+  'T-BRAUN-ATELIERLS150': p('f/f8', 'Braun_Sammlung_Atelier_LS150.jpg', 'Plagman', 'CC BY-SA 4.0'),
 }
