@@ -18,6 +18,7 @@ describe('Game intro home setup & play HUD', () => {
     const preview = container.querySelector('[data-intro-preview]')!
     expect(preview).not.toBeNull()
     expect(preview.querySelector('[data-scene="house"]')).not.toBeNull()
+    expect(container.querySelectorAll('canvas[data-avatar-sprite]').length).toBe(5)
 
     fireEvent.click(screen.getByRole('button', { name: /อพาร์ตเมนต์/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Retro' }))

@@ -1,17 +1,69 @@
-// The player character: a small drawn figure. Colours only; no photo or likeness of anyone.
-export function AvatarFigure({ shirt, hair, facing = 1 }: { shirt: string; hair: string; facing?: 1 | -1 }) {
-  const s = { stroke: '#1b1530', strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
+import { useEffect, useMemo, useRef } from 'react'
+import type { Mood } from '../game/pixel/core'
+import { buildPlayerSprite } from '../game/pixel/sprites'
+
+/** Player character rendered with the same 1:1 Style B pixel sprite used inside the dollhouse. */
+export function AvatarFigure({
+  shirt,
+  hair,
+  facing = 1,
+  mood = 'day',
+}: {
+  shirt: string
+  hair: string
+  facing?: 1 | -1
+  mood?: Mood
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const spr = useMemo(() => buildPlayerSprite(shirt, hair, mood), [shirt, hair, mood])
+
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const ctx = cv.getContext?.('2d')
+    if (!ctx) return
+    if (cv.width !== spr.w || cv.height !== spr.h) {
+      cv.width = spr.w
+      cv.height = spr.h
+    }
+    ctx.imageSmoothingEnabled = false
+    ctx.clearRect(0, 0, spr.w, spr.h)
+    if (typeof ImageData !== 'undefined') {
+      const img = ctx.createImageData(spr.w, spr.h)
+      const data = img.data
+      for (let i = 0; i < spr.buf.length; i++) {
+        const hex = spr.buf[i]
+        if (!hex) continue
+        const n = parseInt(hex.slice(1), 16)
+        const o = i * 4
+        data[o] = (n >> 16) & 255
+        data[o + 1] = (n >> 8) & 255
+        data[o + 2] = n & 255
+        data[o + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+      return
+    }
+    for (let y = 0; y < spr.h; y++) {
+      for (let x = 0; x < spr.w; x++) {
+        const hex = spr.buf[y * spr.w + x]
+        if (hex) {
+          ctx.fillStyle = hex
+          ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+  }, [spr])
+
   return (
-    <svg viewBox="0 0 40 60" className="h-full w-full overflow-visible" aria-hidden="true" style={{ transform: `scaleX(${facing})` }}>
-      <ellipse cx="20" cy="57" rx="11" ry="3" fill="#1b1530" opacity="0.18" />
-      <path d="M15 44v10M25 44v10" {...s} />
-      <rect x="11" y="26" width="18" height="20" rx="7" fill={shirt} {...s} />
-      <path d="M11 32l-4 8M29 32l4 8" {...s} />
-      <circle cx="20" cy="17" r="11" fill="#f6d2b4" {...s} />
-      <path d="M9 16c0-8 5-12 11-12s11 4 11 12c-3-4-7-5-11-5s-8 1-11 5z" fill={hair} {...s} />
-      <circle cx="23" cy="18" r="1.5" fill="#1b1530" />
-      <circle cx="16" cy="18" r="1.5" fill="#1b1530" />
-      <path d="M17 23c2 1.5 4 1.5 6 0" {...s} fill="none" />
-    </svg>
+    <canvas
+      ref={ref}
+      width={spr.w}
+      height={spr.h}
+      data-avatar-sprite=""
+      className="px-canvas block h-full w-full object-contain"
+      style={{ transform: facing === -1 ? 'scaleX(-1)' : undefined }}
+      aria-hidden="true"
+    />
   )
 }
