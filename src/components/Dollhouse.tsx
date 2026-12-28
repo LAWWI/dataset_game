@@ -131,6 +131,7 @@ function PixelSpotUpgradeCanvas({
   lightsOn,
   colorOverride,
   wallSide,
+  lifted = false,
   className,
 }: {
   plan: (typeof HOUSE_PLANS)[HomeType]
@@ -143,6 +144,7 @@ function PixelSpotUpgradeCanvas({
   lightsOn: boolean
   colorOverride?: string
   wallSide: WallSide
+  lifted?: boolean
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -176,12 +178,14 @@ function PixelSpotUpgradeCanvas({
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, sprite.w, sprite.h)
     blitFast(ctx, sprite.buf, sprite.w, sprite.h, 1)
-    if (built.layer === 'overlay') {
+    // When unfocused (`!lifted`), this canvas sits at z-[2] BELOW `lightRef` (z-[3]) so the REAL
+    // darkness cutout, warm screen bounce & moonlight illuminate buyable furniture identically to fixed furniture.
+    // When lifted above `liftRef` (`lifted`), match `liftRef`'s exact 0.65 mood wash (lighter on emissive items).
+    if (lifted && built.layer === 'overlay') {
       const isEmissive = lightsOn && (product.cat === 'lamp' || product.cat === 'lights' || product.cat === 'scent')
-      const washStrength = isEmissive ? 0.18 : lightsOn ? 0.45 : 1.75
-      applyCanvasMoodWash(ctx, sprite.w, sprite.h, mood, washStrength)
+      applyCanvasMoodWash(ctx, sprite.w, sprite.h, mood, isEmissive ? 0.15 : 0.65)
     }
-  }, [built, mood, lightsOn, product.cat])
+  }, [built, lifted, mood, lightsOn, product.cat])
 
   return (
     <canvas
@@ -1725,14 +1729,15 @@ export function Dollhouse({
           )
         })() : null}
 
-        {/* Room-upgrade sprites for ALL non-rug categories (lights, plant, lamp, speaker, vase, scent, clock, art, chair) */}
+        {/* Room-upgrade sprites for ALL non-rug categories.
+            Unfocused items sit at z-[2] BELOW `lightRef` (z-[3]) & `room_dim` (z-[4]) so real darkness, cutouts &
+            moonlight shade every buyable piece! Selected-room items lift at z-[14] right above `liftRef` (z-[12]). */}
         {SPOTS.map(s => {
           const item = placed[s.id] ? index[placed[s.id]] : undefined
           if (!item || item.cat === 'rug') return null
           const c = resolveSpotCoord(s.id)
           if (!c) return null
           const spotZone = c.zone ?? s.room
-          const inFocus = !focusedRoom || focusedRoom === spotZone
           const spotLifted = activeRoom === spotZone
           const layer = (
             <PixelSpotUpgradeCanvas
@@ -1747,8 +1752,9 @@ export function Dollhouse({
               lightsOn={lightsOn}
               colorOverride={itemColors?.[s.id]}
               wallSide={wallSideForSpot(homeType, s.id, c)}
+              lifted={spotLifted}
               className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
-                inFocus ? 'z-[14] opacity-100' : 'z-[11] opacity-30'
+                spotLifted ? 'z-[14] opacity-100' : 'z-[2] opacity-100'
               } ${justPlaced === s.id ? 'anim-pop' : ''}`}
             />
           )
