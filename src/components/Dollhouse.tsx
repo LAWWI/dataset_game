@@ -731,6 +731,19 @@ export function Dollhouse({
     return () => window.removeEventListener('keydown', onKey)
   }, [interactive, focusedRoom, activePickedId, onFocusRoom])
 
+  // Stable memo tracking only bought/recolored/moved rugs so non-rug purchases never redraw floor/furniture canvases
+  const rugSpecs = useMemo(() => {
+    const out: { spotId: string; zone: string; coord: SpotCoord; product: Product; colorOverride?: string }[] = []
+    for (const s of SPOTS) {
+      const p = placed[s.id] ? index[placed[s.id]] : undefined
+      if (!p || p.cat !== 'rug') continue
+      const c = coords[s.id]
+      if (!c) continue
+      out.push({ spotId: s.id, zone: c.zone ?? s.room, coord: c, product: p, colorOverride: itemColors?.[s.id] })
+    }
+    return out
+  }, [placed, index, coords, itemColors])
+
   useEffect(() => {
     const bgCv = bgRef.current
     const backCv = backRef.current
@@ -1123,6 +1136,28 @@ export function Dollhouse({
         lCtx.imageSmoothingEnabled = false
         lCtx.drawImage(tmpCv, 0, 0)
 
+        // Draw bought rugs belonging to the lifted room right ON the lifted floor, BELOW lifted furniture!
+        if (focusedRoom) {
+          for (const rs of rugSpecs) {
+            if (rs.zone !== focusedRoom) continue
+            const built = buildSpotUpgradeSprite({
+              plan,
+              homeType,
+              spotId: rs.spotId,
+              zone: rs.zone,
+              coord: rs.coord,
+              product: rs.product,
+              mood,
+              lightsOn: true,
+              colorOverride: rs.colorOverride,
+              wallSide: wallSideForSpot(homeType, rs.spotId),
+            })
+            tctx.clearRect(0, 0, WORLD_W, WORLD_H)
+            blitFast(tctx, built.sprite.buf, built.sprite.w, built.sprite.h, 1)
+            lCtx.drawImage(tmpCv, 0, 0)
+          }
+        }
+
         for (const it of liftedItems) {
           scratch.buf.fill(null)
           drawFixture(it)
@@ -1133,7 +1168,7 @@ export function Dollhouse({
         }
       }
     }
-  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures, moveMode, interactive])
+  }, [plan, homeType, mood, palette, theme, focusedRoom, showGrid, spriteCache, fixtures, moveMode, interactive, rugSpecs])
 
   // Lift, dark fade & ray of light ONLY when a room is selected; hover shows ONLY a dashed colored outline!
   const isRoomFocused = Boolean(focusedRoom && !moveMode && interactive)
