@@ -30,8 +30,8 @@ import {
   type WallStyle,
 } from '../game/pixel/plans'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
-import { buildItemSprite, type WallSide } from '../game/pixel/itemSprites'
-import { buildRoomLightsSprite, hasRoomLightsLayout } from '../game/pixel/roomUpgrades'
+import type { WallSide } from '../game/pixel/itemSprites'
+import { buildSpotUpgradeSprite } from '../game/pixel/roomUpgrades'
 import {
   applyLightingTuning,
   collectLightSources,
@@ -117,75 +117,47 @@ function wallSideForSpot(homeType: HomeType, spotId: string): WallSide {
   return 'right'
 }
 
-function PixelRoomLightsCanvas({
+function PixelSpotUpgradeCanvas({
   plan,
   homeType,
+  spotId,
   zone,
+  coord,
   product,
   mood,
   lightsOn,
   colorOverride,
+  wallSide,
   className,
 }: {
   plan: (typeof HOUSE_PLANS)[HomeType]
   homeType: HomeType
+  spotId: string
   zone: string
+  coord: SpotCoord
   product: Product
   mood: Mood
   lightsOn: boolean
   colorOverride?: string
+  wallSide: WallSide
   className?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const spr = useMemo(
-    () => buildRoomLightsSprite(plan, homeType, zone, product, mood, lightsOn, colorOverride),
-    [plan, homeType, zone, product, mood, lightsOn, colorOverride],
-  )
-
-  useEffect(() => {
-    const cv = ref.current
-    if (!cv || !spr) return
-    const ctx = cv.getContext('2d')
-    if (!ctx) return
-    if (cv.width !== spr.w || cv.height !== spr.h) {
-      cv.width = spr.w
-      cv.height = spr.h
-    }
-    ctx.imageSmoothingEnabled = false
-    ctx.clearRect(0, 0, spr.w, spr.h)
-    blitFast(ctx, spr.buf, spr.w, spr.h, 1)
-  }, [spr])
-
-  if (!spr) return null
-  return (
-    <canvas
-      ref={ref}
-      width={spr.w}
-      height={spr.h}
-      data-room-lights={zone}
-      className={className}
-      aria-hidden="true"
-    />
-  )
-}
-
-function PixelItemBadge({
-  product,
-  mood,
-  colorOverride,
-  lightsOn = true,
-  wallSide = 'right',
-}: {
-  product: Product
-  mood: Mood
-  colorOverride?: string
-  lightsOn?: boolean
-  wallSide?: WallSide
-}) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const spr = useMemo(
-    () => buildItemSprite(product, mood, colorOverride, wallSide),
-    [product, mood, colorOverride, wallSide],
+  const built = useMemo(
+    () =>
+      buildSpotUpgradeSprite({
+        plan,
+        homeType,
+        spotId,
+        zone,
+        coord,
+        product,
+        mood,
+        lightsOn,
+        colorOverride,
+        wallSide,
+      }),
+    [plan, homeType, spotId, zone, coord, product, mood, lightsOn, colorOverride, wallSide],
   )
 
   useEffect(() => {
@@ -193,24 +165,24 @@ function PixelItemBadge({
     if (!cv) return
     const ctx = cv.getContext('2d')
     if (!ctx) return
-    if (cv.width !== spr.w || cv.height !== spr.h) {
-      cv.width = spr.w
-      cv.height = spr.h
+    const { sprite } = built
+    if (cv.width !== sprite.w || cv.height !== sprite.h) {
+      cv.width = sprite.w
+      cv.height = sprite.h
     }
     ctx.imageSmoothingEnabled = false
-    ctx.clearRect(0, 0, spr.w, spr.h)
-    blitFast(ctx, spr.buf, spr.w, spr.h, 1)
-    const isEmissive = lightsOn && (product.cat === 'lamp' || product.cat === 'lights')
-    applyCanvasMoodWash(ctx, spr.w, spr.h, mood, isEmissive ? 0.25 : 1.0)
-  }, [spr, mood, lightsOn, product.cat])
+    ctx.clearRect(0, 0, sprite.w, sprite.h)
+    blitFast(ctx, sprite.buf, sprite.w, sprite.h, 1)
+  }, [built])
 
   return (
     <canvas
       ref={ref}
-      width={spr.w}
-      height={spr.h}
-      className="px-canvas block drop-shadow-[0_3px_0_rgba(31,18,29,0.35)]"
-      style={{ width: spr.w, height: spr.h }}
+      width={built.sprite.w}
+      height={built.sprite.h}
+      data-room-upgrade={spotId}
+      data-upgrade-cat={product.cat}
+      className={className}
       aria-hidden="true"
     />
   )
@@ -245,12 +217,6 @@ function PixelAvatar({ shirt, hair, mood, facing = 1 }: { shirt: string; hair: s
       aria-hidden="true"
     />
   )
-}
-
-function speakerSizeClass(item?: Product): string {
-  if (!item?.isSpeaker) return ''
-  if (item.kind === 'theater') return 'scale-105'
-  return ''
 }
 
 function blitFast(ctx: CanvasRenderingContext2D, buf: (string | null)[], w: number, h: number, alpha = 1) {
@@ -1330,6 +1296,33 @@ export function Dollhouse({
       >
         <canvas ref={backRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={floorRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
+        {/* Floor-layer room upgrades (woven rugs) sit ON the floor, UNDER furniture & walls */}
+        {SPOTS.map(s => {
+          const item = placed[s.id] ? index[placed[s.id]] : undefined
+          if (!item || item.cat !== 'rug') return null
+          const c = resolveSpotCoord(s.id)
+          if (!c) return null
+          const spotZone = c.zone ?? s.room
+          const inFocus = !focusedRoom || focusedRoom === spotZone
+          return (
+            <PixelSpotUpgradeCanvas
+              key={`rf_${s.id}`}
+              plan={plan}
+              homeType={homeType}
+              spotId={s.id}
+              zone={spotZone}
+              coord={c}
+              product={item}
+              mood={mood}
+              lightsOn={lightsOn}
+              colorOverride={itemColors?.[s.id]}
+              wallSide={wallSideForSpot(homeType, s.id)}
+              className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
+                inFocus ? 'opacity-100' : 'opacity-40'
+              }`}
+            />
+          )
+        })}
         <canvas ref={furnRef} width={WORLD_W} height={WORLD_H} className="px-canvas pointer-events-none absolute inset-0 h-full w-full" />
         <canvas
           ref={lightRef}
@@ -1668,33 +1661,35 @@ export function Dollhouse({
           )
         })() : null}
 
-        {/* Room-upgrade string lights draped along walls / backyard pergola when bought */}
+        {/* Room-upgrade sprites for ALL non-rug categories (lights, plant, lamp, speaker, vase, scent, clock, art, chair) */}
         {SPOTS.map(s => {
           const item = placed[s.id] ? index[placed[s.id]] : undefined
-          if (!item || item.cat !== 'lights') return null
+          if (!item || item.cat === 'rug') return null
           const c = resolveSpotCoord(s.id)
           if (!c) return null
           const spotZone = c.zone ?? s.room
-          if (!hasRoomLightsLayout(homeType, spotZone)) return null
           const inFocus = !focusedRoom || focusedRoom === spotZone
           const spotLifted = activeRoom === spotZone
           const layer = (
-            <PixelRoomLightsCanvas
-              key={`rl_${s.id}`}
+            <PixelSpotUpgradeCanvas
+              key={`ro_${s.id}`}
               plan={plan}
               homeType={homeType}
+              spotId={s.id}
               zone={spotZone}
+              coord={c}
               product={item}
               mood={mood}
               lightsOn={lightsOn}
               colorOverride={itemColors?.[s.id]}
+              wallSide={wallSideForSpot(homeType, s.id)}
               className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
                 inFocus ? 'z-[14] opacity-100' : 'z-[11] opacity-30'
-              }`}
+              } ${justPlaced === s.id ? 'anim-pop' : ''}`}
             />
           )
           return spotLifted ? (
-            <div key={`rlw_${s.id}`} className="anim-room-float pointer-events-none absolute inset-0 z-[14]">
+            <div key={`row_${s.id}`} className="anim-room-float pointer-events-none absolute inset-0 z-[14]">
               {layer}
             </div>
           ) : (
@@ -1710,7 +1705,6 @@ export function Dollhouse({
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               const spotZone = c.zone ?? s.room
-              const isRoomLights = Boolean(item && item.cat === 'lights' && hasRoomLightsLayout(homeType, spotZone))
               const inFocus = !focusedRoom || focusedRoom === spotZone
               const spotLifted = activeRoom === spotZone
               const btnEl = (
@@ -1723,7 +1717,7 @@ export function Dollhouse({
                     onSpotClick?.(s.id)
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
-                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity duration-300 ease-out ${
+                  className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-300 ease-out ${
                     moveMode
                       ? 'pointer-events-none opacity-40'
                       : !item
@@ -1734,37 +1728,19 @@ export function Dollhouse({
                   }`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
-                  {item ? (
-                    isRoomLights ? (
-                      <span
-                        className="block size-3.5 border border-[#1f121d] bg-[#ffe066]/80 shadow-[0_0_6px_rgba(255,214,102,0.85)] transition group-hover:scale-125"
-                        style={itemColors?.[s.id] ? { background: itemColors[s.id] } : undefined}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <span
-                        key={placed[s.id]}
-                        className={`relative block ${speakerSizeClass(item)} ${
-                          justPlaced === s.id ? 'anim-pop' : ''
-                        }`}
-                      >
-                        {item.isSpeaker ? (
-                          <span
-                            className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
-                            aria-hidden="true"
-                          >
-                            ♪
-                          </span>
-                        ) : null}
-                        <PixelItemBadge
-                          product={item}
-                          mood={mood}
-                          colorOverride={itemColors?.[s.id]}
-                          lightsOn={lightsOn}
-                          wallSide={wallSideForSpot(homeType, s.id)}
-                        />
-                      </span>
-                    )
+                  {item?.cat === 'lights' ? (
+                    <span
+                      className="block size-3.5 border border-[#1f121d] bg-[#ffe066]/80 shadow-[0_0_6px_rgba(255,214,102,0.85)] transition group-hover:scale-125"
+                      style={itemColors?.[s.id] ? { background: itemColors[s.id] } : undefined}
+                      aria-hidden="true"
+                    />
+                  ) : item?.isSpeaker ? (
+                    <span
+                      className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
+                      aria-hidden="true"
+                    >
+                      ♪
+                    </span>
                   ) : null}
                 </button>
               )
@@ -1776,31 +1752,7 @@ export function Dollhouse({
                 btnEl
               )
             })
-          : SPOTS.map(s => {
-              const c = resolveSpotCoord(s.id)
-              const item = placed[s.id] ? index[placed[s.id]] : undefined
-              if (!c || !item) return null
-              const spotZone = c.zone ?? s.room
-              if (item.cat === 'lights' && hasRoomLightsLayout(homeType, spotZone)) return null
-              const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
-              return (
-                <div
-                  key={s.id}
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
-                >
-                  <span className={`block ${speakerSizeClass(item)}`}>
-                    <PixelItemBadge
-                      product={item}
-                      mood={mood}
-                      colorOverride={itemColors?.[s.id]}
-                      lightsOn={lightsOn}
-                      wallSide={wallSideForSpot(homeType, s.id)}
-                    />
-                  </span>
-                </div>
-              )
-            })}
+          : null}
         {lightingOverlay}
       </div>
     </div>

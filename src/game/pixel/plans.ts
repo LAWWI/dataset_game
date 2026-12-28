@@ -429,7 +429,7 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     l_wall: { gx: 0.5, gy: 5.0, z: 42, room: 'living' },
     l_floor: { gx: 6.0, gy: 4.0, z: 0, room: 'living' },
     l_scent: { gx: 2.8, gy: 7.5, z: 10, room: 'living' },
-    l_clock: { gx: 4.2, gy: 1.2, z: 36, room: 'living' },
+    l_clock: { gx: 4.6, gy: 0.2, z: 42, room: 'living' },
     l_shelf: { gx: 0.9, gy: 10.0, z: 34, room: 'living' },
     // bedroom (ห้องนอน · 8)
     b_bedside: { gx: 11.5, gy: 7.6, z: 16, room: 'bedroom' },
@@ -454,7 +454,7 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     l_tv: { gx: 6.9, gy: 6.4, z: 22, room: 'living' },
     l_sofa: { gx: 4.0, gy: 6.5, z: 16, room: 'living' },
     l_wall: { gx: 0.4, gy: 8.4, z: 36, room: 'living' },
-    l_floor: { gx: 7.5, gy: 4.5, z: 0, room: 'living' },
+    l_floor: { gx: 7.1, gy: 4.9, z: 0, room: 'living' },
     l_scent: { gx: 5.5, gy: 5.8, z: 10, room: 'living' },
     l_clock: { gx: 2.2, gy: 4.3, z: 32, room: 'living' },
     l_shelf: { gx: 0.9, gy: 6.8, z: 28, room: 'living' },

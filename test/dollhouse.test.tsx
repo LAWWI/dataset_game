@@ -147,7 +147,7 @@ describe('Dollhouse', () => {
       />,
     )
     const spotBtn = container.querySelector('button[data-spot="l_tv"]')!
-    expect(spotBtn.querySelector('canvas.px-canvas')).not.toBeNull()
+    expect(container.querySelector('canvas[data-room-upgrade="l_tv"].px-canvas')).not.toBeNull()
     expect(spotBtn.querySelector('img')).toBeNull()
   })
 
