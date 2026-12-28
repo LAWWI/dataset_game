@@ -8,6 +8,7 @@ import { scoreQuiz, type QuizAnswer } from './game/mbti'
 import type { TypeUses } from './game/uses'
 import { GAME_CATALOG, buildShops, productIndex } from './game/catalog'
 import { assessGame, buildGameLabels, fitLabels, fitPicks, mainSpeaker, spent, toPicks, type GameState } from './game/record'
+import { homeStats } from './game/homeStats'
 import { getSupabase, supabaseReady, TABLE } from './lib/supabase'
 import { respondentId, deviceKind } from './lib/anon'
 import { APP_VERSION, CONSENT_VERSION } from './config'
@@ -104,6 +105,13 @@ export default function App() {
       speaker_feature: fav?.feature ?? null,
       speaker_use: fav?.use ?? null,
       catalog_version: GAME_CATALOG,
+      // the home set up in the pixel-art game (3.13.0) and its score at the end, stored from 3.14.0
+      home_setup: {
+        home_type: homePrefs.homeType, theme: homePrefs.theme, palette: homePrefs.palette, mood: homePrefs.mood,
+        lights_on: homePrefs.lightsOn ?? true, item_colors: homePrefs.itemColors,
+      },
+      home_stats: (({ totals, synergyBonus, vibe }) => ({ ...totals, synergy_bonus: synergyBonus, vibe: vibe.id }))(
+        homeStats(state.placed, index, homePrefs.itemColors, homePrefs.homeType)),
       // no spending limit: spent_thb is the total of what is in the home
       spent_thb: spent(state.placed, index),
       shop_visits: state.visits.length,

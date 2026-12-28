@@ -23,6 +23,12 @@ export function flatten(r: Row): Row {
   const recs = (r.rec_feedback ?? []) as { item: string; basis: string; answer: string }[]
   const rec = (a: string, b?: string) => recs.filter(x => x.answer === a && (!b || x.basis === b)).map(x => x.item).join('|')
   Object.assign(out, { rec_yes: rec('yes'), rec_no: rec('no'), rec_similar_yes: rec('yes', 'similar'), rec_similar_no: rec('no', 'similar'), rec_random_yes: rec('yes', 'random'), rec_random_no: rec('no', 'random') })
+  // the home set up in the game and its Comfort / Harmony / Luxury score (3.14.0)
+  const hs = r.home_setup ?? {}, st = r.home_stats ?? {}
+  Object.assign(out, {
+    home_type: hs.home_type ?? '', home_theme: hs.theme ?? '', home_palette: hs.palette ?? '', home_mood: hs.mood ?? '',
+    home_comfort: st.comfort ?? '', home_harmony: st.harmony ?? '', home_luxury: st.luxury ?? '', home_vibe: st.vibe ?? '',
+  })
   for (const s of SPOTS) out[`placed_${s.id}`] = r.placed?.[s.id] ?? ''
   const lab = (r.speaker_labels ?? []) as Label[]
   const of = (v: string) => lab.filter(l => labelOf(l) === v).map(l => l.item).join('|')
