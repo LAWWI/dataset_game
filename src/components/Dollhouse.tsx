@@ -1733,13 +1733,7 @@ export function Dollhouse({
                   }`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
-                  {item?.cat === 'lights' ? (
-                    <span
-                      className="block size-3.5 border border-[#1f121d] bg-[#ffe066]/80 shadow-[0_0_6px_rgba(255,214,102,0.85)] transition group-hover:scale-125"
-                      style={itemColors?.[s.id] ? { background: itemColors[s.id] } : undefined}
-                      aria-hidden="true"
-                    />
-                  ) : item?.isSpeaker ? (
+                  {item?.isSpeaker ? (
                     <span
                       className="anim-note pointer-events-none absolute -top-3 left-1/2 text-xs font-bold text-coral drop-shadow-[0_1px_0_#fff]"
                       aria-hidden="true"
