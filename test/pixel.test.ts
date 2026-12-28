@@ -70,13 +70,15 @@ describe('pixel core & palettes', () => {
 })
 
 describe('floorplans & Style B sprites', () => {
-  it('maps all 21 House spots (living 7, bedroom 8, outdoor 2, patio 4) and 17 Apartment spots', () => {
+  it('maps all 21 spots identically across House (7+8+2+4) and Apartment (7+8+6)', () => {
     const allIds = SPOTS.map(s => s.id).sort()
     expect(allIds).toHaveLength(21)
     expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(allIds)
-    const aptIds = Object.keys(SPOT_COORDS.apartment).sort()
-    expect(aptIds).toHaveLength(17)
-    expect(aptIds.every(id => SPOT_COORDS.house[id].zone !== 'patio')).toBe(true)
+    expect(Object.keys(SPOT_COORDS.apartment).sort()).toEqual(allIds)
+    const balconyIds = Object.entries(SPOT_COORDS.apartment)
+      .filter(([, c]) => (c.zone ?? c.room) === 'outdoor')
+      .map(([id]) => id)
+    expect(balconyIds).toHaveLength(6)
   })
 
   it('has zero collisions across all default fixtures in House and Apartment', () => {

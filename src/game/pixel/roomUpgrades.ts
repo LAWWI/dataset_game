@@ -136,6 +136,13 @@ const ROOM_LIGHTS_LAYOUT: Record<HomeType, Record<string, { posts?: PostSpec[]; 
         { a: [2.5, 0.18, 58], b: [4.85, 0.18, 58], sag: 7, bulbs: 4 },
       ],
     },
+    outdoor: {
+      swags: [
+        // Glass balcony railing string lights along both outer rails
+        { a: [5.1, 0.1, 19], b: [7.9, 0.1, 19], sag: 5, bulbs: 5 },
+        { a: [7.9, 0.1, 19], b: [7.9, 3.9, 19], sag: 5, bulbs: 6 },
+      ],
+    },
   },
 }
 

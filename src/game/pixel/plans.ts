@@ -417,9 +417,9 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 }
 
 /**
- * Per-home spot coordinates:
- * - House: 21 spots across 4 playable zones (living 7, bedroom 8, outdoor 2, patio 4; 0 in kitchen/hall/bath/closet).
- * - Apartment: 17 non-patio spots across its 3 playable zones (living 7, bedroom 8, outdoor 2).
+ * Per-home spot coordinates (21 spots in BOTH House and Apartment):
+ * - House: living 7, bedroom 8, outdoor (หน้าบ้าน) 2, patio (สนามหลังบ้าน) 4; 0 in kitchen/hall/bath/closet.
+ * - Apartment: living 7, bedroom 8, outdoor (ระเบียงห้อง) 6; 0 in kitchen/bath.
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
   house: {
@@ -467,9 +467,13 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     custom_16: { gx: 1.5, gy: 2.2, z: 12, room: 'bedroom' },
     b_rug: { gx: 2.5, gy: 3.0, z: 0, room: 'bedroom' },
     b_art: { gx: 1.2, gy: 0.3, z: 36, room: 'bedroom' },
-    // outdoor (ระเบียงห้อง · 2)
-    o_garden: { gx: 6.5, gy: 1.5, z: 10, room: 'outdoor' },
-    o_rug: { gx: 6.4, gy: 2.6, z: 0, room: 'outdoor' },
+    // outdoor (ระเบียงห้อง · 6)
+    o_party: { gx: 5.6, gy: 0.7, z: 8, room: 'outdoor' },
+    custom_15: { gx: 6.8, gy: 0.9, z: 0, room: 'outdoor' },
+    o_garden: { gx: 5.6, gy: 2.0, z: 0, room: 'outdoor' },
+    custom_20: { gx: 5.6, gy: 3.3, z: 0, room: 'outdoor' },
+    o_rug: { gx: 6.3, gy: 2.4, z: 0, room: 'outdoor' },
+    custom_14: { gx: 6.6, gy: 0.2, z: 18, room: 'outdoor' },
   },
 }
 
