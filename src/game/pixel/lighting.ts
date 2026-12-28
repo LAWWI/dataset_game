@@ -2,20 +2,31 @@ import type { Product } from '../catalog'
 import { bayer, hexRgb, rgbHex, type Mood, type Pt } from './core'
 import { itemFootprint, tileToScreen, WORLD_H, WORLD_W, type GridItem, type HomeType, type HousePlan } from './plans'
 
-export type LightShape = 'quad' | 'square' | 'round'
+export type LightShape = 'quad' | 'square' | 'round' | 'poly'
+export type LightFalloff = 'center' | 'top' | 'bottom' | 'left' | 'right'
 
 export interface LightSource {
   id: string
   kind: 'window' | 'aquarium' | 'tv' | 'monitor' | 'stove' | 'ceiling' | 'item'
   shape: LightShape
-  /** Center point in screen space (used by round/square cutouts & stipple). */
+  /** Center point in screen space (used by round/square cutouts, rotation pivot & stipple). */
   cx: number
   cy: number
   /** Cutout & stipple radii (horizontal / vertical for square & round). */
   rx: number
   ry: number
+  /** Rotation angle in degrees (-180 to 180). */
+  angle?: number
   /** Exact 4-corner polygon in screen space (used when shape === 'quad'). */
   quad?: [Pt, Pt, Pt, Pt]
+  /** Freeform polygon vertices in screen space (used when shape === 'poly'). */
+  points?: Pt[]
+  /** Falloff direction (center = radial, edges = directional linear fade). */
+  falloff?: LightFalloff
+  /** Falloff exponent curve (default 1.0; higher = tighter bright core). */
+  falloffPow?: number
+  /** Show subtle ray-of-light beam edges & slow drifting dust motes. */
+  showRays?: boolean
   /** Optional beam start/end edges (for subtle ray-of-light side lines & dust motes). */
   edgeA?: Pt
   edgeB?: Pt
@@ -48,6 +59,11 @@ export interface LightSourceOverride {
   dy?: number
   rx?: number
   ry?: number
+  angle?: number
+  points?: Pt[]
+  falloff?: LightFalloff
+  falloffPow?: number
+  showRays?: boolean
   cutAlpha?: number
   cutScale?: number
   cutSoftness?: number
@@ -66,6 +82,11 @@ export interface CustomLightSpec {
   cy: number
   rx: number
   ry: number
+  angle?: number
+  points?: Pt[]
+  falloff?: LightFalloff
+  falloffPow?: number
+  showRays?: boolean
   innerHex: string
   outerHex: string
   cutAlpha: number
@@ -79,6 +100,8 @@ export interface CustomLightSpec {
 export interface LightingTuning {
   darkAlphaNight: number
   darkAlphaGolden: number
+  darkColorNight?: string
+  darkColorGolden?: string
   /** Global toggle to turn destination-out cutout carving ON/OFF for comparison. */
   cutoutEnabled?: boolean
   dotDensity: number
@@ -94,6 +117,8 @@ export const LIGHT_DOT_DENSITY = 0.45
 export const DEFAULT_LIGHTING_TUNING: LightingTuning = {
   darkAlphaNight: 0.56,
   darkAlphaGolden: 0.26,
+  darkColorNight: '#100b26',
+  darkColorGolden: '#4e1e20',
   cutoutEnabled: true,
   dotDensity: LIGHT_DOT_DENSITY,
   animSpeed: 1.0,
@@ -120,7 +145,67 @@ function cellHash(x: number, y: number): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295
 }
 
-/** Applies LightingEditor overrides & custom lights cleanly onto collected emitters. */
+export function rotatePt(p: Pt, cx: number, cy: number, deg: number): Pt {
+  if (!deg) return [p[0], p[1]]
+  const rad = (deg * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const dx = p[0] - cx
+  const dy = p[1] - cy
+  return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos]
+}
+
+export function polyCentroid(pts: Pt[]): Pt {
+  if (!pts.length) return [0, 0]
+  let sx = 0
+  let sy = 0
+  for (const [x, y] of pts) {
+    sx += x
+    sy += y
+  }
+  return [sx / pts.length, sy / pts.length]
+}
+
+export function pointInPoly(px: number, py: number, pts: Pt[]): boolean {
+  let inside = false
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]
+    const [xj, yj] = pts[j]
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** Converts any LightSource (quad, square, round, or poly) into editable world-space polygon vertices. */
+export function sourceToPoly(s: LightSource): Pt[] {
+  if (s.shape === 'poly' && s.points && s.points.length >= 3) {
+    return s.points.map(([x, y]) => [Math.round(x), Math.round(y)])
+  }
+  if (s.shape === 'quad' && s.quad) {
+    return s.quad.map(([x, y]) => [Math.round(x), Math.round(y)])
+  }
+  const ang = s.angle ?? 0
+  if (s.shape === 'square') {
+    const raw: Pt[] = [
+      [s.cx - s.rx, s.cy - s.ry],
+      [s.cx + s.rx, s.cy - s.ry],
+      [s.cx + s.rx, s.cy + s.ry],
+      [s.cx - s.rx, s.cy + s.ry],
+    ]
+    return raw.map(p => rotatePt(p, s.cx, s.cy, ang)).map(([x, y]) => [Math.round(x), Math.round(y)])
+  }
+  // Round → crisp 8-point octagon approximating the ellipse
+  const pts: Pt[] = []
+  for (let i = 0; i < 8; i++) {
+    const t = (i / 8) * Math.PI * 2
+    const p: Pt = [s.cx + Math.cos(t) * s.rx, s.cy + Math.sin(t) * s.ry]
+    const r = rotatePt(p, s.cx, s.cy, ang)
+    pts.push([Math.round(r[0]), Math.round(r[1])])
+  }
+  return pts
+}
+
+/** Applies LightingEditor overrides (position, rotation, freeform vertices, falloff, cutoff) & custom lights. */
 export function applyLightingTuning(base: LightSource[], tuning: LightingTuning | undefined, homeType: HomeType): LightSource[] {
   if (!tuning) return base
   const out: LightSource[] = []
@@ -133,22 +218,66 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
     }
     const dx = ov.dx ?? 0
     const dy = ov.dy ?? 0
+    const angle = ov.angle ?? s.angle ?? 0
+    const shape = ov.shape ?? s.shape
     const nextOuter = normHex(ov.outerHex, s.outerHex)
     const nextInner = normHex(ov.innerHex, s.innerHex)
-    const shiftPt = (p?: Pt): Pt | undefined => (p ? [p[0] + dx, p[1] + dy] : undefined)
-    const quad = s.quad ? (s.quad.map(p => [p[0] + dx, p[1] + dy] as Pt) as [Pt, Pt, Pt, Pt]) : undefined
+
+    if (shape === 'poly' && ov.points && ov.points.length >= 3) {
+      const shifted = ov.points.map(p => [p[0] + dx, p[1] + dy] as Pt)
+      const [pcx, pcy] = polyCentroid(shifted)
+      const rotated = angle ? shifted.map(p => rotatePt(p, pcx, pcy, angle)) : shifted
+      out.push({
+        ...s,
+        shape: 'poly',
+        cx: pcx,
+        cy: pcy,
+        rx: ov.rx ?? s.rx,
+        ry: ov.ry ?? s.ry,
+        angle,
+        points: rotated,
+        falloff: ov.falloff ?? s.falloff ?? 'center',
+        falloffPow: ov.falloffPow ?? s.falloffPow ?? 1.0,
+        showRays: ov.showRays ?? s.showRays,
+        innerHex: nextInner,
+        outerHex: nextOuter,
+        tintRgb: ov.outerHex ? hexRgb(nextOuter) : s.tintRgb,
+        tintAlpha: ov.tintAlpha ?? s.tintAlpha,
+        cutAlpha: ov.cutAlpha ?? s.cutAlpha,
+        cutScale: ov.cutScale ?? s.cutScale,
+        cutSoftness: ov.cutSoftness ?? s.cutSoftness,
+        cutShape: ov.cutShape ?? s.cutShape,
+        dotScale: ov.dotScale ?? s.dotScale,
+      })
+      continue
+    }
+
+    const cx = s.cx + dx
+    const cy = s.cy + dy
+    const xformPt = (p?: Pt): Pt | undefined => {
+      if (!p) return undefined
+      const shifted: Pt = [p[0] + dx, p[1] + dy]
+      return angle ? rotatePt(shifted, cx, cy, angle) : shifted
+    }
+    const quad = s.quad
+      ? (s.quad.map(p => xformPt(p) as Pt) as [Pt, Pt, Pt, Pt])
+      : undefined
     out.push({
       ...s,
-      shape: ov.shape ?? s.shape,
-      cx: s.cx + dx,
-      cy: s.cy + dy,
+      shape,
+      cx,
+      cy,
       rx: ov.rx ?? s.rx,
       ry: ov.ry ?? s.ry,
+      angle,
       quad,
-      edgeA: shiftPt(s.edgeA),
-      edgeB: shiftPt(s.edgeB),
-      edgeC: shiftPt(s.edgeC),
-      edgeD: shiftPt(s.edgeD),
+      falloff: ov.falloff ?? s.falloff,
+      falloffPow: ov.falloffPow ?? s.falloffPow,
+      showRays: ov.showRays ?? s.showRays,
+      edgeA: xformPt(s.edgeA),
+      edgeB: xformPt(s.edgeB),
+      edgeC: xformPt(s.edgeC),
+      edgeD: xformPt(s.edgeD),
       innerHex: nextInner,
       outerHex: nextOuter,
       tintRgb: ov.outerHex ? hexRgb(nextOuter) : s.tintRgb,
@@ -165,7 +294,38 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
     const inner = normHex(c.innerHex, '#fff9c4')
     const hw = Math.max(8, c.rx)
     const hh = Math.max(8, c.ry)
-    const quad: [Pt, Pt, Pt, Pt] | undefined =
+    const angle = c.angle ?? 0
+
+    if (c.shape === 'poly' && c.points && c.points.length >= 3) {
+      const [pcx, pcy] = polyCentroid(c.points)
+      const rotated = angle ? c.points.map(p => rotatePt(p, pcx, pcy, angle)) : c.points
+      out.push({
+        id: c.id,
+        kind: 'item',
+        shape: 'poly',
+        cx: pcx,
+        cy: pcy,
+        rx: hw,
+        ry: hh,
+        angle,
+        points: rotated,
+        falloff: c.falloff ?? 'center',
+        falloffPow: c.falloffPow ?? 1.0,
+        showRays: c.showRays,
+        innerHex: inner,
+        outerHex: outer,
+        tintRgb: hexRgb(outer),
+        tintAlpha: c.tintAlpha,
+        cutAlpha: c.cutAlpha,
+        cutScale: c.cutScale,
+        cutSoftness: c.cutSoftness,
+        cutShape: c.cutShape,
+        dotScale: c.dotScale,
+      })
+      continue
+    }
+
+    const baseQuad: [Pt, Pt, Pt, Pt] | undefined =
       c.shape === 'quad'
         ? [
             [c.cx - hw, c.cy - hh],
@@ -174,6 +334,9 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
             [c.cx - hw, c.cy + hh],
           ]
         : undefined
+    const quad = baseQuad
+      ? (baseQuad.map(p => (angle ? rotatePt(p, c.cx, c.cy, angle) : p)) as [Pt, Pt, Pt, Pt])
+      : undefined
     out.push({
       id: c.id,
       kind: 'item',
@@ -182,7 +345,15 @@ export function applyLightingTuning(base: LightSource[], tuning: LightingTuning 
       cy: c.cy,
       rx: hw,
       ry: hh,
+      angle,
       quad,
+      edgeA: quad?.[0],
+      edgeB: quad?.[1],
+      edgeC: quad?.[2],
+      edgeD: quad?.[3],
+      falloff: c.falloff,
+      falloffPow: c.falloffPow,
+      showRays: c.showRays,
       innerHex: inner,
       outerHex: outer,
       tintRgb: hexRgb(outer),
@@ -238,6 +409,7 @@ export function collectLightSources(opts: {
         edgeB: b,
         edgeC: c,
         edgeD: d,
+        showRays: true,
         innerHex: winIn,
         outerHex: winOut,
         tintRgb: winRgb,
@@ -264,6 +436,7 @@ export function collectLightSources(opts: {
         edgeB: b,
         edgeC: c,
         edgeD: d,
+        showRays: true,
         innerHex: winIn,
         outerHex: winOut,
         tintRgb: winRgb,
@@ -367,7 +540,7 @@ export function collectLightSources(opts: {
     }
   }
 
-  // 3. Cozy warm ceiling pools (original 9ae6020 sizes — keeps rooms softly inviting & readable at night!)
+  // 3. Cozy warm ceiling pools
   const ceilings: [string, number, number, number, number][] =
     homeType === 'house'
       ? [
@@ -484,15 +657,30 @@ export function collectLightSources(opts: {
   return out
 }
 
-function fillPoly(ctx: CanvasRenderingContext2D, pts: [Pt, Pt, Pt, Pt], fill: string | CanvasGradient) {
+function fillPoly(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string | CanvasGradient) {
+  if (pts.length < 3) return
   ctx.beginPath()
-  ctx.moveTo(pts[0][0], pts[0][1])
-  ctx.lineTo(pts[1][0], pts[1][1])
-  ctx.lineTo(pts[2][0], pts[2][1])
-  ctx.lineTo(pts[3][0], pts[3][1])
+  pts.forEach(([x, y], i) => {
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  })
   ctx.closePath()
   ctx.fillStyle = fill
   ctx.fill()
+}
+
+function polyBounds(pts: Pt[]): { minX: number; maxX: number; minY: number; maxY: number } {
+  let minX = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const [x, y] of pts) {
+    if (x < minX) minX = x
+    if (x > maxX) maxX = x
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+  }
+  return { minX, maxX, minY, maxY }
 }
 
 function carveRound(
@@ -503,10 +691,12 @@ function carveRound(
   ry: number,
   alpha: number,
   softness = 0.55,
+  angleDeg = 0,
 ) {
   const s = Math.max(0.02, Math.min(1, softness))
   ctx.save()
   ctx.translate(cx, cy)
+  if (angleDeg) ctx.rotate((angleDeg * Math.PI) / 180)
   ctx.scale(1, ry / Math.max(1, rx))
   const innerStop = Math.max(0.02, (1 - s) * 0.92)
   const g = ctx.createRadialGradient(0, 0, rx * innerStop * 0.5, 0, 0, rx)
@@ -528,11 +718,16 @@ function carveSquare(
   ry: number,
   alpha: number,
   softness = 0.55,
+  angleDeg = 0,
 ) {
   const s = Math.max(0, Math.min(1, softness))
+  ctx.save()
+  ctx.translate(cx, cy)
+  if (angleDeg) ctx.rotate((angleDeg * Math.PI) / 180)
   if (s <= 0.08) {
     ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`
-    ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2)
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2)
+    ctx.restore()
     return
   }
   const layers = Math.max(2, Math.round(2 + s * 6))
@@ -540,7 +735,25 @@ function carveSquare(
     const t = 1 - (i / layers) * s
     const a = (alpha / layers) * (0.65 + (i / layers) * 0.7)
     ctx.fillStyle = `rgba(0,0,0,${Math.min(1, a).toFixed(3)})`
-    ctx.fillRect(cx - rx * t, cy - ry * t, rx * 2 * t, ry * 2 * t)
+    ctx.fillRect(-rx * t, -ry * t, rx * 2 * t, ry * 2 * t)
+  }
+  ctx.restore()
+}
+
+function carvePoly(ctx: CanvasRenderingContext2D, pts: Pt[], alpha: number, scale = 1, softness = 0.55) {
+  if (pts.length < 3) return
+  const [cx, cy] = polyCentroid(pts)
+  const s = Math.max(0, Math.min(1, softness))
+  const scalePts = (k: number): Pt[] => pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])
+  if (s <= 0.08) {
+    fillPoly(ctx, scalePts(scale), `rgba(0,0,0,${alpha.toFixed(3)})`)
+    return
+  }
+  const layers = Math.max(2, Math.round(2 + s * 5))
+  for (let i = 0; i < layers; i++) {
+    const t = scale * (1 - (i / layers) * s)
+    const a = (alpha / layers) * (0.65 + (i / layers) * 0.7)
+    fillPoly(ctx, scalePts(t), `rgba(0,0,0,${Math.min(1, a).toFixed(3)})`)
   }
 }
 
@@ -552,9 +765,11 @@ function softGlow(
   ry: number,
   rgb: [number, number, number],
   alpha: number,
+  angleDeg = 0,
 ) {
   ctx.save()
   ctx.translate(cx, cy)
+  if (angleDeg) ctx.rotate((angleDeg * Math.PI) / 180)
   ctx.scale(1, ry / Math.max(1, rx))
   const g = ctx.createRadialGradient(0, 0, 2, 0, 0, rx)
   g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`)
@@ -565,6 +780,32 @@ function softGlow(
   ctx.arc(0, 0, rx, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
+}
+
+function fillPolyGlow(ctx: CanvasRenderingContext2D, s: LightSource, pts: Pt[], alpha: number) {
+  if (pts.length < 3) return
+  const b = polyBounds(pts)
+  const falloff = s.falloff ?? 'center'
+  const c0 = `rgba(${s.tintRgb[0]},${s.tintRgb[1]},${s.tintRgb[2]},${alpha.toFixed(3)})`
+  if (falloff === 'center') {
+    const rad = Math.max(12, Math.hypot(b.maxX - b.minX, b.maxY - b.minY) * 0.55)
+    const g = ctx.createRadialGradient(s.cx, s.cy, 2, s.cx, s.cy, rad)
+    g.addColorStop(0, c0)
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    fillPoly(ctx, pts, g)
+    return
+  }
+  const g =
+    falloff === 'top'
+      ? ctx.createLinearGradient(0, b.minY, 0, b.maxY)
+      : falloff === 'bottom'
+        ? ctx.createLinearGradient(0, b.maxY, 0, b.minY)
+        : falloff === 'left'
+          ? ctx.createLinearGradient(b.minX, 0, b.maxX, 0)
+          : ctx.createLinearGradient(b.maxX, 0, b.minX, 0)
+  g.addColorStop(0, c0)
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  fillPoly(ctx, pts, g)
 }
 
 /** 1px fine stipple pixel with calm, slow, sparse glitter twinkle. */
@@ -603,21 +844,26 @@ function drawRoundStipple(
   animate: boolean,
   glitterAmt = 0.28,
 ) {
-  const gx0 = Math.round(s.cx)
-  const gy0 = Math.round(s.cy)
-  const rx = Math.round(s.rx)
-  const ry = Math.round(s.ry)
-  for (let dy = -ry; dy <= ry; dy++) {
-    const ny = dy / Math.max(1, ry)
-    const py = gy0 + dy
-    if (py < 0 || py >= WORLD_H) continue
-    for (let dx = -rx; dx <= rx; dx++) {
-      const nx = dx / Math.max(1, rx)
-      const dist = Math.hypot(nx, ny)
+  const angle = s.angle ?? 0
+  const pow = s.falloffPow ?? 1.0
+  const rad = (-angle * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const span = Math.ceil(Math.hypot(s.rx, s.ry))
+  const minX = Math.max(0, Math.floor(s.cx - span))
+  const maxX = Math.min(WORLD_W - 1, Math.ceil(s.cx + span))
+  const minY = Math.max(0, Math.floor(s.cy - span))
+  const maxY = Math.min(WORLD_H - 1, Math.ceil(s.cy + span))
+
+  for (let py = minY; py <= maxY; py++) {
+    const dy = py - s.cy
+    for (let px = minX; px <= maxX; px++) {
+      const dx = px - s.cx
+      const lx = angle ? dx * cos - dy * sin : dx
+      const ly = angle ? dx * sin + dy * cos : dy
+      const dist = Math.hypot(lx / Math.max(1, s.rx), ly / Math.max(1, s.ry))
       if (dist > 1) continue
-      const px = gx0 + dx
-      if (px < 0 || px >= WORLD_W) continue
-      const f = 1 - dist
+      const f = Math.pow(1 - dist, pow)
       if (f * airDensity <= bayer(px, py)) continue
       const isInner = f > 0.55
       drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.78 : 0.34 + f * 0.58, timeSec, animate, glitterAmt)
@@ -634,21 +880,26 @@ function drawSquareStipple(
   animate: boolean,
   glitterAmt = 0.28,
 ) {
-  const gx0 = Math.round(s.cx)
-  const gy0 = Math.round(s.cy)
-  const rx = Math.round(s.rx)
-  const ry = Math.round(s.ry)
-  for (let dy = -ry; dy <= ry; dy++) {
-    const ny = Math.abs(dy) / Math.max(1, ry)
-    const py = gy0 + dy
-    if (py < 0 || py >= WORLD_H) continue
-    for (let dx = -rx; dx <= rx; dx++) {
-      const nx = Math.abs(dx) / Math.max(1, rx)
-      const dBox = Math.max(nx, ny)
+  const angle = s.angle ?? 0
+  const pow = s.falloffPow ?? 1.0
+  const rad = (-angle * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const span = Math.ceil(Math.hypot(s.rx, s.ry))
+  const minX = Math.max(0, Math.floor(s.cx - span))
+  const maxX = Math.min(WORLD_W - 1, Math.ceil(s.cx + span))
+  const minY = Math.max(0, Math.floor(s.cy - span))
+  const maxY = Math.min(WORLD_H - 1, Math.ceil(s.cy + span))
+
+  for (let py = minY; py <= maxY; py++) {
+    const dy = py - s.cy
+    for (let px = minX; px <= maxX; px++) {
+      const dx = px - s.cx
+      const lx = angle ? dx * cos - dy * sin : dx
+      const ly = angle ? dx * sin + dy * cos : dy
+      const dBox = Math.max(Math.abs(lx) / Math.max(1, s.rx), Math.abs(ly) / Math.max(1, s.ry))
       if (dBox > 1) continue
-      const px = gx0 + dx
-      if (px < 0 || px >= WORLD_W) continue
-      const f = 1 - dBox
+      const f = Math.pow(1 - dBox, pow)
       if (f * airDensity <= bayer(px, py)) continue
       const isInner = f > 0.52
       drawStippleDot(ctx, px, py, s.innerHex, s.outerHex, isInner, isInner ? 0.8 : 0.34 + f * 0.6, timeSec, animate, glitterAmt)
@@ -667,12 +918,12 @@ function drawQuadStipple(
 ) {
   if (!s.quad) return
   const [a, b, c, d] = s.quad
-  const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0], d[0])))
-  const maxX = Math.min(WORLD_W - 1, Math.ceil(Math.max(a[0], b[0], c[0], d[0])))
-  const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1], d[1])))
-  const maxY = Math.min(WORLD_H - 1, Math.ceil(Math.max(a[1], b[1], c[1], d[1])))
-  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) =>
-    (qx - px) * (ry - py) - (qy - py) * (rx - px)
+  const pow = s.falloffPow ?? 1.0
+  const { minX: rMinX, maxX: rMaxX, minY: rMinY, maxY: rMaxY } = polyBounds(s.quad)
+  const minX = Math.max(0, Math.floor(rMinX))
+  const maxX = Math.min(WORLD_W - 1, Math.ceil(rMaxX))
+  const minY = Math.max(0, Math.floor(rMinY))
+  const maxY = Math.min(WORLD_H - 1, Math.ceil(rMaxY))
   const mx0 = (a[0] + b[0]) * 0.5
   const my0 = (a[1] + b[1]) * 0.5
   const mx1 = (c[0] + d[0]) * 0.5
@@ -683,16 +934,49 @@ function drawQuadStipple(
 
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
-      const c1 = cross(a[0], a[1], b[0], b[1], x, y)
-      const c2 = cross(b[0], b[1], c[0], c[1], x, y)
-      const c3 = cross(c[0], c[1], d[0], d[1], x, y)
-      const c4 = cross(d[0], d[1], a[0], a[1], x, y)
-      const inside = (c1 >= 0 && c2 >= 0 && c3 >= 0 && c4 >= 0) || (c1 <= 0 && c2 <= 0 && c3 <= 0 && c4 <= 0)
-      if (!inside) continue
+      if (!pointInPoly(x, y, s.quad)) continue
       const prog = Math.max(0, Math.min(1, ((x - mx0) * vx + (y - my0) * vy) / denom))
-      const f = (1 - prog * 0.86) * airDensity
+      const f = Math.pow(1 - prog * 0.86, pow) * airDensity
       if (f <= bayer(x, y)) continue
       drawStippleDot(ctx, x, y, s.innerHex, s.outerHex, prog < 0.35, 0.62 * (1 - prog * 0.52), timeSec, animate, glitterAmt)
+    }
+  }
+  ctx.globalAlpha = 1
+}
+
+function drawPolyStipple(
+  ctx: CanvasRenderingContext2D,
+  s: LightSource,
+  airDensity: number,
+  timeSec: number,
+  animate: boolean,
+  glitterAmt = 0.28,
+) {
+  const pts = s.points
+  if (!pts || pts.length < 3) return
+  const pow = s.falloffPow ?? 1.0
+  const falloff = s.falloff ?? 'center'
+  const b = polyBounds(pts)
+  const minX = Math.max(0, Math.floor(b.minX))
+  const maxX = Math.min(WORLD_W - 1, Math.ceil(b.maxX))
+  const minY = Math.max(0, Math.floor(b.minY))
+  const maxY = Math.min(WORLD_H - 1, Math.ceil(b.maxY))
+  const bw = Math.max(1, b.maxX - b.minX)
+  const bh = Math.max(1, b.maxY - b.minY)
+  const maxR = Math.max(1, Math.hypot(bw, bh) * 0.52)
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!pointInPoly(x, y, pts)) continue
+      let prog: number
+      if (falloff === 'center') prog = Math.min(1, Math.hypot(x - s.cx, y - s.cy) / maxR)
+      else if (falloff === 'top') prog = (y - b.minY) / bh
+      else if (falloff === 'bottom') prog = (b.maxY - y) / bh
+      else if (falloff === 'left') prog = (x - b.minX) / bw
+      else prog = (b.maxX - x) / bw
+      const f = Math.pow(Math.max(0, 1 - prog * 0.9), pow) * airDensity
+      if (f <= bayer(x, y)) continue
+      drawStippleDot(ctx, x, y, s.innerHex, s.outerHex, prog < 0.38, 0.72 * (1 - prog * 0.5), timeSec, animate, glitterAmt)
     }
   }
   ctx.globalAlpha = 1
@@ -711,7 +995,7 @@ function drawPlusGlint(ctx: CanvasRenderingContext2D, x: number, y: number, colo
 }
 
 /**
- * Original 9ae6020 single-layer lighting renderer (doors removed, LightingEditor cutoff controls kept!):
+ * Single-layer lighting renderer (doors removed, rotation + freeform polygon + cutoff controls!):
  * destination-out carved darkness + soft screen bounce + 1px fine shaped stipple (45% density) + calm glitter.
  */
 export function renderLightingFrame(
@@ -739,11 +1023,13 @@ export function renderLightingFrame(
   // 1) Carved darkness mask (destination-out!) — removes dark film inside light pools!
   const nightA = tuning?.darkAlphaNight ?? 0.56
   const goldenA = tuning?.darkAlphaGolden ?? 0.26
+  const [nr, ng, nb] = hexRgb(normHex(tuning?.darkColorNight, '#100b26'))
+  const [gr, gg, gb] = hexRgb(normHex(tuning?.darkColorGolden, '#4e1e20'))
   const maskTint =
     mood === 'night' && nightA > 0.005
-      ? `rgba(16, 11, 38, ${nightA.toFixed(3)})`
+      ? `rgba(${nr}, ${ng}, ${nb}, ${nightA.toFixed(3)})`
       : mood === 'golden' && goldenA > 0.005
-        ? `rgba(78, 30, 32, ${goldenA.toFixed(3)})`
+        ? `rgba(${gr}, ${gg}, ${gb}, ${goldenA.toFixed(3)})`
         : null
 
   if (maskTint) {
@@ -756,14 +1042,7 @@ export function renderLightingFrame(
 
       dctx.globalCompositeOperation = 'destination-out'
       if (excludeDarkPoly && excludeDarkPoly.length >= 3) {
-        dctx.beginPath()
-        excludeDarkPoly.forEach(([x, y], i) => {
-          if (i === 0) dctx.moveTo(x, y)
-          else dctx.lineTo(x, y)
-        })
-        dctx.closePath()
-        dctx.fillStyle = 'rgba(0,0,0,1)'
-        dctx.fill()
+        fillPoly(dctx, excludeDarkPoly, 'rgba(0,0,0,1)')
       }
       if (tuning?.cutoutEnabled !== false) {
         for (const s of active) {
@@ -771,7 +1050,10 @@ export function renderLightingFrame(
           const cScale = s.cutScale ?? 1
           const cSoft = s.cutSoftness ?? 0.55
           const cShape = s.cutShape ?? s.shape
-          if (cShape === 'quad' && s.quad) {
+          const ang = s.angle ?? 0
+          if (cShape === 'poly' && s.points && s.points.length >= 3) {
+            carvePoly(dctx, s.points, s.cutAlpha, cScale, cSoft)
+          } else if (cShape === 'quad' && s.quad) {
             const scaledQuad = (
               cScale === 1
                 ? s.quad
@@ -793,9 +1075,11 @@ export function renderLightingFrame(
               fillPoly(dctx, scaledQuad, g)
             }
           } else if (cShape === 'square') {
-            carveSquare(dctx, s.cx, s.cy, s.rx * 1.45 * cScale, s.ry * 1.45 * cScale, s.cutAlpha, cSoft)
+            carveSquare(dctx, s.cx, s.cy, s.rx * 1.45 * cScale, s.ry * 1.45 * cScale, s.cutAlpha, cSoft, ang)
+          } else if (s.shape === 'poly' && s.points && s.points.length >= 3 && !s.cutShape) {
+            carvePoly(dctx, s.points, s.cutAlpha, cScale, cSoft)
           } else {
-            carveRound(dctx, s.cx, s.cy, s.rx * 1.45 * cScale, s.ry * 1.45 * cScale, s.cutAlpha, cSoft)
+            carveRound(dctx, s.cx, s.cy, s.rx * 1.45 * cScale, s.ry * 1.45 * cScale, s.cutAlpha, cSoft, ang)
           }
         }
       }
@@ -809,14 +1093,16 @@ export function renderLightingFrame(
   ctx.globalCompositeOperation = 'screen'
   for (const s of active) {
     if (s.tintAlpha <= 0.005) continue
-    if (s.shape === 'quad' && s.quad) {
+    if (s.shape === 'poly' && s.points && s.points.length >= 3) {
+      fillPolyGlow(ctx, s, s.points, s.tintAlpha * k)
+    } else if (s.shape === 'quad' && s.quad) {
       const [a, b, c, d] = s.quad
       const g = ctx.createLinearGradient((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (c[0] + d[0]) * 0.5, (c[1] + d[1]) * 0.5)
       g.addColorStop(0, `rgba(${s.tintRgb[0]},${s.tintRgb[1]},${s.tintRgb[2]},${(s.tintAlpha * k).toFixed(3)})`)
       g.addColorStop(1, 'rgba(0,0,0,0)')
       fillPoly(ctx, s.quad, g)
     } else {
-      softGlow(ctx, s.cx, s.cy, s.rx * 1.25, s.ry * 1.25, s.tintRgb, s.tintAlpha * k)
+      softGlow(ctx, s.cx, s.cy, s.rx * 1.25, s.ry * 1.25, s.tintRgb, s.tintAlpha * k, s.angle ?? 0)
     }
   }
   ctx.restore()
@@ -824,43 +1110,47 @@ export function renderLightingFrame(
   // 3) 1px fine shaped Bayer 4x4 stipple at 45% dot density with calm glitter
   const moodDensity = baseDensity * (mood === 'day' ? 0.42 : mood === 'golden' ? 0.85 : 1.0)
   for (const s of active) {
-    if (s.kind === 'ceiling') continue
+    if (s.kind === 'ceiling' && s.shape !== 'poly') continue
     const d = moodDensity * s.dotScale
     if (d <= 0.005) continue
-    if (s.shape === 'quad') drawQuadStipple(ctx, s, d, tEff, animate, glitterAmt)
+    if (s.shape === 'poly') drawPolyStipple(ctx, s, d, tEff, animate, glitterAmt)
+    else if (s.shape === 'quad') drawQuadStipple(ctx, s, d, tEff, animate, glitterAmt)
     else if (s.shape === 'square') drawSquareStipple(ctx, s, d, tEff, animate, glitterAmt)
     else drawRoundStipple(ctx, s, d, tEff, animate, glitterAmt)
   }
 
-  // 4) Window ray-of-light beam edges + calm slow dust motes + aquarium bubbles + rare '+' glints
+  // 4) Optional ray-of-light beam edges + calm slow dust motes + aquarium bubbles + rare '+' glints
   const edgeCol =
     mood === 'day' ? 'rgba(255,250,210,0.48)' : mood === 'golden' ? 'rgba(255,210,130,0.58)' : 'rgba(165,198,255,0.44)'
 
   for (const s of active) {
-    if (s.kind === 'window' && s.edgeA && s.edgeB && s.edgeC && s.edgeD) {
+    const showBeamRays = s.showRays ?? s.kind === 'window'
+    const ra = s.edgeA ?? s.quad?.[0] ?? (s.shape === 'poly' ? s.points?.[0] : undefined)
+    const rb = s.edgeB ?? s.quad?.[1] ?? (s.shape === 'poly' ? s.points?.[1] : undefined)
+    const rc = s.edgeC ?? s.quad?.[2] ?? (s.shape === 'poly' ? s.points?.[2] : undefined)
+    const rd = s.edgeD ?? s.quad?.[3] ?? (s.shape === 'poly' ? s.points?.[3] : undefined)
+
+    if (showBeamRays && ra && rb && rc && rd) {
       ctx.save()
       ctx.strokeStyle = edgeCol
       ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.moveTo(s.edgeA[0], s.edgeA[1])
-      ctx.lineTo(s.edgeD[0], s.edgeD[1])
-      ctx.moveTo(s.edgeB[0], s.edgeB[1])
-      ctx.lineTo(s.edgeC[0], s.edgeC[1])
+      ctx.moveTo(ra[0], ra[1])
+      ctx.lineTo(rd[0], rd[1])
+      ctx.moveTo(rb[0], rb[1])
+      ctx.lineTo(rc[0], rc[1])
       ctx.stroke()
       ctx.restore()
 
       for (let i = 0; i < 4; i++) {
         const u = ((i * 0.27 + 0.14) % 0.8) + 0.1
         const prog = animate ? (i * 0.25 + tEff * (0.022 + (i % 2) * 0.008)) % 1 : 0.25 + i * 0.18
-        const ax = s.edgeA[0] + (s.edgeB[0] - s.edgeA[0]) * u
-        const ay = s.edgeA[1] + (s.edgeB[1] - s.edgeA[1]) * u
-        const bx = s.edgeD[0] + (s.edgeC[0] - s.edgeD[0]) * u
-        const by = s.edgeD[1] + (s.edgeC[1] - s.edgeD[1]) * u
+        const ax = ra[0] + (rb[0] - ra[0]) * u
+        const ay = ra[1] + (rb[1] - ra[1]) * u
+        const bx = rd[0] + (rc[0] - rd[0]) * u
+        const by = rd[1] + (rc[1] - rd[1]) * u
         const sway = animate ? Math.sin(tEff * 0.45 + i * 2.1) * 2.4 : 0
-        const x = Math.round(ax + (bx - ax) * prog + sway)
-        const y = Math.round(ay + (by - ay) * prog)
-        const a = Math.sin(prog * Math.PI) * (mood === 'day' ? 0.6 : 0.85)
-        drawPlusGlint(ctx, x, y, s.innerHex, a)
+        drawPlusGlint(ctx, Math.round(ax + (bx - ax) * prog + sway), Math.round(ay + (by - ay) * prog), s.innerHex, Math.sin(prog * Math.PI) * (mood === 'day' ? 0.6 : 0.85))
       }
     } else if (s.kind === 'aquarium') {
       for (let i = 0; i < 3; i++) {

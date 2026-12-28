@@ -6,6 +6,8 @@ import {
   applyLightingTuning,
   collectLightSources,
   renderLightingFrame,
+  rotatePt,
+  sourceToPoly,
 } from '../src/game/pixel/lighting'
 import { HOUSE_PLANS, SPOT_COORDS, defaultFixtures } from '../src/game/pixel/plans'
 
@@ -39,6 +41,7 @@ function makeMockCtx() {
     save: () => {},
     restore: () => {},
     translate: () => {},
+    rotate: () => {},
     scale: () => {},
     beginPath: () => {},
     moveTo: () => {},
@@ -199,5 +202,79 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       { mood: 'night', lightsOn: true, timeSec: 0, animate: false, tuning: { ...DEFAULT_LIGHTING_TUNING, cutoutEnabled: false } },
     )
     expect(darkNoCut.ops.gradients).toBe(0)
+  })
+
+  it('supports rotation and freeform polygon lighting with directional falloff', () => {
+    const r = rotatePt([10, 0], 0, 0, 90)
+    expect(Math.round(r[0])).toBe(0)
+    expect(Math.round(r[1])).toBe(10)
+
+    const plan = HOUSE_PLANS.house
+    const base = collectLightSources({
+      plan,
+      homeType: 'house',
+      fixtures: defaultFixtures('house'),
+      placed: {},
+      index,
+      resolveSpot: sid => SPOT_COORDS.house[sid] ?? null,
+      mood: 'night',
+    })
+    const win = base.find(s => s.kind === 'window')!
+    const polyPts = sourceToPoly(win)
+    expect(polyPts.length).toBe(4)
+
+    const tuned = applyLightingTuning(
+      base,
+      {
+        ...DEFAULT_LIGHTING_TUNING,
+        darkColorNight: '#1c1030',
+        custom: {
+          house: [
+            {
+              id: 'free_1',
+              label: 'Freeform Beam',
+              shape: 'poly',
+              cx: 480,
+              cy: 280,
+              rx: 40,
+              ry: 40,
+              angle: 30,
+              points: [
+                [440, 220],
+                [520, 220],
+                [560, 340],
+                [400, 340],
+              ],
+              falloff: 'top',
+              falloffPow: 1.5,
+              showRays: true,
+              innerHex: '#fff9c4',
+              outerHex: '#ffaa33',
+              cutAlpha: 0.9,
+              tintAlpha: 0.25,
+              dotScale: 1,
+            },
+          ],
+          apartment: [],
+        },
+      },
+      'house',
+    )
+    const free = tuned.find(s => s.id === 'free_1')!
+    expect(free.shape).toBe('poly')
+    expect(free.points).toHaveLength(4)
+    expect(free.angle).toBe(30)
+    expect(free.falloff).toBe('top')
+
+    const mainCtx = makeMockCtx()
+    const darkCtx = makeMockCtx()
+    renderLightingFrame(
+      mainCtx.ctx,
+      { getContext: () => darkCtx.ctx } as unknown as HTMLCanvasElement,
+      [free],
+      { mood: 'night', lightsOn: true, timeSec: 1.0, animate: true },
+    )
+    expect(mainCtx.ops.rects).toBeGreaterThan(200)
+    expect(darkCtx.ops.history).toContain('destination-out')
   })
 })
