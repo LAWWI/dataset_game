@@ -7,7 +7,7 @@ import { SPOT_COORDS, HOUSE_PLANS, defaultFixtures, type GridItem, type HomeType
 import { spent, type GameState, type Visit } from '../game/record'
 import { MAX_RECS, REC_AT, nextRec, type RecAnswer } from '../game/recommend'
 import { MIN_ITEMS, MIN_SPEAKERS, homeScore, quests } from '../game/score'
-import { isMuted, setMuted, sfx, speakerChord } from '../game/sfx'
+import { isMuted, setBgmMood, setMuted, sfx, speakerChord, startBgm, stopBgm } from '../game/sfx'
 import { AvatarFigure } from './Avatar'
 import { AVATARS } from '../game/avatars'
 import { Dollhouse } from './Dollhouse'
@@ -108,6 +108,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t) }, [toast])
   useEffect(() => { if (!walking) return; const t = setTimeout(() => setWalking(false), 600); return () => clearTimeout(t) }, [walking, me])
   useEffect(() => { onHomePrefsChange?.({ homeType, mood, palette, theme, itemColors, lightsOn }) }, [homeType, mood, palette, theme, itemColors, lightsOn, onHomePrefsChange])
+  useEffect(() => { setBgmMood(mood) }, [mood])
+  useEffect(() => () => stopBgm(), [])
 
   const total = spent(placed, index)
   const score = homeScore(placed, index)
@@ -373,7 +375,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             <li key={t} className="border-2 border-[#1f121d] bg-[#3b2170] p-3.5 shadow-[3px_3px_0_#1f121d]"><span className="text-xl" aria-hidden="true">{e}</span><p className="mt-1 text-sm font-semibold">{t}</p><p className="text-xs text-white/80">{d}</p></li>
           ))}
         </ol>
-        <div className="mt-6"><Button onClick={() => { sfx.door(); setPhase('play') }}>เริ่มแต่งบ้าน</Button></div>
+        <div className="mt-6"><Button onClick={() => { sfx.door(); startBgm(mood); setPhase('play') }}>เริ่มแต่งบ้าน</Button></div>
       </main>
     </div>
   )
