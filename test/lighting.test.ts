@@ -70,8 +70,8 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
   const lightsId = Object.keys(index).find(id => index[id].cat === 'lights')!
   const speakerId = Object.keys(index).find(id => index[id].isSpeaker)!
 
-  it('locks baked dot density at 0.01, omits door lights, and preserves shaped emitters', () => {
-    expect(LIGHT_DOT_DENSITY).toBe(0.01)
+  it('locks baked dot density at 0, omits door lights, and preserves shaped emitters', () => {
+    expect(LIGHT_DOT_DENSITY).toBe(0)
 
     for (const homeType of ['house', 'apartment'] as const) {
       const plan = HOUSE_PLANS[homeType]
@@ -152,7 +152,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       sources,
       { mood: 'night', lightsOn: false, timeSec: 1.5, animate: false },
     )
-    // With dotDensity at 0.01, both ON/OFF emit very sparse stipple; verify ON carves strictly more gradients than OFF
+    // With dotDensity at 0, stipple is skipped; verify ON carves strictly more gradients than OFF
     expect(onDark.ops.gradients).toBeGreaterThan(offDark.ops.gradients)
   })
 

@@ -112,7 +112,7 @@ export interface LightingTuning {
   custom: Record<HomeType, CustomLightSpec[]>
 }
 
-export const LIGHT_DOT_DENSITY = 0.01
+export const LIGHT_DOT_DENSITY = 0
 
 export const DEFAULT_LIGHTING_TUNING: LightingTuning = {
   darkAlphaNight: 0.56,
