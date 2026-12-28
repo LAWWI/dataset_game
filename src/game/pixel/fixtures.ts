@@ -205,17 +205,17 @@ export function drawFixtureToPx(
       return
     }
     const faceNegX = facing === 'nx'
-    // 4 tapered legs w/ brass caps
+    // 4 tapered legs w/ brass caps (seated solidly beneath plinth, zero floating gap)
     for (const [lu, lv] of [
-      [0.18, 0.18],
-      [fp.w - 0.4, 0.18],
-      [0.18, fp.d - 0.4],
-      [fp.w - 0.4, fp.d - 0.4],
+      [0.16, 0.16],
+      [fp.w - 0.38, 0.16],
+      [0.16, fp.d - 0.38],
+      [fp.w - 0.38, fp.d - 0.38],
     ]) {
-      px.isoBoxD(Iw, lu, lv, 0.22, 0.22, 4.5, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+      px.isoBoxD(Iw, lu, lv, 0.22, 0.22, 4.6, pal.woodD, pal.woodM, pal.woodL, INK_IN)
       px.isoBoxD(Iw, lu, lv, 0.22, 0.22, 1.2, pal.accD, brass, pal.accT, INK_IN)
     }
-    const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 4.5)
+    const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 4.4)
     // Solid wood plinth
     px.isoBoxD(Ib, 0.08, 0.08, fp.w - 0.16, fp.d - 0.16, 4.2, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
 
@@ -224,32 +224,33 @@ export function drawFixtureToPx(
     if (faceNegX) {
       // Backrest sits on +x (near-right side); seat cushions open toward -x (toward h_tv!)
       const seatW = fp.w - 0.62
-      // Far armrest
-      px.isoBoxD(Is, 0.08, 0.08, fp.w - 0.16, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
+      // Far armrest stops flush at backrest inner edge (no jagged corner notch!)
+      px.isoBoxD(Is, 0.08, 0.08, fp.w - 0.6, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
       // 2 plump seat cushions facing -x
       px.isoBoxD(Is, 0.08, 0.36, seatW, midV - 0.36, 7.2, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
       px.isoBoxD(Is, 0.08, midV, seatW, midV - 0.36, 7.2, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
-      // Two cozy throw pillows leaning against +x backrest
-      px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), seatW - 0.42, 0.46, 0.42, 0.64, 5.5, pal.accD, pal.accM, pal.accT, INK_IN)
-      px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), seatW - 0.42, fp.d - 1.12, 0.42, 0.64, 5.5, pal.secD, pal.secM, pal.secT, INK_IN)
+      // Two cozy throw pillows tucked cleanly against +x backrest
+      px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), seatW - 0.42, 0.46, 0.4, 0.62, 4.6, pal.accD, pal.accM, pal.accT, INK_IN, cream)
+      px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), seatW - 0.42, fp.d - 1.1, 0.4, 0.62, 4.6, pal.secD, pal.secM, pal.secT, INK_IN, cream)
       // Folded throw blanket draped gently along far seat edge
       px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), 0.12, 0.55, 0.55, 0.58, 1.4, pal.accD, pal.accM, pal.accT, INK_IN)
-      // Tall curved backrest on +x side (facing -x!)
+      // Tall continuous backrest on +x side (facing -x!)
       px.isoBoxD(Is, fp.w - 0.52, 0.08, 0.44, fp.d - 0.16, 17, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
       px.line(...Is(fp.w - 0.08, 0.35, 11.5), ...Is(fp.w - 0.08, fp.d - 0.35, 11.5), pal.priHi)
       px.line(...Is(fp.w - 0.08, 0.35, 3.5), ...Is(fp.w - 0.08, fp.d - 0.35, 3.5), pal.grain)
-      // Near armrest
-      px.isoBoxD(Is, 0.08, fp.d - 0.36, fp.w - 0.16, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
+      // Near armrest stops flush at backrest inner edge
+      px.isoBoxD(Is, 0.08, fp.d - 0.36, fp.w - 0.6, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
       return
     }
-    // Facing +x
+    // Facing +x: continuous tall backrest at x=0.08..0.52; armrests start cleanly at x=0.52 (no overlapping seam/notch!)
     px.isoBoxD(Is, 0.08, 0.08, 0.44, fp.d - 0.16, 17, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
-    px.isoBoxD(Is, 0.08, 0.08, fp.w - 0.16, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
+    px.isoBoxD(Is, 0.52, 0.08, fp.w - 0.6, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
     px.isoBoxD(Is, 0.52, 0.36, fp.w - 0.62, midV - 0.36, 7.2, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
     px.isoBoxD(Is, 0.52, midV, fp.w - 0.62, midV - 0.36, 7.2, pal.priD, pal.priM, pal.priT, INK_IN, pal.priHi)
-    px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), 0.55, 0.46, 0.42, 0.64, 5.5, pal.accD, pal.accM, pal.accT, INK_IN)
-    px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), 0.55, fp.d - 1.12, 0.42, 0.64, 5.5, pal.secD, pal.secM, pal.secT, INK_IN)
-    px.isoBoxD(Is, 0.08, fp.d - 0.36, fp.w - 0.16, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
+    // Cozy lower throw pillows tucked snug against backrest
+    px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), 0.53, 0.46, 0.38, 0.6, 4.6, pal.accD, pal.accM, pal.accT, INK_IN, cream)
+    px.isoBoxD((u, v, z = 0) => Is(u, v, z + 7.2), 0.53, fp.d - 1.08, 0.38, 0.6, 4.6, pal.secD, pal.secM, pal.secT, INK_IN, cream)
+    px.isoBoxD(Is, 0.52, fp.d - 0.36, fp.w - 0.6, 0.28, 10.5, pal.priD, pal.priM, pal.priT, INK_D, pal.priHi)
     return
   }
 
@@ -748,23 +749,27 @@ export function drawFixtureToPx(
   // ---- STUDIO DESK (House: -x against right wall; Apartment: +y against back wall y=0!) ----
   if (it.def === 'desk') {
     if (facing === 'nx') {
-      drawMiniChair(px, Iw, 0.22, 0.72, 'px', pal)
+      // Pull chair slightly further out from desk edge so cushion & backrest read cleanly with zero clipping
+      drawMiniChair(px, Iw, 0.12, 0.48, 'px', pal)
       px.isoBoxD(Iw, 0.94, 0.14, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
       px.isoBoxD(Iw, 1.76, 0.14, 0.14, 0.14, 17, pal.woodD, pal.woodM, pal.woodL, INK_IN)
+      // Drawer pedestal facing +y (clean visible front seam & brass pulls)
       px.isoBoxD(Iw, 0.92, 1.44, 0.98, 0.44, 17, pal.woodD, pal.woodM, pal.woodL, INK_D)
-      px.line(...Iw(0.92, 1.44, 8.5), ...Iw(0.92, 1.88, 8.5), INK_IN)
-      px.set(...Iw(0.92, 1.66, 12.5), brass)
-      px.set(...Iw(0.92, 1.66, 4.5), brass)
+      px.line(...Iw(0.92, 1.88, 8.5), ...Iw(1.9, 1.88, 8.5), INK_IN)
+      px.set(...Iw(1.41, 1.88, 12.5), brass)
+      px.set(...Iw(1.41, 1.88, 4.5), brass)
       px.isoBoxD((u, v, z = 0) => Iw(u, v, z + 17), 0.86, 0.1, 1.08, 1.82, 2.5, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
       const It = (u: number, v: number, z = 0) => Iw(u, v, z + 19.5)
-      px.isoBoxD(It, 1.54, 0.52, 0.22, 0.4, 2.2, '#181c2b', '#2b344d', '#4c5d80', INK_IN)
-      px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.2), 1.6, 0.26, 0.16, 0.94, 12, '#181c2b', '#2b344d', '#4c5d80', INK_D)
-      px.line(...It(1.59, 0.34, 4), ...It(1.59, 1.12, 4), pal.screenOn ? '#70f5e8' : '#85d4f0')
-      px.line(...It(1.59, 0.34, 12), ...It(1.59, 1.12, 12), pal.screenOn ? '#70f5e8' : '#85d4f0')
+      // Sleek monitor pedestal + panel facing -x; clean subtle horizontal vents on visible +x back face
+      px.isoBoxD(It, 1.5, 0.52, 0.24, 0.42, 2.2, '#181c2b', '#2b344d', '#4c5d80', INK_IN)
+      px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.2), 1.58, 0.28, 0.16, 0.96, 12, '#181c2b', '#2b344d', '#4c5d80', INK_D)
+      px.line(...It(1.74, 0.46, 8.6), ...It(1.74, 1.06, 8.6), '#6b7fa6')
+      px.line(...It(1.74, 0.46, 6.2), ...It(1.74, 1.06, 6.2), '#3c4866')
+      // Keyboard, mouse pad & coffee mug seated cleanly inward from the near desk edge
       px.polyRamp([It(1.04, 0.42), It(1.32, 0.42), It(1.32, 1.04), It(1.04, 1.04)], '#2c334a')
       px.line(...It(1.12, 0.48), ...It(1.12, 0.98), '#8a99b8')
       px.polyRamp([It(1.08, 1.12), It(1.3, 1.12), It(1.3, 1.32), It(1.08, 1.32)], rp.curt[0])
-      px.isoBoxD(It, 1.02, 1.58, 0.2, 0.2, 2.8, creamD, cream, '#ffffff', INK_IN)
+      px.isoBoxD(It, 1.14, 1.46, 0.2, 0.2, 2.8, creamD, cream, '#ffffff', INK_IN)
       return
     }
     // Apartment desk against y=0 back wall facing +y down-left into bedroom!
