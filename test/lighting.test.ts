@@ -97,7 +97,22 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
 
       if (homeType === 'house') {
         expect(sources.some(s => s.kind === 'aquarium' && s.shape === 'quad')).toBe(true)
+        expect(sources.some(s => s.id === 'moon_patio' && s.kind === 'moonlight' && s.alwaysOn)).toBe(true)
+      } else {
+        expect(sources.some(s => s.id === 'moon_balcony' && s.kind === 'moonlight' && s.alwaysOn)).toBe(true)
       }
+
+      // Moonlight should only appear at night
+      const daySources = collectLightSources({
+        plan,
+        homeType,
+        fixtures: defaultFixtures(homeType),
+        placed: {},
+        index,
+        resolveSpot: sid => SPOT_COORDS[homeType][sid] ?? null,
+        mood: 'day',
+      })
+      expect(daySources.some(s => s.kind === 'moonlight')).toBe(false)
 
       for (const s of sources) {
         expect(s.innerHex, s.id).toMatch(HEX6)

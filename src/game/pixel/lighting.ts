@@ -7,7 +7,7 @@ export type LightFalloff = 'center' | 'top' | 'bottom' | 'left' | 'right'
 
 export interface LightSource {
   id: string
-  kind: 'window' | 'aquarium' | 'tv' | 'monitor' | 'stove' | 'ceiling' | 'item'
+  kind: 'window' | 'moonlight' | 'aquarium' | 'tv' | 'monitor' | 'stove' | 'ceiling' | 'item'
   shape: LightShape
   /** Center point in screen space (used by round/square cutouts, rotation pivot & stipple). */
   cx: number
@@ -447,6 +447,41 @@ export function collectLightSources(opts: {
       })
     }
   })
+
+  // 1b. Nighttime moonlight over outdoor zones ('สนามหลังบ้าน' in House & 'ระเบียงห้อง' in Apartment)
+  if (mood === 'night') {
+    const zoneKey = homeType === 'house' ? 'patio' : 'outdoor'
+    const zone = plan.rooms[zoneKey]
+    if (zone && zone.poly.length >= 4) {
+      const [p0, p1, p2, p3] = zone.poly
+      const a = tileToScreen(plan, p0[0], p0[1], 0)
+      const b = tileToScreen(plan, p1[0], p1[1], 0)
+      const c = tileToScreen(plan, p2[0], p2[1], 0)
+      const d = tileToScreen(plan, p3[0], p3[1], 0)
+      out.push({
+        id: homeType === 'house' ? 'moon_patio' : 'moon_balcony',
+        kind: 'moonlight',
+        shape: 'quad',
+        cx: (a[0] + b[0] + c[0] + d[0]) * 0.25,
+        cy: (a[1] + b[1] + c[1] + d[1]) * 0.25,
+        rx: 84,
+        ry: 46,
+        quad: [a, b, c, d],
+        edgeA: a,
+        edgeB: b,
+        edgeC: c,
+        edgeD: d,
+        showRays: false,
+        innerHex: '#e6efff',
+        outerHex: '#80a8ff',
+        tintRgb: [148, 184, 255],
+        tintAlpha: 0.24,
+        cutAlpha: 0.88,
+        dotScale: 0.65,
+        alwaysOn: true,
+      })
+    }
+  }
 
   // 2. Fixture light sources (Aquarium, TV, Desk monitor, Stove ember)
   for (const it of fixtures) {
@@ -1156,6 +1191,15 @@ export function renderLightingFrame(
         const sway = animate ? Math.sin(tEff * 0.45 + i * 2.1) * 2.4 : 0
         drawPlusGlint(ctx, Math.round(ax + (bx - ax) * prog + sway), Math.round(ay + (by - ay) * prog), s.innerHex, Math.sin(prog * Math.PI) * (mood === 'day' ? 0.6 : 0.85))
       }
+    } else if (s.kind === 'moonlight') {
+      // Gentle calm silver moonlight sparkles floating softly over the backyard lawn / balcony
+      for (let i = 0; i < 3; i++) {
+        const prog = animate ? (i * 0.31 + tEff * 0.045) % 1 : 0.25 + i * 0.22
+        const mx = Math.round(s.cx + (i - 1) * 34 + (animate ? Math.sin(tEff * 0.4 + i * 1.9) * 5 : 0))
+        const my = Math.round(s.cy + 6 - prog * 18)
+        drawPlusGlint(ctx, mx, my, '#e6efff', Math.sin(prog * Math.PI) * 0.62)
+      }
+      ctx.globalAlpha = 1
     } else if (s.kind === 'aquarium') {
       for (let i = 0; i < 3; i++) {
         const prog = animate ? (i * 0.33 + tEff * 0.09) % 1 : 0.3 + i * 0.2
