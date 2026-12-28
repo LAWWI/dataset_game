@@ -1,5 +1,6 @@
 import type { Product } from '../catalog'
 import { bayer, hexRgb, rgbHex, type Mood, type Pt } from './core'
+import { itemArchetype } from './itemSprites'
 import { itemFootprint, tileToScreen, WORLD_H, WORLD_W, type GridItem, type HomeType, type HousePlan } from './plans'
 
 export type LightShape = 'quad' | 'square' | 'round' | 'poly'
@@ -632,30 +633,160 @@ export function collectLightSources(opts: {
         shape: 'square',
         cx,
         cy,
-        rx: 42,
-        ry: 32,
+        rx: 52,
+        ry: 38,
         innerHex: '#fff9c4',
         outerHex: userHex ? brighten(baseHex, 0.15) : '#ffaa33',
         tintRgb: [255, 211, 122],
-        tintAlpha: 0.28,
-        cutAlpha: 0.96,
+        tintAlpha: 0.3,
+        cutAlpha: 0.98,
+        cutSoftness: 0.65,
         dotScale: 1.05,
       })
     } else if (prod.cat === 'lights') {
+      const litHex = userHex ? baseHex : '#ffc845'
       out.push({
         id: `item_${spotId}`,
         kind: 'item',
         shape: 'round',
         cx,
         cy,
-        rx: 38,
-        ry: 28,
-        innerHex: brighten(baseHex, 0.62),
-        outerHex: baseHex,
-        tintRgb: hexRgb(baseHex),
+        rx: 44,
+        ry: 32,
+        innerHex: brighten(litHex, 0.65),
+        outerHex: litHex,
+        tintRgb: hexRgb(litHex),
+        tintAlpha: 0.24,
+        cutAlpha: 0.9,
+        cutSoftness: 0.62,
+        dotScale: 0.95,
+      })
+      // Companion shaped cutout polygons matching each room's full string-light garland / pergola / balcony railing!
+      const spotZone =
+        spotId === 'custom_14'
+          ? homeType === 'house'
+            ? 'patio'
+            : 'outdoor'
+          : spotId === 'custom_16'
+            ? 'bedroom'
+            : 'living'
+      const zonePolys: [number, number, number][][] =
+        homeType === 'house'
+          ? spotZone === 'living'
+            ? [
+                [
+                  [0, 5.0, 62],
+                  [0, 11.0, 62],
+                  [2.6, 11.0, 0],
+                  [2.6, 5.0, 0],
+                ],
+                [
+                  [4.0, 0, 62],
+                  [9.0, 0, 62],
+                  [9.0, 2.4, 0],
+                  [4.0, 2.4, 0],
+                ],
+              ]
+            : spotZone === 'bedroom'
+              ? [
+                  [
+                    [9.0, 7.0, 24],
+                    [15.0, 7.0, 24],
+                    [15.0, 9.2, 0],
+                    [9.0, 9.2, 0],
+                  ],
+                  [
+                    [15.0, 7.0, 24],
+                    [15.0, 13.0, 24],
+                    [12.8, 13.0, 0],
+                    [12.8, 7.0, 0],
+                  ],
+                ]
+              : spotZone === 'patio'
+                ? [
+                    [
+                      [11.0, 0.0, 6],
+                      [15.0, 0.0, 6],
+                      [15.0, 4.0, 6],
+                      [11.0, 4.0, 6],
+                    ],
+                  ]
+                : []
+          : spotZone === 'living'
+            ? [
+                [
+                  [0, 4.0, 62],
+                  [0, 9.0, 62],
+                  [2.4, 9.0, 0],
+                  [2.4, 4.0, 0],
+                ],
+              ]
+            : spotZone === 'bedroom'
+              ? [
+                  [
+                    [0, 0, 62],
+                    [0, 4.0, 62],
+                    [2.0, 4.0, 0],
+                    [2.0, 0, 0],
+                  ],
+                  [
+                    [0, 0, 62],
+                    [5.0, 0, 62],
+                    [5.0, 2.0, 0],
+                    [0, 2.0, 0],
+                  ],
+                ]
+              : spotZone === 'outdoor'
+                ? [
+                    [
+                      [5.0, 0.0, 8],
+                      [8.0, 0.0, 8],
+                      [8.0, 4.0, 8],
+                      [5.0, 4.0, 8],
+                    ],
+                  ]
+                : []
+
+      zonePolys.forEach((rawPoly, idx) => {
+        const points = rawPoly.map(([gx, gy, gz]) => tileToScreen(plan, gx, gy, gz))
+        const center = polyCentroid(points)
+        const isDeck = spotZone === 'patio' || (homeType === 'apartment' && spotZone === 'outdoor')
+        out.push({
+          id: `lights_zone_${spotId}_${idx}`,
+          kind: 'item',
+          shape: 'poly',
+          cx: center[0],
+          cy: center[1],
+          rx: 56,
+          ry: 34,
+          points,
+          innerHex: brighten(litHex, 0.6),
+          outerHex: litHex,
+          tintRgb: hexRgb(litHex),
+          tintAlpha: isDeck ? 0.22 : 0.19,
+          cutAlpha: isDeck ? 0.9 : 0.82,
+          cutSoftness: 0.65,
+          showRays: false,
+          dotScale: 0.65,
+        })
+      })
+    } else if (prod.cat === 'art' && itemArchetype(prod) === 'art_large') {
+      // Warm brass gallery picture-light wash over large statement wall art
+      out.push({
+        id: `item_${spotId}`,
+        kind: 'item',
+        shape: 'square',
+        cx,
+        cy: cy + 2,
+        rx: 34,
+        ry: 24,
+        innerHex: '#fff5c4',
+        outerHex: '#ffbe55',
+        tintRgb: [255, 224, 150],
         tintAlpha: 0.24,
         cutAlpha: 0.88,
-        dotScale: 0.95,
+        cutSoftness: 0.6,
+        dotScale: 0.6,
       })
     } else if (prod.cat === 'scent') {
       out.push({
@@ -664,13 +795,14 @@ export function collectLightSources(opts: {
         shape: 'round',
         cx,
         cy,
-        rx: 22,
-        ry: 16,
+        rx: 26,
+        ry: 20,
         innerHex: '#fff3c4',
         outerHex: '#ff9e55',
         tintRgb: [255, 190, 120],
-        tintAlpha: 0.18,
-        cutAlpha: 0.72,
+        tintAlpha: 0.22,
+        cutAlpha: 0.8,
+        cutSoftness: 0.62,
         dotScale: 0.75,
       })
     } else if (prod.isSpeaker) {
@@ -681,13 +813,14 @@ export function collectLightSources(opts: {
         shape: 'round',
         cx,
         cy: cy + 4,
-        rx: 18,
-        ry: 14,
+        rx: 22,
+        ry: 16,
         innerHex: brighten(led, 0.65),
         outerHex: led,
         tintRgb: hexRgb(led),
-        tintAlpha: 0.18,
-        cutAlpha: 0.68,
+        tintAlpha: 0.2,
+        cutAlpha: 0.74,
+        cutSoftness: 0.6,
         dotScale: 0.82,
       })
     }

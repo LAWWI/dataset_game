@@ -94,6 +94,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
       expect(sources.some(s => s.kind === 'ceiling' && s.shape === 'round')).toBe(true)
       expect(sources.find(s => s.id === 'item_l_sofa')?.shape).toBe('square')
       expect(sources.find(s => s.id === `item_${lightsSpot}`)?.shape).toBe('round')
+      expect(sources.some(s => s.id.startsWith(`lights_zone_${lightsSpot}_`) && s.shape === 'poly')).toBe(true)
       expect(sources.find(s => s.id === 'item_l_tv')?.shape).toBe('round')
 
       if (homeType === 'house') {

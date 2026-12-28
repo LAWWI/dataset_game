@@ -173,7 +173,12 @@ function PixelSpotUpgradeCanvas({
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, sprite.w, sprite.h)
     blitFast(ctx, sprite.buf, sprite.w, sprite.h, 1)
-  }, [built])
+    if (built.layer === 'overlay') {
+      const isEmissive = lightsOn && (product.cat === 'lamp' || product.cat === 'lights' || product.cat === 'scent')
+      const washStrength = isEmissive ? 0.18 : lightsOn ? 0.45 : 1.75
+      applyCanvasMoodWash(ctx, sprite.w, sprite.h, mood, washStrength)
+    }
+  }, [built, mood, lightsOn, product.cat])
 
   return (
     <canvas
