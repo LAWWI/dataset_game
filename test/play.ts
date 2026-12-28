@@ -43,6 +43,10 @@ export interface SpotPlan { spot: string; tab?: string; view?: number[]; buy?: n
 /** Opens a spot's shop directly on the whole-house dollhouse, views products, buys one (or closes). Returns listed ids. */
 export function visit(plan: SpotPlan): string[] {
   fireEvent.click(document.querySelector(`[data-spot="${plan.spot}"]`)!)
+  // Room-first UX: if clicking from overview or another room, first click selects the room, second opens its shop.
+  if (!document.querySelector(`[data-shop="${plan.spot}"]`)) {
+    fireEvent.click(document.querySelector(`[data-spot="${plan.spot}"]`)!)
+  }
   const shop = document.querySelector(`[data-shop="${plan.spot}"]`) as HTMLElement
   if (plan.tab) fireEvent.click(shop.querySelector(`[data-tab="${plan.tab}"]`)!)
   if (plan.sort) fireEvent.change(shop.querySelector('[data-sort]')!, { target: { value: plan.sort } })

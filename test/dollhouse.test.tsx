@@ -7,7 +7,7 @@ describe('Dollhouse', () => {
   it('mounts cleanly without throwing when canvas context is null (jsdom) and renders all 21 House spots', () => {
     const onFocusRoom = vi.fn()
     const onSpotClick = vi.fn()
-    const { container } = render(
+    const { container, rerender } = render(
       <Dollhouse
         homeType="house"
         mood="day"
@@ -25,6 +25,23 @@ describe('Dollhouse', () => {
       SPOTS.map(s => s.id).sort(),
     )
 
+    // Room-first UX: clicking a spot while zoomed out selects its room instead of opening the shop directly
+    fireEvent.click(container.querySelector('[data-spot="l_tv"]')!)
+    expect(onFocusRoom).toHaveBeenCalledWith('living')
+    expect(onSpotClick).not.toHaveBeenCalled()
+
+    rerender(
+      <Dollhouse
+        homeType="house"
+        mood="day"
+        palette="teal"
+        focusedRoom="living"
+        onFocusRoom={onFocusRoom}
+        placed={{}}
+        index={{}}
+        onSpotClick={onSpotClick}
+      />,
+    )
     fireEvent.click(container.querySelector('[data-spot="l_tv"]')!)
     expect(onSpotClick).toHaveBeenCalledWith('l_tv')
   })

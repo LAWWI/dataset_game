@@ -113,7 +113,7 @@ function applyCanvasMoodWash(ctx: CanvasRenderingContext2D, w: number, h: number
 }
 
 function wallSideForSpot(homeType: HomeType, spotId: string): WallSide {
-  if (homeType === 'apartment' && spotId === 'b_wall') return 'left'
+  if (homeType === 'apartment' && (spotId === 'b_wall' || spotId === 'l_clock')) return 'left'
   return 'right'
 }
 
@@ -1745,7 +1745,8 @@ export function Dollhouse({
               const [sx, sy] = tileToScreen(plan, c.gx, c.gy, c.z)
               const item = placed[s.id] ? index[placed[s.id]] : undefined
               const spotZone = c.zone ?? s.room
-              const inFocus = !focusedRoom || focusedRoom === spotZone
+              const inRoomFocus = focusedRoom === spotZone
+              const inFocus = !focusedRoom || inRoomFocus
               const spotLifted = activeRoom === spotZone
               const btnEl = (
                 <button
@@ -1754,18 +1755,20 @@ export function Dollhouse({
                   data-spot={s.id}
                   onClick={e => {
                     e.stopPropagation()
+                    if (!inRoomFocus) {
+                      onFocusRoom(spotZone)
+                      return
+                    }
                     onSpotClick?.(s.id)
                   }}
                   aria-label={item ? `${s.name}: ${item.name} แตะเพื่อเปลี่ยน` : `${s.name}: แตะเพื่อเลือกของ`}
                   className={`group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-300 ease-out ${
                     moveMode
                       ? 'pointer-events-none opacity-40'
-                      : !item
+                      : !item || !inRoomFocus
                         ? 'pointer-events-none'
-                        : inFocus
-                          ? 'pointer-events-auto z-20 opacity-100'
-                          : 'pointer-events-auto z-10 opacity-35 hover:opacity-90'
-                  }`}
+                        : 'pointer-events-auto z-20 opacity-100'
+                  } ${!inFocus ? 'opacity-35' : ''}`}
                   style={{ left: `${(sx / WORLD_W) * 100}%`, top: `${(sy / WORLD_H) * 100}%` }}
                 >
                   {item?.isSpeaker ? (

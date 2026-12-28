@@ -157,9 +157,7 @@ export function drawFixtureToPx(
       px.line(...Ib(fp.w - 0.14, 0.95, 1.6), ...Ib(fp.w - 0.14, 0.95, 11), pal.grain)
       px.line(...Ib(fp.w - 0.14, fp.d - 0.95, 1.6), ...Ib(fp.w - 0.14, fp.d - 0.95, 11), pal.grain)
       const It = (u: number, v: number, z = 0) => Ib(u, v, z + 12.5)
-      // Soundbar closer to sofa (-x edge)
-      px.isoBoxD(It, 0.52, 0.65, 0.24, fp.d - 1.3, 2.8, '#1a1f2e', '#38425c', '#5a698c', INK_IN)
-      // Pedestal stand + sleek framed TV facing -x (rear bezel faces +x!)
+      // Pedestal stand + sleek framed TV facing -x (rear bezel faces +x; front ledge stays clear for buyable speakers!)
       px.isoBoxD(It, 1.12, fp.d * 0.5 - 0.35, 0.28, 0.7, 2.6, '#1a1f2e', '#323c54', '#566485', INK_IN)
       px.isoBoxD((u, v, z = 0) => It(u, v, z + 2.6), 1.18, 0.45, 0.2, fp.d - 0.9, 21, '#181c2b', '#2b344d', '#4c5d80', INK_D)
       // Subtle glowing rim peeking along -x edge of screen
@@ -192,9 +190,6 @@ export function drawFixtureToPx(
       const [sx, sy] = It(0.68, fp.d * 0.5, 13.5)
       px.discD(sx, sy, 3.0, 3.0, ['#fff8c4', '#ffbe55'])
     }
-    // Slim soundbar bar on front ledge
-    px.isoBoxD(It, 0.88, 0.65, 0.24, fp.d - 1.3, 2.8, '#1a1f2e', '#38425c', '#5a698c', INK_IN)
-    px.set(...It(1.12, fp.d * 0.5, 1.4), pal.lampOn ? pal.led : pal.accT[0])
     return
   }
 

@@ -126,6 +126,7 @@ describe('room game: full play', () => {
     start()
     const player = document.querySelector('[data-player]') as HTMLElement
     const before = player.style.left
+    fireEvent.click(document.querySelector('[data-zone="living"]')!)
     fireEvent.click(document.querySelector('[data-spot="l_shelf"]')!)
     expect(player.style.left).not.toBe(before)
     fireEvent.click(screen.getByRole('button', { name: 'ปิดร้าน ไม่ซื้อตอนนี้' }))
@@ -150,6 +151,7 @@ describe('room game: full play', () => {
     start()
     const total = () => document.querySelector('[data-spent]')!.textContent!
     expect(total()).toContain('฿0')
+    fireEvent.click(document.querySelector('[data-zone="living"]')!)
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
     let shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
     fireEvent.change(shop.querySelector('[data-sort]')!, { target: { value: 'desc' } })
@@ -172,6 +174,7 @@ describe('room game: full play', () => {
   it('the store searches, filters by speaker kind and brand, sorts by price, and logs it; backing out of checkout is kept', async () => {
     render(<App />)
     start()
+    fireEvent.click(document.querySelector('[data-zone="living"]')!)
     fireEvent.click(document.querySelector('[data-spot="l_tv"]')!)
     const shop = document.querySelector('[data-shop="l_tv"]') as HTMLElement
     const ids = () => [...shop.querySelectorAll('button[data-item]')].map(b => (b as HTMLElement).dataset.item!)
