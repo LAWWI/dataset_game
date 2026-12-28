@@ -70,11 +70,13 @@ describe('pixel core & palettes', () => {
 })
 
 describe('floorplans & Style B sprites', () => {
-  it('maps all 21 spots identically across House (7+8+2+4) and Apartment (7+8+6)', () => {
+  it('maps 21 House spots (7+8+2+4) and 20 Apartment spots (7+7+6, b_window removed)', () => {
     const allIds = SPOTS.map(s => s.id).sort()
     expect(allIds).toHaveLength(21)
     expect(Object.keys(SPOT_COORDS.house).sort()).toEqual(allIds)
-    expect(Object.keys(SPOT_COORDS.apartment).sort()).toEqual(allIds)
+    const aptIds = Object.keys(SPOT_COORDS.apartment).sort()
+    expect(aptIds).toHaveLength(20)
+    expect(aptIds).not.toContain('b_window')
     const balconyIds = Object.entries(SPOT_COORDS.apartment)
       .filter(([, c]) => (c.zone ?? c.room) === 'outdoor')
       .map(([id]) => id)

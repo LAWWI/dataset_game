@@ -371,7 +371,7 @@ export function SpotEditor() {
                 }}
                 className="px-2.5 py-1.5 font-semibold"
               >
-                {h === 'house' ? '🏠 House (21)' : '🏢 Apartment (21)'}
+                {h === 'house' ? '🏠 House (21)' : '🏢 Apartment (20)'}
               </button>
             ))}
           </div>

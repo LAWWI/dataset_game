@@ -106,7 +106,10 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const zoneName = (zid: string) =>
     HOUSE_PLANS[homeType].rooms[zid]?.label.replace(/^\S+\s*/, '') ?? ROOM_BY_ID[zid as RoomId]?.name ?? zid
   const spotsInZone = (zid: string) =>
-    SPOTS.filter(s => (SPOT_COORDS[homeType][s.id]?.zone ?? s.room) === zid)
+    SPOTS.filter(s => {
+      const c = SPOT_COORDS[homeType][s.id]
+      return c ? (c.zone ?? s.room) === zid : false
+    })
 
   const goRoom = (z: string) => {
     const r: RoomId = z === 'patio' ? 'outdoor' : (z as RoomId)

@@ -112,8 +112,11 @@ function applyCanvasMoodWash(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.globalCompositeOperation = prev
 }
 
-function wallSideForSpot(homeType: HomeType, spotId: string): WallSide {
-  if (homeType === 'apartment' && (spotId === 'b_wall' || spotId === 'l_clock')) return 'left'
+function wallSideForSpot(homeType: HomeType, spotId: string, coord?: SpotCoord): WallSide {
+  if (homeType === 'apartment' && (spotId === 'b_wall' || spotId === 'l_clock' || spotId === 'b_art')) {
+    if (coord && coord.gx < 0.8 && coord.gy > 0.6) return 'left'
+    return 'right'
+  }
   return 'right'
 }
 
@@ -1150,7 +1153,7 @@ export function Dollhouse({
               mood,
               lightsOn: true,
               colorOverride: rs.colorOverride,
-              wallSide: wallSideForSpot(homeType, rs.spotId),
+              wallSide: wallSideForSpot(homeType, rs.spotId, rs.coord),
             })
             tctx.clearRect(0, 0, WORLD_W, WORLD_H)
             blitFast(tctx, built.sprite.buf, built.sprite.w, built.sprite.h, 1)
@@ -1356,7 +1359,7 @@ export function Dollhouse({
               mood={mood}
               lightsOn={lightsOn}
               colorOverride={itemColors?.[s.id]}
-              wallSide={wallSideForSpot(homeType, s.id)}
+              wallSide={wallSideForSpot(homeType, s.id, c)}
               className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
                 inFocus ? 'opacity-100' : 'opacity-40'
               }`}
@@ -1722,7 +1725,7 @@ export function Dollhouse({
               mood={mood}
               lightsOn={lightsOn}
               colorOverride={itemColors?.[s.id]}
-              wallSide={wallSideForSpot(homeType, s.id)}
+              wallSide={wallSideForSpot(homeType, s.id, c)}
               className={`px-canvas pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
                 inFocus ? 'z-[14] opacity-100' : 'z-[11] opacity-30'
               } ${justPlaced === s.id ? 'anim-pop' : ''}`}
