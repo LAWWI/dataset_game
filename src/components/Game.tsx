@@ -132,15 +132,14 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     goRoom(z)
   }
   const goSpot = (id: string) => {
+    const c = SPOT_COORDS[homeType][id]
+    if (!c) return
     const existing = placed[id] ? index[placed[id]] : undefined
     if (existing?.isSpeaker && existing.kind) speakerChord(existing.kind)
     else sfx.open()
-    const c = SPOT_COORDS[homeType][id]
-    if (c) {
-      setRoom(c.room)
-      setFocusedRoom(c.zone ?? c.room)
-      walkTo({ gx: c.gx, gy: c.gy })
-    }
+    setRoom(c.room)
+    setFocusedRoom(c.zone ?? c.room)
+    walkTo({ gx: c.gx, gy: c.gy })
     setOpenSpot(id)
   }
   /** After a purchase brings the home to 3, 6 or 9 things, show one recommendation card (if there is speaker history). */

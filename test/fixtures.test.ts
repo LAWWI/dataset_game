@@ -87,7 +87,7 @@ describe('remastered House fixtures', () => {
 })
 
 describe('remastered Apartment fixtures', () => {
-  it('assigns exact facing directions to all Apartment fixtures including balcony planter', () => {
+  it('assigns exact facing directions to all Apartment fixtures (without balcony planter)', () => {
     const byId = Object.fromEntries(defaultFixtures('apartment').map(it => [it.id, it]))
     expect(byId.a_tv.facing).toBe('nx')
     expect(byId.a_sofa.facing).toBe('px')
@@ -102,13 +102,13 @@ describe('remastered Apartment fixtures', () => {
     expect(byId.a_cntr2.variant).toBe('island')
     expect(byId.a_tbl.variant).toBe('twoSeat')
     expect(byId.a_sink.facing).toBe('py')
-    expect(byId.a_plnt?.def).toBe('planterBox')
+    expect(byId.a_plnt).toBeUndefined()
     expect(byId.a_box?.def).toBe('storageBoxes')
   })
 
-  it('draws all 16 Apartment fixtures with strictly 6-digit hex pixels and distinct facing fixes', () => {
+  it('draws all 15 Apartment fixtures with strictly 6-digit hex pixels and distinct facing fixes', () => {
     const apt = defaultFixtures('apartment')
-    expect(apt).toHaveLength(16)
+    expect(apt).toHaveLength(15)
     const byId = Object.fromEntries(apt.map(it => [it.id, it]))
     const aptPlan = HOUSE_PLANS.apartment
     const Ia = (gx: number, gy: number, z = 0): [number, number] => tileToScreen(aptPlan, gx, gy, z)

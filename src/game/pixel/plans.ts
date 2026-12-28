@@ -417,9 +417,9 @@ export const HOUSE_PLANS: Record<HomeType, HousePlan> = {
 }
 
 /**
- * Per-home spot coordinates (baked from user's spot-coords-apartment (1).json):
+ * Per-home spot coordinates:
  * - House: 21 spots (living 7, bedroom 8, outdoor 2, patio 4; 0 in kitchen/hall/bath/closet).
- * - Apartment: 20 spots (living 7, bedroom 7 [b_window removed], outdoor 6; 0 in kitchen/bath).
+ * - Apartment: 19 spots (living 7, bedroom 7 [b_window removed], outdoor 5 [custom_20 removed]; 0 in kitchen/bath).
  */
 export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
   house: {
@@ -466,11 +466,10 @@ export const SPOT_COORDS: Record<HomeType, Record<string, SpotCoord>> = {
     custom_16: { gx: 1.5, gy: 2.2, z: 12, room: 'bedroom' },
     b_rug: { gx: 2.5, gy: 3, z: 0, room: 'bedroom' },
     b_art: { gx: 0.6, gy: 0, z: 36, room: 'bedroom' },
-    // outdoor (ระเบียงห้อง · 6)
+    // outdoor (ระเบียงห้อง · 5 — custom_20 plant removed)
     o_party: { gx: 6.7, gy: 0.6, z: 0, room: 'outdoor' },
     custom_15: { gx: 6.3, gy: 2.1, z: 0, room: 'outdoor' },
     o_garden: { gx: 5.2, gy: 2.4, z: 0, room: 'outdoor' },
-    custom_20: { gx: 5.6, gy: 1, z: 0, room: 'outdoor' },
     o_rug: { gx: 6.3, gy: 2.4, z: 0, room: 'outdoor' },
     custom_14: { gx: 6.6, gy: 0.2, z: 18, room: 'outdoor' },
   },
@@ -481,7 +480,6 @@ export function defaultFixtures(homeType: HomeType): GridItem[] {
     return [
       { id: 'a_bed', def: 'bed', gx: 0, gy: 0, w: 3, d: 3, facing: 'py' },
       { id: 'a_desk', def: 'desk', gx: 3, gy: 0, w: 2, d: 2, facing: 'py' },
-      { id: 'a_plnt', def: 'planterBox', gx: 7, gy: 2, w: 1, d: 2, facing: 'nx' },
       { id: 'a_drsr', def: 'twoDoorDresser', gx: 0, gy: 4, w: 2, d: 2, facing: 'px' },
       { id: 'a_shelf2', def: 'shelf', gx: 0, gy: 6, w: 2, d: 2, facing: 'px' },
       { id: 'a_sofa', def: 'sofa', gx: 3, gy: 5, w: 2, d: 3, facing: 'px' },
