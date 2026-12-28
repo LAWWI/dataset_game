@@ -705,6 +705,22 @@ export function Dollhouse({
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [hoverTile, setHoverTile] = useState<[number, number] | null>(null)
   const [hoveredRoom, setHoveredRoom] = useState<string | null>(null)
+  const [mouseIdle, setMouseIdle] = useState(false)
+  const idleTimerRef = useRef<number | null>(null)
+
+  const wakeLabels = () => {
+    setMouseIdle(false)
+    if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current)
+    idleTimerRef.current = window.setTimeout(() => setMouseIdle(true), 1600)
+  }
+
+  useEffect(() => {
+    if (!interactive) return
+    idleTimerRef.current = window.setTimeout(() => setMouseIdle(true), 2200)
+    return () => {
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current)
+    }
+  }, [interactive])
 
   const fixtures = fixturesProp ?? localFixtures[homeType]
   const activePickedId = moveMode && pickedId && fixtures.some(f => f.id === pickedId) ? pickedId : null
@@ -1322,6 +1338,8 @@ export function Dollhouse({
       }`}
       style={{ background: bgGradient }}
       data-scene={focusedRoom ?? homeType}
+      onMouseMove={interactive ? wakeLabels : undefined}
+      onMouseLeave={interactive ? () => setMouseIdle(true) : undefined}
       onClick={() => {
         if (interactive && !moveMode && focusedRoom) onFocusRoom(null)
       }}
@@ -1657,15 +1675,18 @@ export function Dollhouse({
           </svg>
         ) : null}
 
-        {/* Room label pills on overview */}
+        {/* Room label pills on overview — fade away when hovering that room or when mouse is idle */}
         {!focusedRoom
           ? playableZones.map(([zid, zone]) => {
               const [fx, fy] = tileToScreen(plan, ...zone.focus, 0)
               const label = zone.label.replace(/^\S+\s*/, '') || ROOM_BY_ID[zid as keyof typeof ROOM_BY_ID]?.name || zid
+              const hide = mouseIdle || hoveredRoom === zid
               return (
                 <div
                   key={zid}
-                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                  className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 ease-out ${
+                    hide ? 'opacity-0' : 'opacity-100'
+                  }`}
                   style={{ left: `${(fx / WORLD_W) * 100}%`, top: `${(fy / WORLD_H) * 100}%` }}
                 >
                   <span className="border-2 border-[var(--px-ink)] bg-[var(--px-panel)]/90 px-2 py-0.5 text-[10px] font-bold text-[var(--px-text)] shadow-[2px_2px_0_var(--px-ink)] sm:text-xs">
@@ -1676,7 +1697,7 @@ export function Dollhouse({
             })
           : null}
 
-        {/* Walking 1:1 Style B pixel avatar (floats in sync when standing inside the selected room!) */}
+        {/* Walking 1:1 Style B pixel avatar (planted solidly on floor tile; floats in sync when inside selected room!) */}
         {interactive && playerPos ? (() => {
           const [px, py] = tileToScreen(plan, playerPos.gx, playerPos.gy, 0)
           const activeZone = activeRoom ? plan.rooms[activeRoom] : undefined
@@ -1684,7 +1705,7 @@ export function Dollhouse({
           const avatarEl = (
             <div
               data-player
-              className={`pointer-events-none absolute z-30 h-[12%] w-[5%] -translate-x-1/2 -translate-y-full transition-[left,top] duration-500 ease-in-out ${
+              className={`pointer-events-none absolute z-30 h-[12%] w-[5%] -translate-x-1/2 -translate-y-[90%] transition-[left,top] duration-500 ease-in-out ${
                 playerPos.walking ? 'anim-walk' : ''
               }`}
               style={{ left: `${(px / WORLD_W) * 100}%`, top: `${(py / WORLD_H) * 100}%` }}

@@ -45,6 +45,20 @@ function Confetti() {
  * and walks through the doors at the sides to the next area. The game ends once every area has at least
  * MIN_PER_ROOM things and the player presses finish.
  */
+const ZONE_STAND: Record<HomeType, Record<string, { gx: number; gy: number }>> = {
+  house: {
+    living: { gx: 3.1, gy: 8.6 },
+    bedroom: { gx: 10.6, gy: 10.8 },
+    outdoor: { gx: 2.8, gy: 12.0 },
+    patio: { gx: 13.0, gy: 2.2 },
+  },
+  apartment: {
+    living: { gx: 4.9, gy: 7.4 },
+    bedroom: { gx: 2.6, gy: 3.4 },
+    outdoor: { gx: 6.1, gy: 2.1 },
+  },
+}
+
 export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChange }: {
   shops: Shops
   onDone: (state: GameState, age: string | null) => void
@@ -62,7 +76,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
   const [theme, setTheme] = useState<ThemeStyle>(homePrefs?.theme ?? 'japandi')
   const [itemColors, setItemColors] = useState<Record<string, string>>(homePrefs?.itemColors ?? {})
   const [lightsOn, setLightsOn] = useState<boolean>(homePrefs?.lightsOn ?? true)
-  const [room, setRoom] = useState<RoomId>('living')
+  const [, setRoom] = useState<RoomId>('living')
   const [focusedRoom, setFocusedRoom] = useState<string | null>(null)
   const [showRoomTray, setShowRoomTray] = useState(false)
   const [moveMode, setMoveMode] = useState(false)
@@ -70,7 +84,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     house: defaultFixtures('house'),
     apartment: defaultFixtures('apartment'),
   }))
-  const [me, setMe] = useState<{ gx: number; gy: number }>({ gx: 5, gy: 9 })
+  const [me, setMe] = useState<{ gx: number; gy: number }>(() => ZONE_STAND[homePrefs?.homeType ?? 'house'].living)
   const [facing, setFacing] = useState<1 | -1>(1)
   const [walking, setWalking] = useState(false)
   const [placed, setPlaced] = useState<Record<string, string>>({})
@@ -111,17 +125,38 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
       return c ? (c.zone ?? s.room) === zid : false
     })
 
+  const findClearFloor = (gx: number, gy: number, zone: string): { gx: number; gy: number } => {
+    const fixtures = fixturesByHome[homeType]
+    const blocked = (x: number, y: number) =>
+      fixtures.some(it => {
+        const w = it.w ?? 1
+        const d = it.d ?? 1
+        return x >= it.gx - 0.15 && x <= it.gx + w + 0.15 && y >= it.gy - 0.15 && y <= it.gy + d + 0.15
+      })
+    if (!blocked(gx, gy)) return { gx, gy }
+    const candidates: [number, number][] = [
+      [gx + 1.8, gy],
+      [gx - 1.8, gy],
+      [gx, gy + 1.8],
+      [gx, gy - 1.8],
+    ]
+    const plan = HOUSE_PLANS[homeType]
+    for (const [cx, cy] of candidates) {
+      if (cx > 0.2 && cy > 0.2 && cx < plan.gw - 0.2 && cy < plan.gd - 0.2 && !blocked(cx, cy)) {
+        return { gx: cx, gy: cy }
+      }
+    }
+    return ZONE_STAND[homeType][zone] ?? { gx, gy }
+  }
+
   const goRoom = (z: string) => {
     const r: RoomId = z === 'patio' ? 'outdoor' : (z as RoomId)
     if (z !== focusedRoom) sfx.door()
     setRoom(r)
     setFocusedRoom(z)
     setShowRoomTray(true)
-    const first = spotsInZone(z)[0]
-    if (first && SPOT_COORDS[homeType][first.id]) {
-      const c = SPOT_COORDS[homeType][first.id]
-      setMe({ gx: c.gx, gy: c.gy })
-    }
+    const stand = ZONE_STAND[homeType][z]
+    if (stand) setMe(stand)
   }
   const handleFocusRoom = (z: string | null) => {
     if (z === null) {
@@ -137,9 +172,10 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
     const existing = placed[id] ? index[placed[id]] : undefined
     if (existing?.isSpeaker && existing.kind) speakerChord(existing.kind)
     else sfx.open()
+    const zone = c.zone ?? c.room
     setRoom(c.room)
-    setFocusedRoom(c.zone ?? c.room)
-    walkTo({ gx: c.gx, gy: c.gy })
+    setFocusedRoom(zone)
+    walkTo(findClearFloor(c.gx, c.gy, zone))
     setOpenSpot(id)
   }
   /** After a purchase brings the home to 3, 6 or 9 things, show one recommendation card (if there is speaker history). */
@@ -284,8 +320,7 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
                     setFocusedRoom(null)
                     setShowRoomTray(false)
                     setMoveMode(false)
-                    const anchor = SPOT_COORDS[t][SPOTS.find(s => s.room === room)?.id ?? 'l_tv']
-                    if (anchor) setMe({ gx: anchor.gx, gy: anchor.gy })
+                    setMe(ZONE_STAND[t].living)
                   }}
                   className="min-h-11 px-2.5 text-xs font-semibold sm:text-sm"
                 >
