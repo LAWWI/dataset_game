@@ -1,4 +1,5 @@
 import type { Product } from '../game/catalog'
+import { STAT_KEYS, STAT_META, itemStats } from '../game/homeStats'
 import { KIND_TH } from '../game/products'
 import { ProductArt } from './ProductArt'
 
@@ -9,6 +10,7 @@ export function CompareModal({ items, onClose, onRemove }: {
   onClose: () => void
   onRemove: (id: string) => void
 }) {
+  const itemSt = items.map(itemStats)
   const rows = [
     ['แบรนด์', ...items.map(p => p.brand)],
     ['ราคา', ...items.map(p => baht(p.thb))],
@@ -67,6 +69,37 @@ export function CompareModal({ items, onClose, onRemove }: {
                 ))}
               </tr>
             ))}
+            {STAT_KEYS.map(key => {
+              const meta = STAT_META[key]
+              const vals = itemSt.map(s => s[key])
+              const maxVal = Math.max(...vals)
+              const hasWinner = vals.some(v => v < maxVal)
+              return (
+                <tr key={key} className="border-t-2 border-[var(--px-ink)]">
+                  <th scope="row" className="w-24 bg-[#f3e4cd] p-2 text-left text-xs font-bold text-ink">
+                    {meta.label}
+                  </th>
+                  {vals.map((v, i) => {
+                    const win = hasWinner && v === maxVal
+                    return (
+                      <td
+                        key={i}
+                        className={`border-l border-[var(--px-ink)]/20 p-2 text-xs text-ink sm:text-sm ${
+                          win ? 'bg-sun/25 font-bold' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="h-2.5 flex-1 overflow-hidden border border-[var(--px-ink)]" style={{ background: meta.track }}>
+                            <div className="h-full" style={{ width: `${v * 10}%`, background: meta.color }} />
+                          </div>
+                          <span className="shrink-0 tabular-nums">{v}/10{win ? ' ★' : ''}</span>
+                        </div>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
 

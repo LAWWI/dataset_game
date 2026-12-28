@@ -161,4 +161,52 @@ describe('Shop interactive extras (UI-only)', () => {
     screen.getByRole('button', { name: /ที่ชอบ \(1\)/ })
     screen.getByRole('button', { name: /เปรียบเทียบ \(1\)/ })
   })
+
+  it('shows Comfort, Harmony, and Luxury stat chips on cards, bars and deltas on detail/checkout, and rows in CompareModal', () => {
+    const { container, index } = mountSpeakerShop({ homeType: 'house' })
+    const cards = [...container.querySelectorAll('button[data-item]')]
+    const firstId = (cards[0] as HTMLElement).dataset.item!
+    const statRow = container.querySelector(`[data-stat-summary="${firstId}"]`)
+    expect(statRow).not.toBeNull()
+    expect(statRow!.textContent).toMatch(/C\s*\d+/)
+    expect(statRow!.textContent).toMatch(/H\s*\d+/)
+    expect(statRow!.textContent).toMatch(/L\s*\d+/)
+
+    // Compare modal rows
+    const cmpBtns = [...container.querySelectorAll('button[data-compare]')] as HTMLButtonElement[]
+    fireEvent.click(cmpBtns[0])
+    fireEvent.click(cmpBtns[1])
+    fireEvent.click(screen.getByRole('button', { name: /เปรียบเทียบ \(2\)/ }))
+    const modal = container.querySelector('[data-compare-modal]') as HTMLElement
+    expect(within(modal).getByText('Comfort')).toBeTruthy()
+    expect(within(modal).getByText('Harmony')).toBeTruthy()
+    expect(within(modal).getByText('Luxury')).toBeTruthy()
+    fireEvent.click(within(modal).getByRole('button', { name: 'ปิดหน้าต่างนี้' }))
+
+    // Detail stat bars + delta preview when replacing an existing item
+    const dear = Object.values(index).filter(p => p.isSpeaker && p.kind === 'theater').sort((a, b) => b.thb - a.thb)[0]
+    const view = render(
+      <Shop
+        spot={SPOTS.find(s => s.id === 'l_tv')!}
+        tabs={buildShops().l_tv}
+        placed={dear.id}
+        allPlaced={{ l_tv: dear.id }}
+        index={{ ...index, [dear.id]: dear }}
+        total={dear.thb}
+        since={{ current: 0 }}
+        onClose={vi.fn()}
+      />,
+    )
+    const detailBtn = view.container.querySelector('button[data-item]')!
+    fireEvent.click(detailBtn)
+    const bars = view.container.querySelectorAll('[data-product] [role="progressbar"][aria-valuemax="10"]')
+    expect(bars.length).toBe(3)
+    expect(within(view.container.querySelector('[data-product]') as HTMLElement).getByText(/ผลต่อบ้านของคุณ/)).toBeTruthy()
+
+    const buyBtn = within(view.container.querySelector('[data-product]') as HTMLElement).queryByRole('button', { name: 'ซื้อเลย' })
+    if (buyBtn) {
+      fireEvent.click(buyBtn)
+      expect(within(view.container.querySelector('[data-checkout]') as HTMLElement).getByText('ผลต่อสถิติบ้าน')).toBeTruthy()
+    }
+  })
 })

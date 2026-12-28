@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { CAT_TH, ROOM_BY_ID, type Category, type Product, type Shops, type Spot } from '../game/catalog'
+import { STAT_KEYS, STAT_META, itemStats, previewStatDelta, type ItemStats } from '../game/homeStats'
 import { creditOf } from '../game/photos'
 import type { Mood, PaletteName, ThemeStyle } from '../game/pixel/core'
 import { buildItemSprite } from '../game/pixel/itemSprites'
@@ -10,6 +11,7 @@ import type { ViewEv, Visit } from '../game/record'
 import { CompareModal } from './CompareModal'
 import { Dollhouse } from './Dollhouse'
 import { ProductArt } from './ProductArt'
+import { StatBars } from './ui'
 
 /** Milliseconds on the page clock; read only in event handlers. */
 const clock = () => performance.now()
@@ -183,6 +185,10 @@ export function Shop({
     else delete copy[spot.id]
     return copy
   }, [itemColors, spot.id, chosenColor])
+  const openDelta = useMemo(
+    () => (open ? previewStatDelta(resolvedAllPlaced, index, spot.id, open, chosenColor, itemColors, homeType) : null),
+    [open, resolvedAllPlaced, index, spot.id, chosenColor, itemColors, homeType],
+  )
 
   const all = useMemo(() => tabs[tab] ?? [], [tabs, tab])
   const brands = useMemo(() => [...new Set(all.map(p => p.brand))].sort((a, b) => a.localeCompare(b)), [all])
@@ -377,6 +383,7 @@ export function Shop({
             current={current}
             selectedColor={chosenColor}
             mood={previewMood}
+            statDelta={openDelta?.delta}
             onBack={() => setPaying(false)}
             onConfirm={() => finish(open.id, false, chosenColor)}
           />
@@ -438,6 +445,28 @@ export function Shop({
                 <p className="mt-3 font-display text-3xl text-coral">{baht(open.thb)}</p>
                 <p className="mt-1 text-xs font-medium text-ink/70">ราคาโดยประมาณสำหรับในเกม</p>
                 <p className="mt-3 leading-relaxed text-ink">{open.blurb}</p>
+
+                <div className="mt-4 border-2 border-[var(--px-ink)] bg-[#fffaf0] p-3 shadow-[2px_2px_0_#1f121d]">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#24315e]">ค่าสเตตัสสินค้า</span>
+                    {openDelta ? (
+                      <span className="text-[11px] font-semibold text-ink/75">
+                        ผลต่อบ้านของคุณ:{' '}
+                        {STAT_KEYS.map((k, idx) => {
+                          const d = openDelta.delta[k]
+                          const s = d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : '±0'
+                          return (
+                            <span key={k} className={d > 0 ? 'font-bold text-[#1f8a6f]' : d < 0 ? 'font-bold text-coral' : ''}>
+                              {idx > 0 ? ' · ' : ''}
+                              {STAT_META[k].label} {s}
+                            </span>
+                          )
+                        })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <StatBars stats={itemStats(open)} max={10} showThai />
+                </div>
 
                 <div className="mt-4 border-2 border-[var(--px-ink)] bg-[#f3e4cd] p-3">
                   <div className="flex items-center justify-between gap-2">
@@ -906,6 +935,23 @@ function Card({
           <span className="text-xs font-bold uppercase tracking-wide text-[#24315e]">{p.brand}</span>
           <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>
           <span className="mt-1 line-clamp-1 text-xs text-ink/70">{p.specs.join(' · ')}</span>
+          {(() => {
+            const st = itemStats(p)
+            return (
+              <span className="mt-2 flex flex-wrap gap-1" data-stat-summary={p.id}>
+                {STAT_KEYS.map(k => (
+                  <span
+                    key={k}
+                    title={`${STAT_META[k].label} (${STAT_META[k].labelTh}): ${st[k]}/10`}
+                    className="inline-flex items-center gap-1 border border-[var(--px-ink)] bg-[#f6f3ee] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-ink"
+                  >
+                    <span className="size-1.5 shrink-0 border border-[var(--px-ink)]" style={{ background: STAT_META[k].color }} aria-hidden="true" />
+                    {STAT_META[k].short} {st[k]}
+                  </span>
+                ))}
+              </span>
+            )
+          })()}
           <span className="mt-auto flex items-end justify-between gap-2 pt-2">
             <span className="font-bold text-coral">{baht(p.thb)}</span>
             <span className="text-[11px] font-semibold text-[#1f8a6f]">ส่งฟรี</span>
@@ -944,7 +990,7 @@ function Card({
   )
 }
 
-function Checkout({ p, spot, room, total, current, selectedColor, mood, onBack, onConfirm }: {
+function Checkout({ p, spot, room, total, current, selectedColor, mood, statDelta, onBack, onConfirm }: {
   p: Product
   spot: Spot
   room: string
@@ -952,6 +998,7 @@ function Checkout({ p, spot, room, total, current, selectedColor, mood, onBack, 
   current?: Product
   selectedColor?: string
   mood: Mood
+  statDelta?: ItemStats
   onBack: () => void
   onConfirm: () => void
 }) {
@@ -976,6 +1023,27 @@ function Checkout({ p, spot, room, total, current, selectedColor, mood, onBack, 
         <div className="flex justify-between gap-3 border-b-2 border-[var(--px-ink)] px-4 py-3"><dt className="font-semibold text-ink/75">ที่อยู่จัดส่ง</dt><dd className="text-right font-bold">{spot.name} · {room}</dd></div>
         <div className="flex justify-between gap-3 border-b-2 border-[var(--px-ink)] px-4 py-3"><dt className="font-semibold text-ink/75">ค่าส่ง</dt><dd className="font-bold text-[#1f8a6f]">ฟรี</dd></div>
         <div className="flex justify-between gap-3 border-b-2 border-[var(--px-ink)] px-4 py-3"><dt className="font-semibold text-ink/75">วิธีชำระ</dt><dd className="font-bold">ในเกม (ไม่ใช่เงินจริง)</dd></div>
+        {statDelta ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--px-ink)] px-4 py-3">
+            <dt className="font-semibold text-ink/75">ผลต่อสถิติบ้าน</dt>
+            <dd className="flex flex-wrap gap-1.5">
+              {STAT_KEYS.map(k => {
+                const d = statDelta[k]
+                const text = d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : '±0'
+                return (
+                  <span
+                    key={k}
+                    className={`border border-[var(--px-ink)] px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                      d > 0 ? 'bg-mint/25 text-[#145e4b]' : d < 0 ? 'bg-coral/20 text-[#9b2e17]' : 'bg-[#f6f3ee] text-ink/75'
+                    }`}
+                  >
+                    {STAT_META[k].short} {text}
+                  </span>
+                )
+              })}
+            </dd>
+          </div>
+        ) : null}
         {current ? <div className="flex justify-between gap-3 border-b-2 border-[var(--px-ink)] px-4 py-3"><dt className="font-semibold text-ink/75">เปลี่ยนแทนชิ้นเดิม</dt><dd className="text-right">{current.name} −{baht(current.thb)}</dd></div> : null}
         <div className="flex justify-between gap-3 border-b-2 border-[var(--px-ink)] bg-[#f3e4cd] px-4 py-3"><dt className="font-bold text-ink">ยอดชำระ</dt><dd className="font-display text-xl text-coral">{baht(p.thb)}</dd></div>
         <div className="flex justify-between gap-3 px-4 py-3"><dt className="font-semibold text-ink/75">ยอดซื้อรวมทั้งบ้านหลังซื้อ</dt><dd className="font-bold">{baht(after)}</dd></div>
