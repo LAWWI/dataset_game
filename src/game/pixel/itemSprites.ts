@@ -14,6 +14,8 @@ export type ItemArchetype =
   | 'vase'
   | 'scent'
   | 'chair'
+  | 'rug'
+  | 'art'
 
 /** Normalizes any CSS hex color to 6-digit `#rrggbb` (fallback if invalid). */
 function normHex(h: string | undefined, fallback = '#299ead'): string {
@@ -61,6 +63,8 @@ export function itemArchetype(p: Product): ItemArchetype {
   if (p.cat === 'clock') return 'clock'
   if (p.cat === 'vase') return 'vase'
   if (p.cat === 'scent') return 'scent'
+  if (p.cat === 'rug') return 'rug'
+  if (p.cat === 'art') return 'art'
   return 'chair'
 }
 
@@ -256,6 +260,36 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     px.rect(10, 17, 10, 11, ['#f7d08a', '#c97e38'], INK_D)
     px.rect(12, 20, 6, 4, ['#fffdf7', '#e6d5bf'])
     px.rect(13, 14, 4, 3, '#523426', INK_D)
+    px.autoOutline(INK_D)
+    return px.capture()
+  }
+
+  if (kind === 'rug') {
+    const px = createPxCore(48, 30)
+    const I = px.makeIso(24, 15)
+    px.isoBoxD(I, -11, -7, 22, 14, 1.5, r.dark, r.mid, r.top, INK_IN)
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.5), -8, -4.5, 16, 9, 0.4, r.mid, r.dark, [shift(baseHex, 0.45), shift(baseHex, 0.24)], INK_IN)
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 1.9), -4.5, -2.5, 9, 5, 0.2, r.dark, r.mid, ['#fff6e8', '#f2dfc4'], INK_IN)
+    // subtle corner tassels
+    for (const u of [-10, -5, 0, 5, 9]) {
+      px.isoBoxD(I, u, -8.2, 1, 1.2, 0.8, r.dark, r.mid, ['#f5e7d0', '#dfd0b8'])
+      px.isoBoxD(I, u, 7, 1, 1.2, 0.8, r.dark, r.mid, ['#f5e7d0', '#dfd0b8'])
+    }
+    px.autoOutline(INK_D)
+    return px.capture()
+  }
+
+  if (kind === 'art') {
+    const px = createPxCore(36, 34)
+    // wooden outer frame
+    px.rect(4, 4, 28, 24, ['#a87042', '#7a4d2a'], INK_D)
+    // warm matte border
+    px.rect(7, 7, 22, 18, ['#fffbf2', '#efe4d4'], INK_IN)
+    // painted interior art (sky, sun, hills tinted by product color)
+    px.rect(9, 9, 18, 14, r.top, INK_IN)
+    px.discD(21, 13, 2.2, 2.2, ['#fff2a6', '#f7b945'])
+    px.rect(9, 17, 18, 6, r.mid)
+    px.rect(9, 19, 10, 4, r.dark)
     px.autoOutline(INK_D)
     return px.capture()
   }

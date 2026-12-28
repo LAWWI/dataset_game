@@ -433,6 +433,8 @@ export function Game({ shops, onDone, saving, error, homePrefs, onHomePrefsChang
             clock: '🕰',
             lights: '✨',
             chair: '🪑',
+            rug: '🧶',
+            art: '🖼️',
           }
           return (
             <section

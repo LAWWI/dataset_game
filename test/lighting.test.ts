@@ -75,7 +75,7 @@ describe('single-layer cutout & shaped 1px stipple lighting (no doors)', () => {
 
     for (const homeType of ['house', 'apartment'] as const) {
       const plan = HOUSE_PLANS[homeType]
-      const lightsSpot = homeType === 'house' ? 'custom_14' : 'o_lights'
+      const lightsSpot = homeType === 'house' ? 'custom_14' : 'l_shelf'
       const sources = collectLightSources({
         plan,
         homeType,

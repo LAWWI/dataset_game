@@ -29,9 +29,9 @@ export interface Spot {
 }
 
 export const SPOTS: Spot[] = [
-  // All 8 stocked photo-backed categories, 1 slot per category in each of the 4 playable House zones (32 slots total).
+  // House layout: 21 slots across 4 playable zones (living 7, bedroom 8, outdoor 2, patio 4).
   // Non-buyable rooms (kitchen, hall, bath, closet) stay closed.
-  // --- living (ห้องนั่งเล่น) ---
+  // --- living (ห้องนั่งเล่น · 7) ---
   { id: 'l_tv', room: 'living', name: 'ลำโพง', cats: ['speaker'] },
   { id: 'l_sofa', room: 'living', name: 'โคมไฟ', cats: ['lamp'] },
   { id: 'l_wall', room: 'living', name: 'ต้นไม้', cats: ['plant'] },
@@ -39,32 +39,21 @@ export const SPOTS: Spot[] = [
   { id: 'l_scent', room: 'living', name: 'กลิ่นหอม', cats: ['scent'] },
   { id: 'l_clock', room: 'living', name: 'นาฬิกา', cats: ['clock'] },
   { id: 'l_shelf', room: 'living', name: 'ไฟประดับ', cats: ['lights'] },
-  { id: 'l_chair', room: 'living', name: 'เก้าอี้สนาม', cats: ['chair'] },
-  // --- bedroom (ห้องนอน) ---
+  // --- bedroom (ห้องนอน · 8) ---
   { id: 'b_bedside', room: 'bedroom', name: 'ลำโพง', cats: ['speaker'] },
   { id: 'custom_18', room: 'bedroom', name: 'โคมไฟ', cats: ['lamp'] },
   { id: 'b_window', room: 'bedroom', name: 'ต้นไม้', cats: ['plant'] },
-  { id: 'b_vase', room: 'bedroom', name: 'แจกัน', cats: ['vase'] },
   { id: 'b_desk', room: 'bedroom', name: 'กลิ่นหอม', cats: ['scent'] },
   { id: 'b_wall', room: 'bedroom', name: 'นาฬิกา', cats: ['clock'] },
   { id: 'custom_16', room: 'bedroom', name: 'ไฟประดับ', cats: ['lights'] },
-  { id: 'b_chair', room: 'bedroom', name: 'เก้าอี้สนาม', cats: ['chair'] },
-  // --- outdoor (หน้าบ้าน) ---
-  { id: 'o_speaker', room: 'outdoor', name: 'ลำโพง', cats: ['speaker'] },
-  { id: 'o_lamp', room: 'outdoor', name: 'โคมไฟ', cats: ['lamp'] },
+  { id: 'b_rug', room: 'bedroom', name: 'พรม', cats: ['rug'] },
+  { id: 'b_art', room: 'bedroom', name: 'ภาพ/ของแต่งผนัง', cats: ['art'] },
+  // --- outdoor (หน้าบ้าน · 2) ---
   { id: 'o_garden', room: 'outdoor', name: 'ต้นไม้', cats: ['plant'] },
-  { id: 'o_vase', room: 'outdoor', name: 'แจกัน', cats: ['vase'] },
-  { id: 'o_scent', room: 'outdoor', name: 'กลิ่นหอม', cats: ['scent'] },
-  { id: 'o_clock', room: 'outdoor', name: 'นาฬิกา', cats: ['clock'] },
-  { id: 'o_lights', room: 'outdoor', name: 'ไฟประดับ', cats: ['lights'] },
-  { id: 'custom_17', room: 'outdoor', name: 'เก้าอี้สนาม', cats: ['chair'] },
-  // --- patio (สนามหลังบ้าน — House-only zone, room stays 'outdoor' for records) ---
+  { id: 'o_rug', room: 'outdoor', name: 'พรม', cats: ['rug'] },
+  // --- patio (สนามหลังบ้าน · 4, House-only zone; room stays 'outdoor' for records) ---
   { id: 'o_party', room: 'outdoor', name: 'ลำโพง', cats: ['speaker'] },
-  { id: 'p_lamp', room: 'outdoor', name: 'โคมไฟ', cats: ['lamp'] },
   { id: 'custom_20', room: 'outdoor', name: 'ต้นไม้', cats: ['plant'] },
-  { id: 'p_vase', room: 'outdoor', name: 'แจกัน', cats: ['vase'] },
-  { id: 'p_scent', room: 'outdoor', name: 'กลิ่นหอม', cats: ['scent'] },
-  { id: 'p_clock', room: 'outdoor', name: 'นาฬิกา', cats: ['clock'] },
   { id: 'custom_14', room: 'outdoor', name: 'ไฟประดับ', cats: ['lights'] },
   { id: 'custom_15', room: 'outdoor', name: 'เก้าอี้สนาม', cats: ['chair'] },
 ]
@@ -305,10 +294,10 @@ const shuffle = <T,>(a: T[]): T[] => {
 export const SHOP_SPEAKERS: RealSpeaker[] = REAL_SPEAKERS.filter(s => photoOf(s.id))
 
 /**
- * Home decor the shop sells (catalog real-v4, app 3.7.0): only things with a real photo, like the speakers. The rest stays
- * in DECOR so older rows keep their names. Rugs and wall art have no usable open-licence photo yet, so no spot sells them.
+ * Home decor the shop sells: categories with real Commons photos, plus drawn-fallback categories (`rug`, `art`)
+ * enabled while real photos for those two are still pending.
  */
-export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img)
+export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img || d.cat === 'rug' || d.cat === 'art')
 
 /**
  * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker with a photo (all 3 kinds); the person can

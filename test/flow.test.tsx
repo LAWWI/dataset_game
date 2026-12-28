@@ -117,7 +117,7 @@ describe('room game: full play', () => {
     expect(tvPick.views.map((v: any) => v.item)).toEqual([L[0], L[1], L[2], L[1]])
     expect(tvPick.checkouts).toEqual([L[1]])
     expect(row.product_picks.filter((p: any) => p.round === 'b_bedside')[1].removed).toBe(L[0])
-    expect(SPEAKER_SPOTS.length).toBe(4)
+    expect(SPEAKER_SPOTS.length).toBe(3)
     cleanup()
   })
 

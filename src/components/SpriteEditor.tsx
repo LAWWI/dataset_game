@@ -56,6 +56,8 @@ const ITEM_ARCHETYPES: ItemArchetype[] = [
   'vase',
   'scent',
   'chair',
+  'rug',
+  'art',
 ]
 const ITEM_PRESETS: SpritePreset[] = ITEM_ARCHETYPES.map(a => ({
   id: `item_${a}`,

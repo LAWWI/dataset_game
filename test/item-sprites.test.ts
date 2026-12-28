@@ -36,6 +36,8 @@ describe('itemSprites (Style B archetypes)', () => {
       shops.b_wall.clock![0],
       shops.custom_14.lights![0],
       shops.custom_15.chair![0],
+      shops.b_rug.rug![0],
+      shops.b_art.art![0],
     ]
     for (const p of samples) {
       for (const mood of ['day', 'golden', 'night'] as const) {
