@@ -26,6 +26,7 @@ import {
   tileToScreen,
   type GridItem,
   type HomeType,
+  type SpotCoord,
   type WallStyle,
 } from '../game/pixel/plans'
 import { drawFixtureToPx } from '../game/pixel/fixtures'
@@ -58,6 +59,8 @@ export interface DollhouseProps {
   moveMode?: boolean
   fixtures?: GridItem[]
   onFixturesChange?: (items: GridItem[]) => void
+  /** Optional override for live spot coordinates (used by dev-only SpotEditor). */
+  spotCoordsOverride?: Record<string, SpotCoord>
   playerPos?: { gx: number; gy: number; facing?: 1 | -1; walking?: boolean; look?: { shirt: string; hair: string } }
 }
 
@@ -644,6 +647,7 @@ export function Dollhouse({
   moveMode = false,
   fixtures: fixturesProp,
   onFixturesChange,
+  spotCoordsOverride,
   playerPos,
 }: DollhouseProps) {
   const bgRef = useRef<HTMLCanvasElement>(null)
@@ -654,7 +658,8 @@ export function Dollhouse({
   const liftRef = useRef<HTMLCanvasElement>(null)
 
   const plan = HOUSE_PLANS[homeType]
-  const coords = SPOT_COORDS[homeType]
+  const coords = spotCoordsOverride ?? SPOT_COORDS[homeType]
+  const defaultFixtureMap = useMemo(() => new Map(defaultFixtures(homeType).map(f => [f.id, f])), [homeType])
 
   const [localFixtures, setLocalFixtures] = useState<Record<HomeType, GridItem[]>>(() => ({
     house: defaultFixtures('house'),
@@ -1142,18 +1147,19 @@ export function Dollhouse({
     [plan],
   )
 
-  // Follow moved furniture when placing spot hit-zones & bought speaker thumbnails
+  // Respect exact SPOT_COORDS (and only add delta when a linked fixture is moved from its default position).
   const resolveSpotCoord = (spotId: string) => {
     const base = coords[spotId]
     if (!base) return null
+    if (spotCoordsOverride) return base
     const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
     const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
-    if (!linked) return base
-    const fp = itemFootprint(linked)
-    return { ...base, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
+    const def = linkedId ? defaultFixtureMap.get(linkedId) : undefined
+    if (!linked || !def) return base
+    return { ...base, gx: base.gx + (linked.gx - def.gx), gy: base.gy + (linked.gy - def.gy) }
   }
 
-  // Dedicated dynamic lighting loop: carved destination-out darkness + 1px fine shaped stipple (45%) w/ calm glitter
+  // Dedicated dynamic lighting loop: carved destination-out darkness + 1px fine shaped stipple w/ calm glitter
   const lightSources = useMemo(() => {
     const base = collectLightSources({
       plan,
@@ -1165,16 +1171,17 @@ export function Dollhouse({
       resolveSpot: spotId => {
         const baseSpot = coords[spotId]
         if (!baseSpot) return null
+        if (spotCoordsOverride) return baseSpot
         const linkedId = SPOT_TO_FIXTURE[homeType][spotId]
         const linked = linkedId ? fixtures.find(it => it.id === linkedId) : undefined
-        if (!linked) return baseSpot
-        const fp = itemFootprint(linked)
-        return { ...baseSpot, gx: linked.gx + fp.w * 0.5, gy: linked.gy + fp.d * 0.5 }
+        const def = linkedId ? defaultFixtureMap.get(linkedId) : undefined
+        if (!linked || !def) return baseSpot
+        return { ...baseSpot, gx: baseSpot.gx + (linked.gx - def.gx), gy: baseSpot.gy + (linked.gy - def.gy) }
       },
       mood,
     })
     return applyLightingTuning(base, lightingTuning, homeType)
-  }, [plan, homeType, fixtures, placed, index, itemColors, coords, mood, lightingTuning])
+  }, [plan, homeType, fixtures, placed, index, itemColors, coords, mood, lightingTuning, spotCoordsOverride, defaultFixtureMap])
 
   useEffect(() => {
     const cv = lightRef.current
