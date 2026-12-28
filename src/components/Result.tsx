@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { type Product } from '../game/catalog'
 import { computeHomeMbti } from '../game/home-mbti'
+import { homeStats } from '../game/homeStats'
 import type { Pole, QuizAnswer } from '../game/mbti'
 import { spent, type GameState } from '../game/record'
 import type { TypeUses } from '../game/uses'
@@ -9,7 +10,7 @@ import type { HomePrefs } from './Game'
 import { ProductArt } from './ProductArt'
 import { CREDIT_LIST } from '../game/photos'
 import { renderShareCard } from '../lib/shareCard'
-import { Button, Shell } from './ui'
+import { Button, Shell, StatBars, VibeBadge } from './ui'
 import { DEMO } from '../lib/demo'
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`
@@ -26,6 +27,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
   const prefs: HomePrefs = homePrefs ?? { homeType: 'house', mood: 'day', palette: 'teal', theme: 'japandi', itemColors: {}, lightsOn: true }
   const speakers = Object.values(state.placed).map(id => index[id]).filter(p => p?.isSpeaker)
   const mbti = computeHomeMbti(quiz, typeUses, state, index)
+  const stats = homeStats(state.placed, index, prefs.itemColors, prefs.homeType)
   const houseWrapRef = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
   const [exportErr, setExportErr] = useState<string | null>(null)
@@ -79,7 +81,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
             <p className="mt-1 text-ink/80">{mbti.persona.summary}</p>
           </div>
           {mbti.shifted ? (
-            <span className="rounded-full bg-sun/40 px-3 py-1 text-xs font-semibold text-ink">
+            <span className="border-2 border-[var(--px-ink)] bg-sun px-3 py-1 text-xs font-bold text-ink shadow-[2px_2px_0_var(--px-ink)]">
               ขยับจากแบบสอบถาม ({mbti.quizType} → {mbti.type})
             </span>
           ) : null}
@@ -87,13 +89,13 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
 
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {AXIS_LABELS.map(([x, y, lx, ly]) => (
-            <li key={`${x}${y}`} className="rounded-2xl bg-[#f6f3ee] p-3">
+            <li key={`${x}${y}`} className="border-2 border-[var(--px-ink)] bg-[#f6f3ee] p-3 shadow-[2px_2px_0_var(--px-ink)]">
               <div className="flex justify-between text-xs font-semibold">
                 <span className={mbti.scores[x] > 50 ? 'text-[#1f8a6f]' : 'text-ink/60'}>{lx} {mbti.scores[x]}%</span>
                 <span className={mbti.scores[x] <= 50 ? 'text-[#d2462a]' : 'text-ink/60'}>{ly} {mbti.scores[y]}%</span>
               </div>
-              <div className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-coral/70" role="img" aria-label={`${x} ${mbti.scores[x]}% vs ${y} ${mbti.scores[y]}%`}>
-                <div className="h-full bg-mint" style={{ width: `${mbti.scores[x]}%` }} />
+              <div className="mt-1.5 flex h-3 overflow-hidden border-2 border-[var(--px-ink)] bg-coral/70" role="img" aria-label={`${x} ${mbti.scores[x]}% vs ${y} ${mbti.scores[y]}%`}>
+                <div className="h-full border-r-2 border-[var(--px-ink)] bg-mint" style={{ width: `${mbti.scores[x]}%` }} />
               </div>
             </li>
           ))}
@@ -108,6 +110,22 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
           </div>
         ) : null}
         <p className="mt-4 text-xs text-ink/55">คำนวณจากแบบสอบถาม 60% · การเลือกสินค้าและลักษณะการใช้งานลำโพง 20% · การจัดวางห้อง 20% (เพื่อความสนุกในเกม ไม่ใช่แบบทดสอบ MBTI® ทางการ)</p>
+      </section>
+
+      <section className="px-box mt-6 p-5 sm:p-7" data-result-stats>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl">สถิติบ้านของคุณ</h2>
+          <VibeBadge vibe={stats.vibe} />
+        </div>
+        <StatBars stats={stats.gauges} max={100} showThai />
+        {stats.synergyReasons.length ? (
+          <div className="mt-4 border-2 border-[var(--px-ink)] bg-[#f3e4cd] p-3 text-sm text-ink">
+            <p className="font-bold text-[#145e4b]">โบนัส Harmony (+{stats.synergyBonus})</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs sm:text-sm">
+              {stats.synergyReasons.map(r => <li key={r}>{r}</li>)}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <section className="mt-6" ref={houseWrapRef} aria-label="ภาพรวมบ้านของคุณ">
@@ -137,7 +155,7 @@ export function Result({ state, index, respondent, quiz, typeUses, onRestart, ho
           <h2 className="font-display text-xl">ลำโพงในบ้านของคุณ</h2>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {speakers.map(p => (
-              <li key={p.id} className="flex flex-col items-center rounded-2xl p-3 text-center" style={{ background: `${p.tone}18` }}>
+              <li key={p.id} className="flex flex-col items-center border-2 border-[var(--px-ink)] p-3 text-center shadow-[2px_2px_0_var(--px-ink)]" style={{ background: `${p.tone}18` }}>
                 <div className="size-16"><ProductArt p={p} /></div>
                 <span className="mt-2 text-xs font-bold uppercase tracking-wide text-ink/70">{p.brand}</span>
                 <span className="mt-0.5 text-sm font-semibold">{p.name}</span>

@@ -7,22 +7,22 @@ const PAGES = Array.from({ length: Math.ceil(MBTI_ITEMS.length / PER_PAGE) }, (_
 
 function ScaleItem({ item, value, onChange }: { item: Item; value?: number; onChange: (v: number) => void }) {
   return (
-    <fieldset className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink/10 sm:p-5" data-item={item.id}>
+    <fieldset className="px-box p-4 sm:p-5" data-item={item.id}>
       <legend className="sr-only">ฝั่ง A: {item.left.label} หรือ ฝั่ง B: {item.right.label}</legend>
       <div className="grid grid-cols-2 gap-3 text-sm sm:text-base">
-        <p className="rounded-2xl border-l-4 border-mint bg-mint/10 px-3 py-2 font-semibold"><span className="mb-1 block text-xs font-bold text-[#1f8a6f]">ฝั่ง A</span>{item.left.label}</p>
-        <p className="rounded-2xl border-r-4 border-coral bg-coral/10 px-3 py-2 text-right font-semibold"><span className="mb-1 block text-xs font-bold text-[#d2462a]">ฝั่ง B</span>{item.right.label}</p>
+        <p className="border-2 border-[var(--px-ink)] border-l-4 border-l-mint bg-mint/15 px-3 py-2 font-semibold"><span className="mb-1 block text-xs font-bold text-[#1f8a6f]">ฝั่ง A</span>{item.left.label}</p>
+        <p className="border-2 border-[var(--px-ink)] border-r-4 border-r-coral bg-coral/15 px-3 py-2 text-right font-semibold"><span className="mb-1 block text-xs font-bold text-[#d2462a]">ฝั่ง B</span>{item.right.label}</p>
       </div>
       <div className="mt-4 grid grid-cols-5 items-start gap-1">
         {SCALE.map(n => {
           const on = value === n
           const side = n < 3 ? 'A' : n > 3 ? 'B' : 'mid'
-          const ring = side === 'A' ? 'border-mint' : side === 'B' ? 'border-coral' : 'border-ink/30'
+          const ring = side === 'A' ? 'border-mint' : side === 'B' ? 'border-coral' : 'border-[var(--px-ink)]/50'
           const fill = side === 'A' ? 'bg-mint' : side === 'B' ? 'bg-coral' : 'bg-plum'
           const size = n === 3 ? 36 : n === 1 || n === 5 ? 52 : 44
           return (
-            <button key={n} type="button" onClick={() => onChange(n)} data-value={n} aria-pressed={on} aria-label={SCALE_LABEL[n - 1]} className="group flex flex-col items-center gap-1.5 rounded-2xl px-0.5 py-1">
-              <span className={`flex items-center justify-center rounded-full border-2 transition ${on ? `${fill} ${ring} ring-4 ring-plum/25` : `bg-white ${ring} group-hover:scale-105`}`} style={{ width: size, height: size }}>
+            <button key={n} type="button" onClick={() => onChange(n)} data-value={n} aria-pressed={on} aria-label={SCALE_LABEL[n - 1]} className="group flex flex-col items-center gap-1.5 px-0.5 py-1">
+              <span className={`flex items-center justify-center border-2 transition ${on ? `${fill} border-[var(--px-ink)] shadow-[2px_2px_0_var(--px-ink)]` : `bg-white ${ring} shadow-[2px_2px_0_var(--px-ink)] group-hover:-translate-y-0.5`}`} style={{ width: size, height: size }}>
                 {on ? <svg viewBox="0 0 24 24" className="size-5 text-white" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
               </span>
               <span className={`text-center text-[11px] leading-tight sm:text-xs ${on ? 'font-bold text-ink' : 'text-ink/60'}`}>{SCALE_LABEL[n - 1]}</span>

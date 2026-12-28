@@ -36,9 +36,9 @@ export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void })
           const src = photoOf(id)
           const s = REAL_SPEAKER_BY_ID[id]
           return src && s ? (
-            <figure key={id} className="overflow-hidden rounded-2xl bg-white ring-1 ring-ink/10">
-              <img src={src} alt={`${s.brand} ${s.model}`} className="aspect-[4/3] w-full object-contain bg-white p-2" loading="lazy" />
-              <figcaption className="px-3 pb-2 text-sm text-ink/70">ตัวอย่าง: {s.brand} {s.model}</figcaption>
+            <figure key={id} className="overflow-hidden border-2 border-[var(--px-ink)] bg-white shadow-[3px_3px_0_var(--px-ink)]">
+              <img src={src} alt={`${s.brand} ${s.model}`} className="aspect-[4/3] w-full bg-white object-contain p-2" loading="lazy" />
+              <figcaption className="border-t-2 border-[var(--px-ink)] bg-[#f3e4cd] px-3 py-1.5 text-sm font-medium text-ink">ตัวอย่าง: {s.brand} {s.model}</figcaption>
             </figure>
           ) : null
         })}
@@ -49,7 +49,7 @@ export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void })
         <div className="mt-3 flex flex-wrap gap-2">
           {[...USES, NO_USE].map(([code, th]) => (
             <button key={code} type="button" data-use={code} aria-pressed={uses.includes(code)} onClick={() => toggle(code)}
-              className={`min-h-11 rounded-full border-2 px-4 text-left ${uses.includes(code) ? 'border-plum bg-plum text-white' : 'border-ink/15 bg-white'}`}>{th}</button>
+              className={`min-h-11 border-2 border-[var(--px-ink)] px-4 text-left font-semibold shadow-[2px_2px_0_var(--px-ink)] transition ${uses.includes(code) ? 'bg-plum text-white' : 'bg-white text-ink hover:bg-sun/30'}`}>{th}</button>
           ))}
         </div>
       </fieldset>
@@ -59,7 +59,7 @@ export function SpeakerUses({ onDone }: { onDone: (answers: TypeUses) => void })
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup">
           {OWN.map(([code, th]) => (
             <button key={code} type="button" role="radio" data-own={code} aria-checked={own === code} onClick={() => setOwn(code)}
-              className={`min-h-11 rounded-full border-2 px-4 ${own === code ? 'border-plum bg-plum text-white' : 'border-ink/15 bg-white'}`}>{th}</button>
+              className={`min-h-11 border-2 border-[var(--px-ink)] px-4 font-semibold shadow-[2px_2px_0_var(--px-ink)] transition ${own === code ? 'bg-plum text-white' : 'bg-white text-ink hover:bg-sun/30'}`}>{th}</button>
           ))}
         </div>
       </fieldset>

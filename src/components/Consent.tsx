@@ -25,20 +25,20 @@ export function Consent({ onStart }: { onStart: () => void }) {
         </div>
         <div className="grid grid-cols-4 gap-2" aria-hidden="true">
           {[['#4b2a8a', 'spk_bookshelf'], ['#ff6b4a', 'lamp'], ['#2fbf9b', 'plant'], ['#ffc845', 'spk_portable'], ['#ff6b4a', 'vase'], ['#ffc845', 'frame'], ['#4b2a8a', 'spk_smart'], ['#2fbf9b', 'candle']].map(([c, icon], i) => (
-            <div key={i} className="flex aspect-square items-center justify-center rounded-2xl p-2" style={{ background: `${c}33` }}>
+            <div key={i} className="flex aspect-square items-center justify-center border-2 border-[var(--px-ink)] p-2 shadow-[2px_2px_0_var(--px-ink)]" style={{ background: `${c}33` }}>
               <ProductIcon icon={icon} tone={c} />
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-8 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/10 sm:p-7" aria-labelledby="purpose">
+      <section className="px-box mt-8 p-5 sm:p-7" aria-labelledby="purpose">
         <h2 id="purpose" className="font-display text-xl">คำชี้แจงวัตถุประสงค์</h2>
         <p className="mt-2 text-ink/80">เกมนี้จัดทำขึ้นเพื่อรวบรวมข้อคิดเห็นและพฤติกรรมของผู้ใช้งานลำโพงเครื่องเสียงชนิดต่าง ๆ ของนักศึกษาภาควิชาวิศวกรรมคอมพิวเตอร์ เพื่อนำผลสำรวจนี้ไปฝึกสอนการเรียนรู้ของปัญญาประดิษฐ์ แล้วจึงแนะนำปัญญาประดิษฐ์นี้ไปแนะนำและรีวิวลำโพงชนิดต่าง ๆ ต่อไป</p>
 
       </section>
 
-      <section className="mt-6 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/10 sm:p-7">
+      <section className="px-box mt-6 p-5 sm:p-7">
         <h2 className="font-display text-xl">ข้อมูลที่จะเก็บบันทึก</h2>
         <p className="mt-2 text-ink/80">เกมนี้เป็นส่วนหนึ่งของการเก็บข้อมูลวิจัยโดยข้อมูลจะใช้เพื่อการศึกษาและพัฒนาระบบแนะนำสินค้าเท่านั้น เก็บจากร้านค้าในเกมที่เป็นร้านค้าจำลอง ไม่มีการซื้อขายหรือจ่ายเงินจริง ชื่อแบรนด์และรุ่นสินค้าเป็นของจริง ราคาเป็นราคาประมาณสำหรับในเกม รูปสินค้าทุกชิ้นในร้านเป็นรูปจริงที่ใช้ได้ฟรีจาก Wikimedia Commons (ชื่อผู้ถ่ายอยู่ท้ายเกม) และร้านนี้ไม่เกี่ยวข้องกับแบรนด์หรือร้านค้าออนไลน์ใด</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-ink/80">
@@ -64,7 +64,7 @@ export function Consent({ onStart }: { onStart: () => void }) {
           </label>
         </div>
         <div className="mt-5"><Button onClick={onStart} disabled={!adult || !agree}>เริ่มเล่น</Button></div>
-        {DEMO ? <p className="mt-3 rounded-xl bg-sun/30 p-3 text-sm">โหมดเดโม: ผลจะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งเข้าฐานข้อมูลจริง ดูข้อมูลที่ทำไว้ได้ที่ <a className="underline" href="#admin">หน้าผู้ดูแล</a></p> : null}
+        {DEMO ? <p className="mt-3 border-2 border-[var(--px-ink)] bg-sun/35 p-3 text-sm shadow-[2px_2px_0_var(--px-ink)]">โหมดเดโม: ผลจะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ส่งเข้าฐานข้อมูลจริง ดูข้อมูลที่ทำไว้ได้ที่ <a className="underline" href="#admin">หน้าผู้ดูแล</a></p> : null}
         {!DEMO && !supabaseReady ? (
           <p className="mt-3 text-sm text-coral" role="alert">
             {supabaseProblem === 'invalid'
