@@ -254,57 +254,63 @@ export function drawFixtureToPx(
     return
   }
 
-  // ---- BOOKSHELF (facing +x flat against left wall x=0; clean top for buyable l_shelf items!) ----
+  // ---- BOOKSHELF (facing +x flat against left wall x=0; strict bottom-to-top painter order!) ----
   if (it.def === 'shelf') {
     if (facing === 'py' && def.ax !== undefined && def.ay !== undefined) {
       px.stamp1to1(spriteCache.shelf, Math.round(fx + def.ax), Math.round(fy + def.ay))
       return
     }
     const backD = 0.96
-    // 4 short wooden feet
+    // 4 short wooden feet seated cleanly below the bottom frame
     for (const [lu, lv] of [
-      [0.12, 0.14],
-      [backD - 0.22, 0.14],
-      [0.12, fp.d - 0.34],
-      [backD - 0.22, fp.d - 0.34],
+      [0.14, 0.14],
+      [backD - 0.2, 0.14],
+      [0.14, fp.d - 0.34],
+      [backD - 0.2, fp.d - 0.34],
     ]) {
       px.isoBoxD(Iw, lu, lv, 0.18, 0.2, 3.2, pal.woodD, pal.woodM, pal.woodL, INK_IN)
     }
     const Ib = (u: number, v: number, z = 0) => Iw(u, v, z + 3.2)
-    // Dark recessed back panel + far side frame
-    px.isoBoxD(Ib, 0.08, 0.1, 0.18, fp.d - 0.2, 43, pal.woodD, ['#2a1d2e', '#1c1221'], pal.woodL, INK_D)
+    // 1) Dark recessed back panel + far side panel
+    px.isoBoxD(Ib, 0.08, 0.1, 0.16, fp.d - 0.2, 43, pal.woodD, ['#2a1d2e', '#1c1221'], pal.woodL, INK_D)
     px.isoBoxD(Ib, 0.08, 0.1, backD, 0.16, 43, pal.woodD, pal.woodM, pal.woodL, INK_D)
-    // 3 horizontal shelf planks
-    for (const sz of [0, 14, 28]) {
-      px.isoBoxD((u, v, z = 0) => Ib(u, v, z + sz), 0.22, 0.22, backD - 0.2, fp.d - 0.44, 2.2, pal.woodD, pal.woodM, pal.woodL, INK_IN, '#ffe3b3')
-    }
-    // Bottom shelf colorful vertical books
+
+    // 2) Bottom shelf plank (z=0..2.2) → bottom books (strictly inside cubby, u=0.28..0.76, h<=9.2)
+    px.isoBoxD(Ib, 0.22, 0.22, backD - 0.2, fp.d - 0.44, 2.2, pal.woodD, pal.woodM, pal.woodL, INK_IN, '#ffe3b3')
     const bCols: [number, string, string, number][] = [
-      [0.34, '#f25c54', '#a83438', 10.2],
-      [0.54, '#299ead', '#1a6175', 9.2],
-      [0.74, '#ffca3d', '#ba7e14', 10.8],
-      [0.94, '#9b7ed9', '#5a418f', 8.8],
-      [1.26, '#58bd78', '#2a7046', 9.6],
-      [1.46, '#fff4dc', '#bfb09a', 8.6],
+      [0.34, '#f25c54', '#a83438', 8.8],
+      [0.54, '#299ead', '#1a6175', 8.0],
+      [0.74, '#ffca3d', '#ba7e14', 9.2],
+      [0.94, '#9b7ed9', '#5a418f', 7.8],
+      [1.22, '#58bd78', '#2a7046', 8.6],
+      [1.42, '#fff4dc', '#bfb09a', 7.6],
     ]
     for (const [bv, cL, cR, bh] of bCols) {
-      px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 2.2), 0.34, bv, 0.52, 0.16, bh, cR, cL, cream, INK_IN)
+      px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 2.2), 0.28, bv, 0.48, 0.16, bh, cR, cL, cream, INK_IN)
     }
-    // Middle shelf stacked books + tiny ceramic vase
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 16.2), 0.32, 0.38, 0.55, 0.58, 2.4, pal.secD, pal.secM, pal.secT, INK_IN)
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 18.6), 0.34, 0.4, 0.5, 0.54, 2.2, pal.priD, pal.priM, pal.priT, INK_IN)
-    const [vx, vy] = Ib(0.6, 1.38, 21)
-    px.discD(vx, vy, 3.2, 4.2, ['#fffbf0', '#d9c5ae'], INK_IN)
-    // Upper shelf books + tiny trailing pothos corner
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.34, 0.34, 0.5, 0.16, 10, '#a83438', '#f28cab', cream, INK_IN)
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.34, 0.52, 0.5, 0.16, 9, '#1a6175', '#6ee8e6', cream, INK_IN)
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.34, 0.72, 0.5, 0.16, 10.6, '#8a5e18', '#ffca3d', cream, INK_IN)
-    // Near side panel + flat open top deck (ideal for buyable l_shelf items!)
+
+    // 3) Middle shelf plank (z=14..16.2) → stacked books + crisp visible ceramic vase
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 14), 0.22, 0.22, backD - 0.2, fp.d - 0.44, 2.2, pal.woodD, pal.woodM, pal.woodL, INK_IN, '#ffe3b3')
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 16.2), 0.28, 0.36, 0.48, 0.56, 2.3, pal.secD, pal.secM, pal.secT, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 18.5), 0.3, 0.38, 0.44, 0.52, 2.2, pal.priD, pal.priM, pal.priT, INK_IN)
+    const [vx, vy] = Ib(0.56, 1.24, 20.4)
+    px.discD(vx, vy, 3.0, 4.0, ['#fffbf0', '#d9c5ae'], INK_IN)
+    px.discD(vx, vy - 3.6, 1.5, 1.2, ['#d9c5ae', '#9c8670'], INK_IN)
+
+    // 4) Upper shelf plank (z=28..30.2) → upright colorful books + small accent box
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 28), 0.22, 0.22, backD - 0.2, fp.d - 0.44, 2.2, pal.woodD, pal.woodM, pal.woodL, INK_IN, '#ffe3b3')
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.28, 0.34, 0.46, 0.16, 8.6, '#a83438', '#f28cab', cream, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.28, 0.52, 0.46, 0.16, 7.8, '#1a6175', '#6ee8e6', cream, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.28, 0.7, 0.46, 0.16, 9.0, '#8a5e18', '#ffca3d', cream, INK_IN)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 30.2), 0.32, 1.12, 0.36, 0.36, 4.2, pal.priD, pal.priM, pal.priT, INK_IN)
+
+    // 5) Near side panel + flat open top deck (clear for buyable l_shelf items!)
     px.isoBoxD(Ib, 0.08, fp.d - 0.26, backD, 0.16, 43, pal.woodD, pal.woodM, pal.woodL, INK_D)
     px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 43), 0.04, 0.04, backD + 0.12, fp.d - 0.08, 2.6, pal.woodD, pal.woodM, pal.woodL, INK_D, '#ffe3b3')
-    // Tiny potted trailing vine on far top corner (keeps center/near top clear for l_shelf!)
+
+    // 6) Tiny potted trailing vine on far top corner (keeps center/near top clear for l_shelf!)
     const [pxX, pxY] = Ib(0.55, 0.38, 49.5)
-    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 45.6), 0.35, 0.22, 0.4, 0.36, 4, pal.secD, pal.secM, ['#59342a', '#3b211c'], INK_IN)
+    px.isoBoxD((u, v, z = 0) => Ib(u, v, z + 45.6), 0.35, 0.22, 0.4, 0.36, 4, '#9c523b', '#d97a58', '#f0a078', INK_IN)
     px.discD(pxX, pxY - 2, 4.2, 3.2, ['#9ef794', '#3dc770', '#1d6945'], INK_IN)
     px.discD(pxX + 4, pxY + 3, 2.2, 1.8, ['#82f2a0', '#3ab875'], INK_IN)
     return
