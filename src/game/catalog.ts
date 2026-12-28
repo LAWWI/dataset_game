@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v9'
+export const GAME_CATALOG = 'real-v10'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -163,6 +163,14 @@ const PHOTO_DECOR: Product[] = [
   R('chair_adirondack_cedar', 'chair', NO_BRAND, 'เก้าอี้ Adirondack ไม้ซีดาร์', 5900, 'chair', '#c4683f', 'เก้าอี้ระเบียงไม้สีน้ำตาลแดง ที่วางแขนกว้าง', 'ไม้ซีดาร์'),
   R('chair_hanging_stripe', 'chair', NO_BRAND, 'เก้าอี้เปลแขวน ผ้าลายทางชมพู-ขาว', 790, 'chair', '#e0337a', 'เก้าอี้ผ้าแขวนกับคาน นั่งแกว่งเล่นได้', 'ต้องมีที่แขวน'),
   R('chair_cast_iron', 'chair', NO_BRAND, 'เก้าอี้สวนเหล็กหล่อ พร้อมเบาะ', 2500, 'chair', '#4f8a7a', 'เก้าอี้สวนเหล็กหล่อลายฉลุ พร้อมเบาะลายใบไม้', 'เหล็กหล่อ', 'มีเบาะ'),
+  // real-v10 (app 3.14.0): more decor with an open-licence photo of the exact product, each checked by eye on 2026-12-28
+  R('lamp_kartell_bourgie', 'lamp', 'Kartell', 'Bourgie โคมไฟตั้งโต๊ะ สีใส', 12900, 'lamp', '#e8eef5', 'โคมไฟพลาสติกใสทรงบาโรก ออกแบบโดย Ferruccio Laviani', 'ฐานลายบาโรก', 'โคมใสจีบลาย'),
+  R('lamp_kartell_take', 'lamp', 'Kartell', 'Take โคมไฟตั้งโต๊ะ สีแดง', 5900, 'lamp', '#d63c3c', 'โคมไฟพลาสติกใสสีแดง ทรงโคมในกรอบเหลี่ยม', 'ตัวโคมโปร่งแสง', 'งานดีไซน์อิตาลี'),
+  R('lights_hue_fugato', 'lights', 'Philips Hue', 'Fugato ไฟสปอตติดเพดาน 3 หัว', 6990, 'bulb', '#3a3a44', 'ไฟสปอต 3 หัวหมุนปรับทิศได้ ติดเพดาน', 'สั่งผ่านแอป', 'ปรับแสงขาวได้'),
+  R('clock_braun_abw30', 'clock', 'Braun', 'ABW30 นาฬิกาแขวนผนัง สีดำ', 1990, 'clock', '#2b2b2b', 'นาฬิกาแขวนหน้าปัดดำ ตัวเลขขาวอ่านง่าย', 'แขวนผนัง', 'ดีไซน์เยอรมัน'),
+  R('clock_casio_iq44', 'clock', 'Casio', 'IQ-44 นาฬิกาแขวนผนัง', 690, 'clock', '#e8dcc4', 'นาฬิกาแขวนทรงกลมขอบครีม ตัวเลขใหญ่', 'แขวนผนัง', 'เดินแบบควอตซ์'),
+  R('art_audio_technica_lp120', 'art', 'Audio-Technica', 'AT-LP120 เครื่องเล่นแผ่นเสียง', 12900, 'shelf', '#3a3a44', 'เครื่องเล่นแผ่นเสียงแบบขับตรง วางโชว์บนชั้นได้', 'มีปรีแอมป์ในตัว', 'เล่นแผ่น 33/45/78'),
+  R('art_yamaha_c30m', 'art', 'Yamaha', 'C30M กีตาร์คลาสสิก', 4290, 'guitar', '#e0c088', 'กีตาร์คลาสสิกสีไม้อ่อน แขวนโชว์หรือเล่นได้จริง', 'สายไนลอน', 'ผิวด้าน'),
 ]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }

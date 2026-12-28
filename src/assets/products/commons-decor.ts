@@ -60,4 +60,12 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_clock_braun_bc02': p('8/8c', 'BC02_-_Braun_-_01.jpg', 'Quercus acuta', 'CC BY-SA 4.0'),
   'd_scent_yankee': p('8/83', '%E2%80%9C%E2%80%98Tis_the_Sea-Sun_in_Sydney%E2%80%9D_Yankee_Candle_scent.jpg', 'DannonCool', 'CC0'),
   'd_vase_iittala': p('3/32', 'Aalto-maljakko%2C_Iittala._Alvar_Aalto._1956_-_n.1970-luku.jpg', 'Unknown author', 'CC BY 4.0'),
+  // added 2026-12-28 (catalog real-v10), each opened and checked by eye
+  'd_lamp_kartell_bourgie': p('2/22', 'Bourgie_lamp%2C_by_Ferruccio_Laviani_for_Kartell%2C_2004%2C_polycarbonate%2C_sold_at_Kartell_Milano_on_Via_Carlo_Porta_in_Milan.jpg', 'Neoclassicism Enthusiast', 'CC0'),
+  'd_lamp_kartell_take': p('f/f6', 'Kartell_Take_table_lamp_by_Ferruccio_Laviani%2C_red_%28Yaz_Vintage%29.jpg', 'Yaz Vintage (Yusuf Özcan)', 'CC BY 4.0'),
+  'd_lights_hue_fugato': p('3/3b', 'Philips_hue_spot_fugato_plafond.jpg', 'smartlampen.nl', 'CC BY-SA 4.0'),
+  'd_clock_braun_abw30': p('b/b7', 'Braun_ABW30_%28schwarz%29.jpg', 'Phrontis', 'CC BY-SA 3.0'),
+  'd_clock_casio_iq44': p('b/bb', 'Casion_Clock.jpg', 'Slcreza', 'CC BY-SA 4.0'),
+  'd_art_audio_technica_lp120': p('b/bb', 'Atlp120.jpg', 'Editidiot', 'CC BY-SA 4.0'),
+  'd_art_yamaha_c30m': p('c/c0', 'Gitara_klasyczna_C30M_firmy_Yamaha.jpg', 'muzyczny.pl', 'CC BY-SA 4.0'),
 }
