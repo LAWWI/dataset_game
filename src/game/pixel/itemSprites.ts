@@ -11,11 +11,14 @@ export type ItemArchetype =
   | 'lamp_floor'
   | 'lights'
   | 'clock'
+  | 'clock_table'
   | 'vase'
   | 'scent'
   | 'chair'
   | 'rug'
-  | 'art'
+  | 'art_small'
+  | 'art_medium'
+  | 'art_large'
 
 /** Normalizes any CSS hex color to 6-digit `#rrggbb` (fallback if invalid). */
 function normHex(h: string | undefined, fallback = '#299ead'): string {
@@ -60,11 +63,19 @@ export function itemArchetype(p: Product): ItemArchetype {
     return /ตั้งพื้น|HEKTAR|สูง/.test(p.name) ? 'lamp_floor' : 'lamp_table'
   }
   if (p.cat === 'lights') return 'lights'
-  if (p.cat === 'clock') return 'clock'
+  if (p.cat === 'clock') {
+    return /ตั้งโต๊ะ|ปลุก|พับได้|ดิจิทัล|Flip|Nixie|Wake-up|Echo|Smart Clock|Mina|Ray|BC02|Monitor/i.test(p.name)
+      ? 'clock_table'
+      : 'clock'
+  }
   if (p.cat === 'vase') return 'vase'
   if (p.cat === 'scent') return 'scent'
   if (p.cat === 'rug') return 'rug'
-  if (p.cat === 'art') return 'art'
+  if (p.cat === 'art') {
+    if (/ใหญ่|90×140|118×78|แคนวาส|Great Wave|Starry Night|Hexa|Lines|กีตาร์/i.test(p.name)) return 'art_large'
+    if (/เล็ก|กรอบรูป|อูคูเลเล่|Instant|KNOPPÄNG|RÖDALM|LOMVIKEN|SANNAHED/i.test(p.name)) return 'art_small'
+    return 'art_medium'
+  }
   return 'chair'
 }
 
@@ -329,6 +340,30 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     return px.capture()
   }
 
+  if (kind === 'clock_table') {
+    const px = createPxCore(40, 38)
+    const I = px.makeIso(20, 27)
+    // Two little brass feet underneath the clock housing
+    px.isoBoxD(I, -3.9, -0.9, 1.8, 2.0, 2.8, ['#8f621c', '#634112'], ['#c99636', '#8f621c'], ['#ffe27a', '#d9a43d'], INK_IN)
+    px.isoBoxD(I, 2.1, -0.9, 1.8, 2.0, 2.8, ['#8f621c', '#634112'], ['#c99636', '#8f621c'], ['#ffe27a', '#d9a43d'], INK_IN)
+    // Isometric rectangular desk/alarm clock housing elevated on its feet
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 2.6), -4.8, -2.0, 9.6, 4.0, 9.4, r.dark, r.mid, r.top, INK_IN, shift(baseHex, 0.48))
+    // Crisp clock dial face recessed cleanly on front (+y) face
+    const [fx, fy] = I(0, 2.0, 7.3)
+    px.discD(fx, fy, 3.6, 3.2, lampOn ? ['#fff5c4', '#ffe08a'] : ['#fffdf7', '#e8dfd3'], INK_D)
+    px.set(fx, fy - 2, INK_D)
+    px.set(fx + 2, fy, INK_D)
+    px.set(fx, fy + 2, INK_D)
+    px.set(fx - 2, fy, INK_D)
+    px.line(fx, fy, fx, fy - 2, INK_D)
+    px.line(fx, fy, fx + 2, fy, '#d9482a')
+    px.set(fx, fy, '#e6b83c')
+    // Top brass snooze button drawn AFTER housing so it stands proud on top!
+    px.isoBoxD((u, v, z = 0) => I(u, v, z + 12.0), -1.5, -0.8, 3.0, 1.6, 2.0, ['#8f621c', '#634112'], ['#c99636', '#8f621c'], ['#ffe999', '#e3b24b'], INK_IN)
+    px.autoOutline(INK_D)
+    return px.capture()
+  }
+
   if (kind === 'vase') {
     const px = createPxCore(34, 40)
     // Floral stems & tiny side leaves
@@ -388,20 +423,65 @@ export function buildItemSprite(p: Product, mood: Mood, colorOverride?: string):
     return px.capture()
   }
 
-  if (kind === 'art') {
+  if (kind === 'art_small') {
+    const px = createPxCore(28, 26)
+    px.rect(3, 3, 22, 20, ['#b37949', '#754825'], INK_D)
+    px.line(4, 4, 23, 4, '#d19866')
+    px.rect(6, 6, 16, 14, ['#fffbf2', '#efe4d4'], INK_IN)
+    px.rect(8, 8, 12, 10, r.top, INK_IN)
+    px.discD(17, 11, 1.8, 1.8, ['#fff5b0', '#f7b945'])
+    px.rect(8, 14, 12, 4, r.mid)
+    px.set(10, 10, shift(baseHex, 0.72))
+    px.autoOutline(INK_D)
+    return px.capture()
+  }
+
+  if (kind === 'art_medium') {
     const px = createPxCore(38, 36)
-    // Beveled wooden outer frame
     px.rect(4, 4, 30, 26, ['#b37949', '#754825'], INK_D)
     px.line(5, 5, 32, 5, '#d19866')
-    // Warm matte border
     px.rect(7, 7, 24, 20, ['#fffbf2', '#efe4d4'], INK_IN)
-    // Painted interior art (sky, sun, layered hills tinted by product color)
     px.rect(9, 9, 20, 16, r.top, INK_IN)
     px.discD(23, 13, 2.4, 2.4, ['#fff5b0', '#f7b945'])
     px.rect(9, 18, 20, 7, r.mid)
     px.rect(9, 20, 12, 5, r.dark)
-    // Tiny diagonal glass reflection glint
     px.line(11, 11, 14, 14, shift(baseHex, 0.72))
+    px.autoOutline(INK_D)
+    return px.capture()
+  }
+
+  if (kind === 'art_large') {
+    const px = createPxCore(56, 42)
+    // Wide beveled gallery frame
+    px.rect(3, 4, 50, 34, ['#b37949', '#754825'], INK_D)
+    px.line(4, 5, 51, 5, '#d9a06d')
+    // Crisp warm matte border
+    px.rect(7, 8, 42, 26, ['#fffbf2', '#efe4d4'], INK_IN)
+    // Panoramic horizon + twin peaks + rising sun
+    px.rect(9, 10, 38, 22, r.top, INK_IN)
+    px.discD(39, 15, 3.2, 3.2, ['#fff5b0', '#f7b945'])
+    px.polyRamp(
+      [
+        [9, 27],
+        [20, 17],
+        [31, 27],
+      ],
+      r.mid,
+      'y',
+    )
+    px.polyRamp(
+      [
+        [24, 28],
+        [34, 19],
+        [47, 28],
+      ],
+      r.dark,
+      'y',
+    )
+    px.rect(9, 26, 38, 6, r.dark)
+    // Diagonal glass reflection glint
+    px.line(12, 12, 18, 18, shift(baseHex, 0.72))
+    px.line(14, 12, 19, 17, shift(baseHex, 0.62))
     px.autoOutline(INK_D)
     return px.capture()
   }

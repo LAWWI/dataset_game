@@ -5,7 +5,7 @@ import { buildItemSprite, itemArchetype } from '../src/game/pixel/itemSprites'
 const HEX6 = /^#[0-9a-f]{6}$/i
 
 describe('itemSprites (Style B archetypes)', () => {
-  it('classifies speaker kinds, small/tall plants, and table/floor lamps', () => {
+  it('classifies speaker kinds, small/tall plants, lamps, wall/table clocks, and S/M/L art', () => {
     const shops = buildShops()
     const speakers = shops.l_tv.speaker!
     expect(itemArchetype(speakers.find(p => p.kind === 'portable')!)).toBe('spk_portable')
@@ -23,6 +23,27 @@ describe('itemSprites (Style B archetypes)', () => {
     const tableLamp = lamps.find(p => !/ตั้งพื้น|HEKTAR|สูง/.test(p.name))
     if (floorLamp) expect(itemArchetype(floorLamp)).toBe('lamp_floor')
     if (tableLamp) expect(itemArchetype(tableLamp)).toBe('lamp_table')
+
+    const clocks = shops.b_wall.clock!
+    const tableClock = clocks.find(p => /ตั้งโต๊ะ|ปลุก|พับได้|ดิจิทัล|Flip|Nixie|Wake-up|Echo|Smart Clock|Mina|Ray|BC02|Monitor/i.test(p.name))
+    const wallClock = clocks.find(p => !/ตั้งโต๊ะ|ปลุก|พับได้|ดิจิทัล|Flip|Nixie|Wake-up|Echo|Smart Clock|Mina|Ray|BC02|Monitor/i.test(p.name))
+    if (tableClock) expect(itemArchetype(tableClock)).toBe('clock_table')
+    if (wallClock) expect(itemArchetype(wallClock)).toBe('clock')
+
+    const arts = shops.b_art.art!
+    const artLarge = arts.find(p => /ใหญ่|90×140|118×78|แคนวาส|Great Wave|Starry Night|Hexa|Lines|กีตาร์/i.test(p.name))
+    const artSmall = arts.find(p => /เล็ก|กรอบรูป|อูคูเลเล่|Instant|KNOPPÄNG|RÖDALM|LOMVIKEN|SANNAHED/i.test(p.name))
+    const artMed = arts.find(p =>
+      !/ใหญ่|90×140|118×78|แคนวาส|Great Wave|Starry Night|Hexa|Lines|กีตาร์/i.test(p.name) &&
+      !/เล็ก|กรอบรูป|อูคูเลเล่|Instant|KNOPPÄNG|RÖDALM|LOMVIKEN|SANNAHED/i.test(p.name),
+    )
+    if (artLarge) expect(itemArchetype(artLarge)).toBe('art_large')
+    if (artSmall) expect(itemArchetype(artSmall)).toBe('art_small')
+    if (artMed) expect(itemArchetype(artMed)).toBe('art_medium')
+    if (artSmall && artMed && artLarge) {
+      expect(buildItemSprite(artSmall, 'day').w).toBeLessThan(buildItemSprite(artMed, 'day').w)
+      expect(buildItemSprite(artMed, 'day').w).toBeLessThan(buildItemSprite(artLarge, 'day').w)
+    }
   })
 
   it('produces non-empty 6-digit hex sprites for every stocked category across moods', () => {
