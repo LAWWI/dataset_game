@@ -178,4 +178,10 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'T-SHARP-ANSP230': p('b/bb', 'SHARP_Speaker_system_AN-SP230.jpg', 'Mj-bird', 'CC BY-SA 4.0'),
   'T-JAMO-507': p('6/67', 'Jamo_507-130212-0001CEC.jpg', 'JPRoche', 'CC BY-SA 3.0'),
   'T-BRAUN-ATELIERLS150': p('f/f8', 'Braun_Sammlung_Atelier_LS150.jpg', 'Plagman', 'CC BY-SA 4.0'),
+  // added 2026-12-29 (catalog real-v11), each opened and checked by eye
+  'D-ONKYO-UWA7ST': p('f/f9', 'Onkyo_speakers_UWA-7ST_30W_6%CE%A9.jpg', 'Syced', 'CC0'),
+  'T-TEUFEL-ULTIMA40AKTIV': p('f/f0', 'Teufel_Ultima_40_Aktiv%2C_powered_speaker_%28active_speaker%29%2C_IFA_fair_2018_%28edited%2C_no_BG%29.jpg', 'Matti Blume', 'CC BY-SA 4.0'),
+  'D-TEUFEL-ULTIMA20': p('c/c9', 'Teufel_Ultima_20_-_passive_2-way_loudspeaker_box%2C_IFA_fair_2018_%28edited%2C_white_BG%29.jpg', 'Matti Blume', 'CC BY-SA 4.0'),
+  'D-MONITORAUDIO-APEX': p('4/4d', 'Monitor_Audio_Apex_loudspeakers_%2828052089237%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'D-TECHNICS-SBK14': p('c/c4', 'Technics_SB-K14_speakers_%282008-05-31_14.51.00_by_Tim_Pierce%29.jpg', 'Tim Pierce', 'CC BY 2.0'),
 }

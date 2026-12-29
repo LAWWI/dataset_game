@@ -241,5 +241,10 @@ Nubert|CS-330|theater|14900|minimal|vocal|wired|medium|wood|ลายไม้�
 Sharp|AN-SP230|theater|3990|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงของชุดเครื่องเสียงทีวี หน้าตะแกรงโลหะ
 Jamo|507|theater|49900|minimal|balanced|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นทรงเพรียว ตัวถังเหลี่ยมมุมตัด
 Braun|Atelier LS150|theater|19900|retro|bass|wired|large|wood|ลายไม้|tower|ลำโพงตั้งพื้นคู่ยุค 80 ดอกลำโพงสี่ดอก
+Onkyo|UWA-7ST|desktop|2490|retro|balanced|wired|compact|wood|ลายไม้|woodpair|ลำโพงวางหิ้งตัวเล็ก ตัวถังลายไม้ ฝาหน้าผ้าสีครีม
+Teufel|Ultima 40 Aktiv|theater|24900|minimal|bass|wired|large|black|ดำ|tower|ลำโพงตั้งพื้นแอคทีฟ มีแอมป์และบลูทูธในตัว ต่อทีวีได้เลย
+Teufel|Ultima 20|desktop|7990|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงวางหิ้ง 2 ทาง ดอกเบสสีทองแดง
+Monitor Audio|Apex|desktop|39900|minimal|vocal|wired|medium|white|ขาว|pebble|ลำโพงตัวถังโค้งมนสีขาวเงา วางบนขาตั้ง
+Technics|SB-K14|desktop|3990|retro|balanced|wired|medium|wood|ลายไม้เข้ม|woodpair|ลำโพงวินเทจยุค 80 ดอกลำโพง 3 ดอก ตัวไม้
 `
 export const MORE_SPEAKER_COLORS = C
