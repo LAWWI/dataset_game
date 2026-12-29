@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v10'
+export const GAME_CATALOG = 'real-v11'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -171,6 +171,24 @@ const PHOTO_DECOR: Product[] = [
   R('clock_casio_iq44', 'clock', 'Casio', 'IQ-44 นาฬิกาแขวนผนัง', 690, 'clock', '#e8dcc4', 'นาฬิกาแขวนทรงกลมขอบครีม ตัวเลขใหญ่', 'แขวนผนัง', 'เดินแบบควอตซ์'),
   R('art_audio_technica_lp120', 'art', 'Audio-Technica', 'AT-LP120 เครื่องเล่นแผ่นเสียง', 12900, 'shelf', '#3a3a44', 'เครื่องเล่นแผ่นเสียงแบบขับตรง วางโชว์บนชั้นได้', 'มีปรีแอมป์ในตัว', 'เล่นแผ่น 33/45/78'),
   R('art_yamaha_c30m', 'art', 'Yamaha', 'C30M กีตาร์คลาสสิก', 4290, 'guitar', '#e0c088', 'กีตาร์คลาสสิกสีไม้อ่อน แขวนโชว์หรือเล่นได้จริง', 'สายไนลอน', 'ผิวด้าน'),
+  // real-v11 (app 3.15.0): more decor with an open-licence photo of the exact product, each checked by eye on 2026-12-29
+  R('lamp_artemide_tolomeo', 'lamp', 'Artemide', 'Tolomeo โคมไฟตั้งโต๊ะ อะลูมิเนียม', 9900, 'lamp', '#b9bfc6', 'โคมไฟแขนพับปรับได้ทุกทิศ สีอะลูมิเนียม', 'แขนปรับได้', 'งานดีไซน์อิตาลี'),
+  R('lamp_oluce_dogale', 'lamp', 'Oluce', 'Dogale โคมไฟตั้งโต๊ะ', 8900, 'lamp', '#e8dcc4', 'โคมไฟแขนโค้งยาว โป๊ะทรงจานสีครีม', 'แขนโค้ง', 'งานวินเทจอิตาลี'),
+  R('lamp_kaiser_idell_6740', 'lamp', 'Kaiser Idell', '6740 โคมไฟหนีบโต๊ะ สีดำ', 7900, 'lamp', '#2b2b2b', 'โคมไฟแขนยาวแบบหนีบขอบโต๊ะ โป๊ะโลหะสีดำ', 'หนีบขอบโต๊ะ', 'ดีไซน์เยอรมัน'),
+  R('lamp_metalarte_zen', 'lamp', 'Metalarte', 'Zen โคมไฟตั้งโต๊ะ', 4900, 'lamp', '#3a3a44', 'โคมไฟทรงไข่ซี่โลหะ แสงลอดเป็นเส้น', 'แสงนวลตา', 'งานดีไซน์สเปน'),
+  R('lamp_sonneman_glass_disc', 'lamp', 'Robert Sonneman', 'โคมไฟตั้งโต๊ะ จานกระจก สีดำ', 6900, 'lamp', '#2b2b2b', 'โคมไฟตั้งโต๊ะฐานดำ มีจานกระจกใสด้านบน', 'งานวินเทจยุค 80'),
+  R('chair_eames_dss', 'chair', 'Herman Miller', 'Eames DSS เก้าอี้ไฟเบอร์กลาส', 12900, 'chair', '#5a4632', 'เก้าอี้ไฟเบอร์กลาสทรงเปลือกหอย ขาโลหะ', 'ดีไซน์ Charles & Ray Eames', 'ซ้อนเก็บได้'),
+  R('chair_artemide_selene', 'chair', 'Artemide', 'Selene เก้าอี้พลาสติก สีขาว', 3900, 'chair', '#e8eef5', 'เก้าอี้พลาสติกชิ้นเดียวทั้งตัว ออกแบบโดย Vico Magistretti', 'ซ้อนเก็บได้', 'ใช้นอกบ้านได้'),
+  R('chair_vitra_visavis', 'chair', 'Vitra', 'Visavis เก้าอี้ขาโค้ง', 9900, 'chair', '#3a3a44', 'เก้าอี้ขาโลหะโค้งแบบคานยื่น พนักตาข่าย', 'นั่งสบาย', 'ดีไซน์ Antonio Citterio'),
+  R('chair_origlia_aria', 'chair', 'Origlia', 'Aria เก้าอี้โครเมียม สีขาว', 4900, 'chair', '#e8eef5', 'เก้าอี้ขาโครเมียม พนักโค้งสีขาว', 'งานดีไซน์อิตาลี'),
+  R('chair_takeshi_nii_rocking', 'chair', 'Takeshi Nii', 'เก้าอี้โยกพับได้ สีดำ', 8900, 'chair', '#2b2b2b', 'เก้าอี้โยกเบาะหนังดำ พับเก็บได้', 'โยกได้', 'พับเก็บได้'),
+  R('chair_lubke_elios', 'chair', 'Lübke', 'Elios เก้าอี้พับ', 3900, 'chair', '#c4683f', 'เก้าอี้พับโครงใส พนักหนังสีน้ำตาลส้ม', 'พับเก็บได้', 'งานวินเทจ'),
+  R('chair_driade_king_costes', 'chair', 'Driade', 'King Costes อาร์มแชร์', 14900, 'chair', '#8a5a2b', 'อาร์มแชร์พนักไม้ดัดโค้ง ขาเรียว ออกแบบโดย Philippe Starck', 'เบาะหนัง', 'งานดีไซน์'),
+  R('plant_phalaenopsis_hanging', 'plant', NO_BRAND, 'กล้วยไม้ฟาแลนนอปซิสดอกขาว ในกระถางดินเผาแขวน', 590, 'plant', '#c96a3a', 'กล้วยไม้ดอกขาวในกระถางดินเผาเจาะรู แขวนได้', 'ชอบแสงรำไร', 'แขวนได้'),
+  R('plant_echeveria_pulidonis', 'plant', NO_BRAND, 'กุหลาบหิน (Echeveria pulidonis) ในกระถางเขียวมะนาว', 190, 'plant', '#a8c23a', 'ไม้อวบน้ำทรงกุหลาบในกระถางเซรามิกสีเขียว', 'รดน้ำน้อย', 'ชอบแดด'),
+  R('plant_echeveria_jewel_pot', 'plant', NO_BRAND, 'กุหลาบหินหลายต้น ในกระถางลายแต้มสี', 690, 'plant', '#b07a4a', 'กุหลาบหินหลายต้นรวมกันในกระถางมีขา ลายแต้มสี', 'รดน้ำน้อย', 'วางนอกบ้านได้'),
+  R('plant_phalaenopsis_equestris', 'plant', NO_BRAND, 'กล้วยไม้ฟาแลนนอปซิสดอกเล็กสีชมพู ในกระถางดำ', 390, 'plant', '#c77dba', 'กล้วยไม้ดอกเล็กสีชมพูม่วง ช่อยาว', 'ชอบแสงรำไร', 'ดอกบานนาน'),
+  R('plant_pilea_nummulariifolia', 'plant', NO_BRAND, 'พิเลีย (Pilea nummulariifolia) ในกระถาง', 250, 'plant', '#3f7a3a', 'ไม้ใบเลื้อยใบกลมเล็ก พุ่มแน่น', 'ดูแลง่าย', 'ชอบความชื้น'),
 ]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
