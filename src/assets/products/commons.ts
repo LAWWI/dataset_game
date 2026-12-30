@@ -184,4 +184,6 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'D-TEUFEL-ULTIMA20': p('c/c9', 'Teufel_Ultima_20_-_passive_2-way_loudspeaker_box%2C_IFA_fair_2018_%28edited%2C_white_BG%29.jpg', 'Matti Blume', 'CC BY-SA 4.0'),
   'D-MONITORAUDIO-APEX': p('4/4d', 'Monitor_Audio_Apex_loudspeakers_%2828052089237%29.jpg', 'david falkner', 'CC BY 2.0'),
   'D-TECHNICS-SBK14': p('c/c4', 'Technics_SB-K14_speakers_%282008-05-31_14.51.00_by_Tim_Pierce%29.jpg', 'Tim Pierce', 'CC BY 2.0'),
+  // added 2026-12-30 (catalog real-v12), each opened and checked by eye
+  'D-YAMAHA-HS50M': p('c/c8', 'Yamaha_HS50M_Powered_Monitor.jpg', 'Mingo Hagen', 'CC BY 2.0'),
 }

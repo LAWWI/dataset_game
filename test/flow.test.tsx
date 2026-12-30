@@ -59,11 +59,11 @@ describe('room game: full play', () => {
 
     expect(inserts()).toHaveLength(1)
     const row = inserts()[0].body
-    expect(row.app_version).toBe('3.15.0')
+    expect(row.app_version).toBe('3.16.0')
     expect(row.type_uses.compact).toMatchObject({ uses: ['music', 'party'], own: 'have' })
     expect(row.type_uses.theater).toMatchObject({ uses: ['work'], own: 'want' })
     expect(row.type_uses.pa).toMatchObject({ uses: ['movie'], own: 'no' })
-    expect(row.catalog_version).toBe('real-v11')
+    expect(row.catalog_version).toBe('real-v12')
     expect(row.home_setup).toMatchObject({ home_type: expect.any(String), theme: expect.any(String), palette: expect.any(String), mood: expect.any(String) })
     expect(row.home_stats).toMatchObject({ comfort: expect.any(Number), harmony: expect.any(Number), luxury: expect.any(Number), vibe: expect.any(String) })
     expect(row.quiz_answers).toHaveLength(12)
@@ -112,7 +112,7 @@ describe('room game: full play', () => {
     expect(row.spent_thb).toBe(Object.values(row.placed as Record<string, string>).reduce((n, id) => n + (REAL_SPEAKER_BY_ID[id]?.thb ?? DECOR_BY_ID[id].thb), 0))
     expect(row.quality_flags).toEqual([])
     expect(row.quality_ok).toBe(true)
-    expect(row.catalog_version).toBe('real-v11')
+    expect(row.catalog_version).toBe('real-v12')
     expect(row).not.toHaveProperty('name'); expect(row).not.toHaveProperty('email')
     const tvPick = row.product_picks.find((p: any) => p.round === 'l_tv')
     expect(tvPick.picked).toBe(L[1]); expect(tvPick.picked_is_speaker).toBe(true); expect(tvPick.brand).toBe(by(L[1]).brand)
