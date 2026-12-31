@@ -52,7 +52,7 @@ describe('real product photos', () => {
     }
     expect(REAL_PHOTO_IDS.length).toBe(new Set([...PHOTO_IDS, ...entries.map(([k]) => k.toLowerCase()), ...Object.keys(COMMONS_DECOR_PHOTOS).map(k => k.toLowerCase())]).size)
   })
-  it('the shop sells only home decor with a real Commons photo (3.7.0), with an open licence and a credit', () => {
+  it('every Commons decor photo has an open licence and a credit, and a shop item without a photo is a named real product (3.18.0)', () => {
     const open = ['CC0', 'Public domain', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC BY 3.0', 'CC BY-SA 3.0', 'CC BY 2.0', 'CC BY-SA 2.0']
     for (const [id, c] of Object.entries(COMMONS_DECOR_PHOTOS)) {
       const d = DECOR.find(x => x.id === id)
@@ -63,12 +63,12 @@ describe('real product photos', () => {
       expect(open, `${id}: ${c.license}`).toContain(c.license)
       expect(creditOf(id)).toMatchObject({ author: c.author, license: c.license })
     }
-    expect(SHOP_DECOR.filter(d => d.cat !== 'rug' && d.cat !== 'art').every(d => d.img)).toBe(true)
+    expect(SHOP_DECOR.filter(d => !d.img).every(d => d.brand !== NO_BRAND && d.specs.length > 0)).toBe(true)
     expect(SHOP_DECOR.filter(d => d.brand === NO_BRAND).every(d => !d.name.startsWith(NO_BRAND))).toBe(true)
     const shops = buildShops()
     for (const spot of SPOTS) for (const [cat, items] of Object.entries(shops[spot.id])) {
-      if (cat === 'speaker' || cat === 'rug' || cat === 'art') continue
-      for (const p of items!) expect(p.img, `${spot.id} ${p.id}`).toBeTruthy()
+      if (cat === 'speaker') continue
+      for (const p of items!) expect(p.img || p.brand !== NO_BRAND, `${spot.id} ${p.id}`).toBeTruthy()
     }
     expect(shops.b_rug.rug!.length).toBeGreaterThanOrEqual(4)
     expect(shops.b_art.art!.length).toBeGreaterThanOrEqual(4)

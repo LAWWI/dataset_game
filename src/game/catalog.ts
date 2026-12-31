@@ -345,10 +345,11 @@ const shuffle = <T,>(a: T[]): T[] => {
 export const SHOP_SPEAKERS: RealSpeaker[] = REAL_SPEAKERS.filter(s => photoOf(s.id))
 
 /**
- * Home decor the shop sells: categories with real Commons photos, plus drawn-fallback categories (`rug`, `art`)
- * enabled while real photos for those two are still pending.
+ * Home decor the shop sells (app 3.18.0): every real product in the catalog, so each decor category is about as big
+ * as a speaker kind (31-58 each). Products with an openly licensed real photo show it; real branded products with no
+ * free photo yet keep their drawing. Unbranded items are sold only with a photo, since a drawing alone can't show them.
  */
-export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img || d.cat === 'rug' || d.cat === 'art')
+export const SHOP_DECOR: Product[] = DECOR.filter(d => d.img || d.brand !== NO_BRAND)
 
 /**
  * What each spot's shop lists, tab by tab. Every speaker spot lists every speaker with a photo (all 3 kinds); the person can
