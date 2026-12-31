@@ -86,6 +86,13 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_plant_echeveria_jewel_pot': p('6/6d', 'Flickr_-_brewbooks_-_Echeveria_pot_-_Heather_Lenkin_garden.jpg', 'brewbooks', 'CC BY-SA 2.0'),
   'd_plant_phalaenopsis_equestris': p('1/13', 'Phalaenopsis_equestris_in_pot.JPG', 'RobertoMM', 'Public domain'),
   'd_plant_pilea_nummulariifolia': p('f/f9', 'Pilea_nummulariifolia_in_flower_pot.jpg', 'Dmytro Fomenko', 'CC BY-SA 4.0'),
+  // added 2026-12-30 (catalog real-v12), each opened and checked by eye
+  'd_lamp_louis_poulsen_ph5': p('4/46', 'Louis_Poulsen_PH5_Poul_Hennigsen.jpg', 'Richard Huber', 'CC BY-SA 3.0'),
+  'd_lamp_louis_poulsen_ph_kontrast': p('3/37', 'Louis_Poulsen_PH_Kontrast.jpg', 'Noahcai', 'CC BY-SA 4.0'),
+  'd_lamp_tradition_flowerpot': p('0/01', 'Verner_Panton_-_Flowerpot_lamps.jpg', 'Lothar Lee', 'CC BY 2.0'),
+  'd_vase_rosenthal_dont_litter': p('f/f0', 'Don%27t_Litter_Vase_by_Tapio_Wirkkala_for_Rosenthal.jpg', 'Ante Vranković', 'CC BY-SA 4.0'),
+  'd_clock_sony_dream_machine_cd831l': p('a/a1', 'Sony_Dream_Machine_ICF_CD831L%2C_-_alarm_clock_radio_with_CD_player_%28edited_and_cropped%29.jpg', 'Donald Trung Quoc Don', 'CC BY-SA 4.0'),
+  'd_clock_westclox_baby_ben': p('4/4f', 'Westclox_Baby_Ben_Alarm_Clock.jpg', 'Lankyrider', 'CC BY-SA 4.0'),
   // added 2026-12-31 (catalog real-v13), each opened and checked by eye
   'd_lamp_flos_arco': p('e/e5', 'Arco_lamp.jpg', 'Noahhoward', 'CC BY-SA 4.0'),
   'd_lamp_martinelli_pipistrello': p('f/fa', 'Pipistrellolamp.jpg', 'Bertzijngedacht', 'CC0'),

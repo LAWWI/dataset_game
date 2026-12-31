@@ -246,5 +246,6 @@ Teufel|Ultima 40 Aktiv|theater|24900|minimal|bass|wired|large|black|ดำ|tower
 Teufel|Ultima 20|desktop|7990|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงวางหิ้ง 2 ทาง ดอกเบสสีทองแดง
 Monitor Audio|Apex|desktop|39900|minimal|vocal|wired|medium|white|ขาว|pebble|ลำโพงตัวถังโค้งมนสีขาวเงา วางบนขาตั้ง
 Technics|SB-K14|desktop|3990|retro|balanced|wired|medium|wood|ลายไม้เข้ม|woodpair|ลำโพงวินเทจยุค 80 ดอกลำโพง 3 ดอก ตัวไม้
+Yamaha|HS50M|desktop|9900|minimal|balanced|wired|medium|black|ดำ|box|ลำโพงมอนิเตอร์สตูดิโอแอคทีฟ ดอกเบสสีขาว เสียงตรงไม่แต่ง
 `
 export const MORE_SPEAKER_COLORS = C
