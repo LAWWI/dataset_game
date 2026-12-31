@@ -186,4 +186,8 @@ export const COMMONS_PHOTOS: Record<string, RemotePhoto> = {
   'D-TECHNICS-SBK14': p('c/c4', 'Technics_SB-K14_speakers_%282008-05-31_14.51.00_by_Tim_Pierce%29.jpg', 'Tim Pierce', 'CC BY 2.0'),
   // added 2026-12-30 (catalog real-v12), each opened and checked by eye
   'D-YAMAHA-HS50M': p('c/c8', 'Yamaha_HS50M_Powered_Monitor.jpg', 'Mingo Hagen', 'CC BY 2.0'),
+  // added 2026-12-31 (catalog real-v14, balance batch), each opened and checked by eye
+  'T-KEF-BLADE': p('9/9c', 'KEF_Blade_loudspeakers_%2835387120864%29.jpg', 'david falkner', 'CC BY 2.0'),
+  'T-KEF-LS60WIRELESS': p('c/cf', 'KEF_LS60_Wireless_Royal_Blue_June2022.jpg', 'Freemeg1120', 'CC BY-SA 4.0'),
+  'T-AMPHION-KRYPTON3': p('b/bb', 'Amphion_Krypton3_floorstanding_3-way_loudspeaker.jpg', 'GeorgiL', 'CC BY-SA 4.0'),
 }
