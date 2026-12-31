@@ -93,4 +93,10 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_vase_rosenthal_dont_litter': p('f/f0', 'Don%27t_Litter_Vase_by_Tapio_Wirkkala_for_Rosenthal.jpg', 'Ante Vranković', 'CC BY-SA 4.0'),
   'd_clock_sony_dream_machine_cd831l': p('a/a1', 'Sony_Dream_Machine_ICF_CD831L%2C_-_alarm_clock_radio_with_CD_player_%28edited_and_cropped%29.jpg', 'Donald Trung Quoc Don', 'CC BY-SA 4.0'),
   'd_clock_westclox_baby_ben': p('4/4f', 'Westclox_Baby_Ben_Alarm_Clock.jpg', 'Lankyrider', 'CC BY-SA 4.0'),
+  // added 2026-12-31 (catalog real-v13), each opened and checked by eye
+  'd_lamp_flos_arco': p('e/e5', 'Arco_lamp.jpg', 'Noahhoward', 'CC BY-SA 4.0'),
+  'd_lamp_martinelli_pipistrello': p('f/fa', 'Pipistrellolamp.jpg', 'Bertzijngedacht', 'CC0'),
+  'd_lamp_louis_poulsen_ph_artichoke': p('0/0b', 'Artichoke_lamp_from_the_side.jpg', 'Doc Searls', 'CC BY-SA 2.0'),
+  'd_chair_fritz_hansen_swan': p('7/7d', 'Swan_chair.JPG', 'Fidelio', 'CC BY-SA 3.0'),
+  'd_chair_fritz_hansen_egg': p('8/88', 'Egg_chair_-_Arne_Jacobsen_%281958%29_2.jpg', 'Nasjonalmuseet', 'CC BY-SA 4.0'),
 }
