@@ -99,4 +99,16 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_lamp_louis_poulsen_ph_artichoke': p('0/0b', 'Artichoke_lamp_from_the_side.jpg', 'Doc Searls', 'CC BY-SA 2.0'),
   'd_chair_fritz_hansen_swan': p('7/7d', 'Swan_chair.JPG', 'Fidelio', 'CC BY-SA 3.0'),
   'd_chair_fritz_hansen_egg': p('8/88', 'Egg_chair_-_Arne_Jacobsen_%281958%29_2.jpg', 'Nasjonalmuseet', 'CC BY-SA 4.0'),
+  // added 2026-12-31 (catalog real-v14, balance batch), each opened and checked by eye
+  'd_lights_feuerhand_276': p('3/36', 'Feuerhand-Sturmlaterne_276_Baby_Special_Totale.jpg', 'Frank Behnsen', 'CC BY-SA 3.0'),
+  'd_lights_paper_lantern': p('2/27', 'Paper_lantern_%2847288435542%29.jpg', 'Robert Anders', 'CC BY 2.0'),
+  'd_scent_mainstays_mulled_cider': p('0/08', 'Mulled_cider_scented_candle.jpg', 'JJonahJackalope', 'CC BY-SA 4.0'),
+  'd_scent_frankincense_sticks': p('8/8f', 'Frankincense_incense_sticks.jpg', 'Danielrosehill', 'CC BY 4.0'),
+  'd_vase_lalique_bacchantes': p('4/4d', 'Vase_bacchantes_Lalique_1606386.jpg', 'Gérald Garitan', 'CC BY-SA 4.0'),
+  'd_chair_fermob_bistro': p('9/99', 'Folding_chair_%22Bistro%22_by_Fermob_-_France.jpeg', 'Mishimishimishi', 'Public domain'),
+  'd_chair_deck_red': p('1/14', 'Deck_chair_red.JPG', 'Tjmhay', 'Public domain'),
+  'd_chair_bench_blue': p('4/4f', 'Garden_bench_%285708006529%29.jpg', 'Ruth Hartnup', 'CC BY 2.0'),
+  'd_chair_bench_cast_iron': p('0/09', 'Garden_bench_in_Nuthurst%2C_West_Sussex%2C_England_1.jpg', 'Acabashi', 'CC BY-SA 4.0'),
+  'd_chair_rattan_stack': p('9/9a', 'Rattan_chair_in_outside_of_family_store.jpg', 'Peachyeung316', 'CC BY-SA 4.0'),
+  'd_chair_monobloc_white': p('2/24', 'Monobloc_chairs_on_a_deck_by_the_sea_-_panoramio_%282316%29.jpg', 'pzhui', 'CC BY 3.0'),
 }

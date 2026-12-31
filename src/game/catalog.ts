@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v13'
+export const GAME_CATALOG = 'real-v14'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -202,6 +202,18 @@ const PHOTO_DECOR: Product[] = [
   R('lamp_louis_poulsen_ph_artichoke', 'lamp', 'Louis Poulsen', 'PH Artichoke โคมไฟห้อย', 89000, 'lamp', '#c8743a', 'โคมไฟห้อยใบโลหะซ้อนรอบตัวเหมือนอาร์ติโชก แสงนุ่มไม่แยงตา ออกแบบโดย Poul Henningsen', 'โคมห้อยเพดาน', 'ดีไซน์เดนมาร์ก'),
   R('chair_fritz_hansen_swan', 'chair', 'Fritz Hansen', 'Swan เก้าอี้นั่งเล่น', 69000, 'chair', '#b08060', 'เก้าอี้ทรงโค้งเหมือนหงส์ หุ้มหนัง ขาหมุนได้ ออกแบบโดย Arne Jacobsen', 'หมุนได้', 'ดีไซน์เดนมาร์ก'),
   R('chair_fritz_hansen_egg', 'chair', 'Fritz Hansen', 'Egg เก้าอี้นั่งเล่น', 89000, 'chair', '#1f1f22', 'เก้าอี้ทรงไข่พนักสูงโอบตัว หุ้มหนังสีดำ ขาหมุนได้ ออกแบบโดย Arne Jacobsen', 'หมุนได้', 'ดีไซน์เดนมาร์ก'),
+  // real-v14 (app 3.18.0): fills the thinnest categories (scent, lights, vase), each photo checked by eye on 2026-12-31
+  R('lights_feuerhand_276', 'lights', 'Feuerhand', '276 ตะเกียงพายุ', 990, 'bulb', '#c9ccd0', 'ตะเกียงน้ำมันก๊าดทรงคลาสสิกจากเยอรมนี โลหะชุบสังกะสี', 'ใช้นอกบ้านได้', 'กันลม'),
+  R('lights_paper_lantern', 'lights', NO_BRAND, 'โคมกระดาษจีนสีส้ม', 190, 'bulb', '#e8641e', 'โคมกระดาษทรงกลมสีส้ม แขวนเป็นพวงได้', 'แขวนได้', 'แสงนุ่ม'),
+  R('scent_mainstays_mulled_cider', 'scent', 'Mainstays', 'เทียนหอมโหลแก้ว กลิ่น Mulled Cider', 290, 'candle', '#d98c2b', 'เทียนหอมในโหลแก้วฝาปิด กลิ่นไซเดอร์อุ่นเครื่องเทศ', 'จุดได้นาน', 'กลิ่นอบอุ่น'),
+  R('scent_frankincense_sticks', 'scent', NO_BRAND, 'ธูปหอมกำยาน (Frankincense)', 150, 'candle', '#4a4a44', 'ธูปหอมกลิ่นกำยาน จุดแล้วหอมแบบสมุนไพร', 'จุดทีละก้าน', 'กลิ่นสมุนไพร'),
+  R('vase_lalique_bacchantes', 'vase', 'Lalique', 'Bacchantes แจกันคริสตัล', 189000, 'vase', '#e6e6e0', 'แจกันคริสตัลขุ่นนูนลายหญิงสาวรอบใบ งานคลาสสิกจากฝรั่งเศส', 'คริสตัล', 'งานดีไซน์'),
+  R('chair_fermob_bistro', 'chair', 'Fermob', 'Bistro เก้าอี้พับเหล็ก สีเทา', 4900, 'chair', '#b9c3c8', 'เก้าอี้พับเหล็กพนักไม้ระแนงจากฝรั่งเศส ทนแดดฝน', 'พับเก็บได้', 'ใช้นอกบ้านได้'),
+  R('chair_deck_red', 'chair', NO_BRAND, 'เก้าอี้ผ้าใบชายหาด สีชมพูแดง', 790, 'chair', '#e0336e', 'เก้าอี้ผ้าใบโครงไม้ พับเก็บได้ นั่งเอนรับลม', 'พับได้', 'ใช้นอกบ้านได้'),
+  R('chair_bench_blue', 'chair', NO_BRAND, 'ม้านั่งสวนไม้ระแนง สีฟ้า', 3900, 'chair', '#4a86c8', 'ม้านั่งไม้ยาวนั่งได้ 3 คน ทาสีฟ้าสดใส', 'นั่งได้ 3 คน', 'ใช้นอกบ้านได้'),
+  R('chair_bench_cast_iron', 'chair', NO_BRAND, 'ม้านั่งสวนขาเหล็กหล่อ ลายใบไม้', 5900, 'chair', '#4a4a44', 'ม้านั่งที่นั่งไม้ พนักและขาเหล็กหล่อลายใบไม้แบบอังกฤษ', 'เหล็กหล่อ', 'ใช้นอกบ้านได้'),
+  R('chair_rattan_stack', 'chair', NO_BRAND, 'เก้าอี้หวายพนักสูง ซ้อนเก็บได้', 1900, 'chair', '#c47a32', 'เก้าอี้หวายสานพนักสูง เบาและวางซ้อนกันได้', 'หวายแท้', 'ซ้อนเก็บได้'),
+  R('chair_monobloc_white', 'chair', NO_BRAND, 'เก้าอี้พลาสติกสนาม สีขาว (โมโนบล็อก)', 290, 'chair', '#f0f0ec', 'เก้าอี้พลาสติกขึ้นรูปชิ้นเดียว เบา ซ้อนได้ ทนแดดฝน', 'ซ้อนเก็บได้', 'ใช้นอกบ้านได้'),
 ]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
