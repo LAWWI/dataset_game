@@ -1,0 +1,2664 @@
+[
+  {
+    "respondent_id": "sample-player-1",
+    "consent_version": "v8-2026-12-28",
+    "consent_at": "2026-12-31T10:11:41.426Z",
+    "mbti_type": "ENFJ",
+    "axis_scores": {
+      "E": 67,
+      "I": 33,
+      "S": 33,
+      "N": 67,
+      "T": 42,
+      "F": 58,
+      "J": 58,
+      "P": 42
+    },
+    "quiz_answers": [
+      {
+        "q": "h1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7470
+      },
+      {
+        "q": "h3",
+        "axis": "SN",
+        "value": 1,
+        "left": "S",
+        "lean": "S",
+        "ms": 7470
+      },
+      {
+        "q": "h5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7470
+      },
+      {
+        "q": "h7",
+        "axis": "JP",
+        "value": 4,
+        "left": "J",
+        "lean": "P",
+        "ms": 7470
+      },
+      {
+        "q": "h2",
+        "axis": "EI",
+        "value": 1,
+        "left": "I",
+        "lean": "I",
+        "ms": 7512
+      },
+      {
+        "q": "h4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "h6",
+        "axis": "TF",
+        "value": 4,
+        "left": "F",
+        "lean": "T",
+        "ms": 7512
+      },
+      {
+        "q": "h8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      },
+      {
+        "q": "d1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7512
+      },
+      {
+        "q": "d4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "d5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7512
+      },
+      {
+        "q": "d8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      }
+    ],
+    "product_picks": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "T-BOSE-901",
+          "D-TEUFEL-ULTIMA20",
+          "D-AMAZON-ECHODOT3RDGEN",
+          "D-SONOS-ONESL",
+          "D-KEF-LS50WIRELESS",
+          "T-KEF-R5",
+          "P-MARSHALL-STOCKWELLIII",
+          "D-HARMANKARDON-INVOKE",
+          "P-JBL-GO4",
+          "P-ANKERSOUNDCORE-ICONMINI",
+          "P-KLEINTOOLS-WIRELESSJOBSITESPEAKER",
+          "D-ADAMAUDIO-A5",
+          "T-PARADIGM-MONITOR9V3",
+          "T-QUADRAL-SHOGUNMKII",
+          "T-LOGITECH-Z5500DIGITAL"
+        ],
+        "picked": "D-TEUFEL-ULTIMA20",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 162648,
+        "brand": "Teufel",
+        "t": 66,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "T-BOSE-901",
+            "ms": 19032
+          },
+          {
+            "item": "D-TEUFEL-ULTIMA20",
+            "ms": 18888
+          },
+          {
+            "item": "D-AMAZON-ECHODOT3RDGEN",
+            "ms": 19176
+          },
+          {
+            "item": "D-TEUFEL-ULTIMA20",
+            "ms": 23748
+          }
+        ],
+        "checkouts": [
+          "D-TEUFEL-ULTIMA20"
+        ]
+      },
+      {
+        "round": "l_scent",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_scent_yankee_seasun",
+          "d_scent_whitebarn_teakwood",
+          "d_scent_reed_glass",
+          "d_scent_ultrasonic",
+          "d_scent_yankee"
+        ],
+        "picked": "d_scent_yankee_seasun",
+        "picked_value": "scent",
+        "picked_is_speaker": false,
+        "ms": 22032,
+        "t": 265,
+        "tabs": [
+          "scent"
+        ],
+        "views": [
+          {
+            "item": "d_scent_yankee_seasun",
+            "ms": 21948
+          }
+        ],
+        "checkouts": [
+          "d_scent_yankee_seasun"
+        ]
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "T-BOSE-901",
+          "D-TEUFEL-ULTIMA20",
+          "D-AMAZON-ECHODOT3RDGEN",
+          "D-SONOS-ONESL",
+          "D-KEF-LS50WIRELESS",
+          "T-KEF-R5",
+          "P-MARSHALL-STOCKWELLIII",
+          "D-HARMANKARDON-INVOKE",
+          "P-JBL-GO4",
+          "P-ANKERSOUNDCORE-ICONMINI",
+          "P-KLEINTOOLS-WIRELESSJOBSITESPEAKER",
+          "D-ADAMAUDIO-A5"
+        ],
+        "picked": "D-SONOS-ONESL",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 70680,
+        "brand": "Sonos",
+        "t": 351,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "D-SONOS-ONESL",
+            "ms": 19212
+          },
+          {
+            "item": "D-SONOS-ONESL",
+            "ms": 24108
+          }
+        ],
+        "checkouts": [
+          "D-SONOS-ONESL"
+        ]
+      },
+      {
+        "round": "b_desk",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "d_scent_yankee_seasun",
+          "d_scent_whitebarn_teakwood",
+          "d_scent_reed_glass",
+          "d_scent_ultrasonic",
+          "d_scent_yankee"
+        ],
+        "picked": "d_scent_whitebarn_teakwood",
+        "picked_value": "scent",
+        "picked_is_speaker": false,
+        "ms": 21888,
+        "t": 469,
+        "tabs": [
+          "scent"
+        ],
+        "views": [
+          {
+            "item": "d_scent_whitebarn_teakwood",
+            "ms": 21804
+          }
+        ],
+        "checkouts": [
+          "d_scent_whitebarn_teakwood"
+        ]
+      },
+      {
+        "round": "l_sofa",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_lamp_oluce_dogale",
+          "d_lamp_louis_poulsen_ph_artichoke",
+          "d_lamp_flos_mayday",
+          "d_lamp_yeelight_atmosphere",
+          "d_lamp_bedside_shade",
+          "d_lamp_kartell_bourgie",
+          "d_lamp_kartell_take",
+          "d_lamp_artemide_tolomeo",
+          "d_lamp_artemide_tizio",
+          "d_lamp_kaiser_idell_6740",
+          "d_lamp_metalarte_zen",
+          "d_lamp_sonneman_glass_disc"
+        ],
+        "picked": "d_lamp_flos_mayday",
+        "picked_value": "lamp",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 556,
+        "tabs": [
+          "lamp"
+        ],
+        "views": [
+          {
+            "item": "d_lamp_flos_mayday",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_lamp_flos_mayday"
+        ]
+      },
+      {
+        "round": "o_garden",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "d_plant_fiddle_leaf",
+          "d_plant_silver_monstera",
+          "d_plant_haworthia",
+          "d_plant_peperomia_flamingo",
+          "d_plant_aloe_vera",
+          "d_plant_sansevieria",
+          "d_plant_pothos_variegated",
+          "d_plant_spider_plant",
+          "d_plant_lucky_bamboo",
+          "d_plant_peace_lily",
+          "d_plant_phalaenopsis_hanging",
+          "d_plant_echeveria_pulidonis"
+        ],
+        "picked": "d_plant_fiddle_leaf",
+        "picked_value": "plant",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 639,
+        "tabs": [
+          "plant"
+        ],
+        "views": [
+          {
+            "item": "d_plant_fiddle_leaf",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_plant_fiddle_leaf"
+        ]
+      }
+    ],
+    "placed": {
+      "l_tv": "D-TEUFEL-ULTIMA20",
+      "l_scent": "d_scent_yankee_seasun",
+      "b_bedside": "D-SONOS-ONESL",
+      "b_desk": "d_scent_whitebarn_teakwood",
+      "l_sofa": "d_lamp_flos_mayday",
+      "o_garden": "d_plant_fiddle_leaf"
+    },
+    "speaker_labels": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-BOSE-901",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 19032,
+        "brand": "Bose",
+        "room": "living",
+        "position": 1,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-TEUFEL-ULTIMA20",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 42636,
+        "brand": "Teufel",
+        "room": "living",
+        "position": 2,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-AMAZON-ECHODOT3RDGEN",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 19176,
+        "brand": "Amazon",
+        "room": "living",
+        "position": 3,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "D-SONOS-ONESL",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43320,
+        "brand": "Sonos",
+        "room": "bedroom",
+        "position": 4,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-KEF-LS50WIRELESS",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "KEF",
+        "room": "living",
+        "position": 5,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-KEF-R5",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "KEF",
+        "room": "living",
+        "position": 6,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-MARSHALL-STOCKWELLIII",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Marshall",
+        "room": "living",
+        "position": 7,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-HARMANKARDON-INVOKE",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Harman Kardon",
+        "room": "living",
+        "position": 8,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-GO4",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 9,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-ANKERSOUNDCORE-ICONMINI",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Anker Soundcore",
+        "room": "living",
+        "position": 10,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-KLEINTOOLS-WIRELESSJOBSITESPEAKER",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Klein Tools",
+        "room": "living",
+        "position": 11,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-ADAMAUDIO-A5",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "ADAM Audio",
+        "room": "living",
+        "position": 12,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-PARADIGM-MONITOR9V3",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Paradigm",
+        "room": "living",
+        "position": 13,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-QUADRAL-SHOGUNMKII",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Quadral",
+        "room": "living",
+        "position": 14,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-LOGITECH-Z5500DIGITAL",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Logitech",
+        "room": "living",
+        "position": 15,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      }
+    ],
+    "type_uses": {
+      "compact": {
+        "uses": [
+          "music",
+          "party"
+        ],
+        "own": "have",
+        "ms": 9468
+      },
+      "theater": {
+        "uses": [
+          "work"
+        ],
+        "own": "want",
+        "ms": 6312
+      },
+      "pa": {
+        "uses": [
+          "movie"
+        ],
+        "own": "no",
+        "ms": 6312
+      }
+    },
+    "rec_feedback": [
+      {
+        "item": "D-SONOS-PLAY1",
+        "basis": "similar",
+        "from": [
+          "D-SONOS-ONESL",
+          "D-TEUFEL-ULTIMA20",
+          "D-AMAZON-ECHODOT3RDGEN",
+          "T-BOSE-901"
+        ],
+        "answer": "yes",
+        "placed": 3,
+        "ms": 10824,
+        "t": 422
+      },
+      {
+        "item": "D-BOSE-MEDIAMATE",
+        "basis": "similar",
+        "from": [
+          "D-SONOS-ONESL",
+          "D-TEUFEL-ULTIMA20",
+          "D-AMAZON-ECHODOT3RDGEN",
+          "T-BOSE-901"
+        ],
+        "answer": "no",
+        "placed": 6,
+        "ms": 10896,
+        "t": 661
+      }
+    ],
+    "speaker_type": "desktop",
+    "speaker_style": "minimal",
+    "speaker_sound": "balanced",
+    "speaker_price": "upper",
+    "speaker_feature": "wired",
+    "speaker_use": "desk",
+    "catalog_version": "real-v13",
+    "home_setup": {
+      "home_type": "house",
+      "theme": "japandi",
+      "palette": "teal",
+      "mood": "day",
+      "lights_on": true,
+      "item_colors": {}
+    },
+    "home_stats": {
+      "comfort": 33,
+      "harmony": 56,
+      "luxury": 33,
+      "synergy_bonus": 14,
+      "vibe": "harmony"
+    },
+    "spent_thb": 24350,
+    "shop_visits": 6,
+    "speakers_viewed": 4,
+    "speakers_bought": 2,
+    "age_range": "18–22",
+    "device": "desktop",
+    "duration_sec": 846,
+    "median_pick_ms": 21876,
+    "fast_rounds": 0,
+    "none_rounds": 0,
+    "quality_flags": [],
+    "quality_ok": true,
+    "app_version": "3.17.0",
+    "id": "sample-1",
+    "created_at": "2026-12-31T01:00:00Z"
+  },
+  {
+    "respondent_id": "sample-player-2",
+    "consent_version": "v8-2026-12-28",
+    "consent_at": "2026-12-31T10:11:43.099Z",
+    "mbti_type": "ENFJ",
+    "axis_scores": {
+      "E": 67,
+      "I": 33,
+      "S": 33,
+      "N": 67,
+      "T": 42,
+      "F": 58,
+      "J": 58,
+      "P": 42
+    },
+    "quiz_answers": [
+      {
+        "q": "h1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7470
+      },
+      {
+        "q": "h3",
+        "axis": "SN",
+        "value": 1,
+        "left": "S",
+        "lean": "S",
+        "ms": 7470
+      },
+      {
+        "q": "h5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7470
+      },
+      {
+        "q": "h7",
+        "axis": "JP",
+        "value": 4,
+        "left": "J",
+        "lean": "P",
+        "ms": 7470
+      },
+      {
+        "q": "h2",
+        "axis": "EI",
+        "value": 1,
+        "left": "I",
+        "lean": "I",
+        "ms": 7512
+      },
+      {
+        "q": "h4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "h6",
+        "axis": "TF",
+        "value": 4,
+        "left": "F",
+        "lean": "T",
+        "ms": 7512
+      },
+      {
+        "q": "h8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      },
+      {
+        "q": "d1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7512
+      },
+      {
+        "q": "d4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "d5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7512
+      },
+      {
+        "q": "d8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      }
+    ],
+    "product_picks": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "P-IONAUDIO-PATHFINDERGO",
+          "P-JBL-GO4",
+          "D-SPENDOR-CLASSICSP12R2",
+          "D-HARMANKARDON-INVOKE",
+          "P-BOSE-FLEX",
+          "D-BOSTONACOUSTICS-MICRO90X",
+          "T-SVS-PRIMESATELLITE51",
+          "P-JBL-CLIP5",
+          "P-SONY-SRSX5",
+          "P-JBL-CHARGE4",
+          "D-TANNOY-LITTLEGOLDMONITOR",
+          "T-KLIPSCH-AW525",
+          "D-BOSE-COMPUTERMUSICMONITOR"
+        ],
+        "picked": "D-BOSTONACOUSTICS-MICRO90X",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 116232,
+        "brand": "Boston Acoustics",
+        "t": 66,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-BOSE-FLEX",
+            "ms": 19032
+          },
+          {
+            "item": "D-BOSTONACOUSTICS-MICRO90X",
+            "ms": 18888
+          },
+          {
+            "item": "D-BOSTONACOUSTICS-MICRO90X",
+            "ms": 23748
+          }
+        ],
+        "checkouts": [
+          "D-BOSTONACOUSTICS-MICRO90X"
+        ]
+      },
+      {
+        "round": "l_clock",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_clock_junghans_maxbill",
+          "d_clock_dekad",
+          "d_clock_braun_abw30",
+          "d_clock_sony_dream_machine_cd831l",
+          "d_clock_braun_bc02",
+          "d_clock_valmet_pendulum",
+          "d_clock_cutlery",
+          "d_clock_seiko_travel",
+          "d_clock_casio_iq44",
+          "d_clock_casio_dqd851j",
+          "d_clock_westclox_baby_ben",
+          "d_clock_vitra_ceramic"
+        ],
+        "picked": "d_clock_dekad",
+        "picked_value": "clock",
+        "picked_is_speaker": false,
+        "ms": 22560,
+        "t": 230,
+        "tabs": [
+          "clock"
+        ],
+        "views": [
+          {
+            "item": "d_clock_dekad",
+            "ms": 22476
+          }
+        ],
+        "checkouts": [
+          "d_clock_dekad"
+        ]
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "P-IONAUDIO-PATHFINDERGO",
+          "P-JBL-GO4",
+          "D-SPENDOR-CLASSICSP12R2",
+          "D-HARMANKARDON-INVOKE",
+          "P-BOSE-FLEX",
+          "D-BOSTONACOUSTICS-MICRO90X",
+          "T-SVS-PRIMESATELLITE51",
+          "P-JBL-CLIP5",
+          "P-SONY-SRSX5",
+          "P-JBL-CHARGE4",
+          "D-TANNOY-LITTLEGOLDMONITOR",
+          "T-KLIPSCH-AW525",
+          "D-BOSE-COMPUTERMUSICMONITOR"
+        ],
+        "picked": "P-IONAUDIO-PATHFINDERGO",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 116304,
+        "brand": "ION Audio",
+        "t": 317,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-IONAUDIO-PATHFINDERGO",
+            "ms": 18924
+          },
+          {
+            "item": "D-SPENDOR-CLASSICSP12R2",
+            "ms": 18924
+          },
+          {
+            "item": "P-IONAUDIO-PATHFINDERGO",
+            "ms": 23820
+          }
+        ],
+        "checkouts": [
+          "P-IONAUDIO-PATHFINDERGO"
+        ]
+      },
+      {
+        "round": "b_wall",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "d_clock_junghans_maxbill",
+          "d_clock_dekad",
+          "d_clock_braun_abw30",
+          "d_clock_sony_dream_machine_cd831l",
+          "d_clock_braun_bc02",
+          "d_clock_valmet_pendulum",
+          "d_clock_cutlery",
+          "d_clock_seiko_travel",
+          "d_clock_casio_iq44",
+          "d_clock_casio_dqd851j",
+          "d_clock_westclox_baby_ben",
+          "d_clock_vitra_ceramic"
+        ],
+        "picked": "d_clock_junghans_maxbill",
+        "picked_value": "clock",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 492,
+        "tabs": [
+          "clock"
+        ],
+        "views": [
+          {
+            "item": "d_clock_junghans_maxbill",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_clock_junghans_maxbill"
+        ]
+      },
+      {
+        "round": "o_party",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "P-IONAUDIO-PATHFINDERGO",
+          "P-JBL-GO4",
+          "D-SPENDOR-CLASSICSP12R2",
+          "D-HARMANKARDON-INVOKE",
+          "P-BOSE-FLEX",
+          "D-BOSTONACOUSTICS-MICRO90X",
+          "T-SVS-PRIMESATELLITE51",
+          "P-JBL-CLIP5",
+          "P-SONY-SRSX5",
+          "P-JBL-CHARGE4",
+          "D-TANNOY-LITTLEGOLDMONITOR",
+          "T-KLIPSCH-AW525"
+        ],
+        "picked": "P-JBL-GO4",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 70680,
+        "brand": "JBL",
+        "t": 578,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-JBL-GO4",
+            "ms": 19212
+          },
+          {
+            "item": "P-JBL-GO4",
+            "ms": 24108
+          }
+        ],
+        "checkouts": [
+          "P-JBL-GO4"
+        ]
+      },
+      {
+        "round": "o_garden",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "d_plant_echeveria_jewel_pot",
+          "d_plant_lucky_bamboo",
+          "d_plant_spider_plant",
+          "d_plant_peace_lily",
+          "d_plant_schefflera",
+          "d_plant_sansevieria",
+          "d_plant_pothos_variegated",
+          "d_plant_silver_monstera",
+          "d_plant_fiddle_leaf",
+          "d_plant_haworthia",
+          "d_plant_phalaenopsis_hanging",
+          "d_plant_echeveria_pulidonis"
+        ],
+        "picked": "d_plant_spider_plant",
+        "picked_value": "plant",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 707,
+        "tabs": [
+          "plant"
+        ],
+        "views": [
+          {
+            "item": "d_plant_spider_plant",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_plant_spider_plant"
+        ]
+      }
+    ],
+    "placed": {
+      "l_tv": "D-BOSTONACOUSTICS-MICRO90X",
+      "l_clock": "d_clock_dekad",
+      "b_bedside": "P-IONAUDIO-PATHFINDERGO",
+      "b_wall": "d_clock_junghans_maxbill",
+      "o_party": "P-JBL-GO4",
+      "o_garden": "d_plant_spider_plant"
+    },
+    "speaker_labels": [
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "P-IONAUDIO-PATHFINDERGO",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 42744,
+        "brand": "ION Audio",
+        "room": "bedroom",
+        "position": 1,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "o_party",
+        "kind": "shop",
+        "item": "P-JBL-GO4",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43320,
+        "brand": "JBL",
+        "room": "outdoor",
+        "position": 2,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "D-SPENDOR-CLASSICSP12R2",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 18924,
+        "brand": "Spendor",
+        "room": "bedroom",
+        "position": 3,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-HARMANKARDON-INVOKE",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Harman Kardon",
+        "room": "living",
+        "position": 4,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-BOSE-FLEX",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 19032,
+        "brand": "Bose",
+        "room": "living",
+        "position": 5,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-BOSTONACOUSTICS-MICRO90X",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 42636,
+        "brand": "Boston Acoustics",
+        "room": "living",
+        "position": 6,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-SVS-PRIMESATELLITE51",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "SVS",
+        "room": "living",
+        "position": 7,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-CLIP5",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 8,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-SONY-SRSX5",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Sony",
+        "room": "living",
+        "position": 9,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-CHARGE4",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 10,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-TANNOY-LITTLEGOLDMONITOR",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Tannoy",
+        "room": "living",
+        "position": 11,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-KLIPSCH-AW525",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Klipsch",
+        "room": "living",
+        "position": 12,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-BOSE-COMPUTERMUSICMONITOR",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Bose",
+        "room": "living",
+        "position": 13,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      }
+    ],
+    "type_uses": {
+      "compact": {
+        "uses": [
+          "music",
+          "party"
+        ],
+        "own": "have",
+        "ms": 9468
+      },
+      "theater": {
+        "uses": [
+          "work"
+        ],
+        "own": "want",
+        "ms": 6312
+      },
+      "pa": {
+        "uses": [
+          "movie"
+        ],
+        "own": "no",
+        "ms": 6312
+      }
+    },
+    "rec_feedback": [
+      {
+        "item": "D-BOSE-MEDIAMATE",
+        "basis": "similar",
+        "from": [
+          "P-IONAUDIO-PATHFINDERGO",
+          "D-BOSTONACOUSTICS-MICRO90X",
+          "D-SPENDOR-CLASSICSP12R2",
+          "P-BOSE-FLEX"
+        ],
+        "answer": "no",
+        "placed": 3,
+        "ms": 10824,
+        "t": 433
+      },
+      {
+        "item": "P-BOSE-SOUNDLINKCOLORII",
+        "basis": "similar",
+        "from": [
+          "P-JBL-GO4",
+          "P-IONAUDIO-PATHFINDERGO",
+          "D-BOSTONACOUSTICS-MICRO90X",
+          "D-SPENDOR-CLASSICSP12R2",
+          "P-BOSE-FLEX"
+        ],
+        "answer": "no",
+        "placed": 6,
+        "ms": 10848,
+        "t": 729
+      }
+    ],
+    "speaker_type": "desktop",
+    "speaker_style": "minimal",
+    "speaker_sound": "balanced",
+    "speaker_price": "upper",
+    "speaker_feature": "wired",
+    "speaker_use": "desk",
+    "catalog_version": "real-v13",
+    "home_setup": {
+      "home_type": "house",
+      "theme": "japandi",
+      "palette": "teal",
+      "mood": "day",
+      "lights_on": true,
+      "item_colors": {}
+    },
+    "home_stats": {
+      "comfort": 28,
+      "harmony": 50,
+      "luxury": 31,
+      "synergy_bonus": 13,
+      "vibe": "harmony"
+    },
+    "spent_thb": 21969,
+    "shop_visits": 6,
+    "speakers_viewed": 5,
+    "speakers_bought": 3,
+    "age_range": "23–29",
+    "device": "desktop",
+    "duration_sec": 914,
+    "median_pick_ms": 22476,
+    "fast_rounds": 0,
+    "none_rounds": 0,
+    "quality_flags": [],
+    "quality_ok": true,
+    "app_version": "3.17.0",
+    "id": "sample-2",
+    "created_at": "2026-12-31T02:00:00Z"
+  },
+  {
+    "respondent_id": "sample-player-3",
+    "consent_version": "v8-2026-12-28",
+    "consent_at": "2026-12-31T10:11:44.277Z",
+    "mbti_type": "ENFJ",
+    "axis_scores": {
+      "E": 67,
+      "I": 33,
+      "S": 33,
+      "N": 67,
+      "T": 42,
+      "F": 58,
+      "J": 58,
+      "P": 42
+    },
+    "quiz_answers": [
+      {
+        "q": "h1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7470
+      },
+      {
+        "q": "h3",
+        "axis": "SN",
+        "value": 1,
+        "left": "S",
+        "lean": "S",
+        "ms": 7470
+      },
+      {
+        "q": "h5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7470
+      },
+      {
+        "q": "h7",
+        "axis": "JP",
+        "value": 4,
+        "left": "J",
+        "lean": "P",
+        "ms": 7470
+      },
+      {
+        "q": "h2",
+        "axis": "EI",
+        "value": 1,
+        "left": "I",
+        "lean": "I",
+        "ms": 7512
+      },
+      {
+        "q": "h4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "h6",
+        "axis": "TF",
+        "value": 4,
+        "left": "F",
+        "lean": "T",
+        "ms": 7512
+      },
+      {
+        "q": "h8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      },
+      {
+        "q": "d1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7512
+      },
+      {
+        "q": "d4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "d5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7512
+      },
+      {
+        "q": "d8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      }
+    ],
+    "product_picks": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "P-JBL-GO4",
+          "D-AMAZON-ECHOFLEX",
+          "P-BOSE-FLEX",
+          "P-JBL-CLIP5",
+          "D-TEUFEL-ULTIMA20",
+          "P-JBL-CHARGE4",
+          "P-JBL-XTREME3",
+          "D-PARADIGM-MONITOR3V3",
+          "P-JBL-BOOMBOX3",
+          "T-BOWERSANDWILKINS-805S",
+          "P-BOSE-SOUNDLINKMICRO",
+          "D-APPLE-HOMEPODMINI"
+        ],
+        "picked": "P-JBL-BOOMBOX3",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 117096,
+        "brand": "JBL",
+        "t": 66,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-BOSE-FLEX",
+            "ms": 19032
+          },
+          {
+            "item": "P-JBL-BOOMBOX3",
+            "ms": 19320
+          },
+          {
+            "item": "P-JBL-BOOMBOX3",
+            "ms": 24180
+          }
+        ],
+        "checkouts": [
+          "P-JBL-BOOMBOX3"
+        ]
+      },
+      {
+        "round": "l_sofa",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_lamp_artemide_tizio",
+          "d_lamp_louis_poulsen_ph_kontrast",
+          "d_lamp_anglepoise90",
+          "d_lamp_artemide_nessino",
+          "d_lamp_martinelli_pipistrello",
+          "d_lamp_flos_mayday",
+          "d_lamp_yeelight_atmosphere",
+          "d_lamp_sonneman_glass_disc",
+          "d_lamp_bedside_shade",
+          "d_lamp_tradition_flowerpot",
+          "d_lamp_kartell_bourgie",
+          "d_lamp_kartell_take"
+        ],
+        "picked": "d_lamp_artemide_tizio",
+        "picked_value": "lamp",
+        "picked_is_speaker": false,
+        "ms": 22560,
+        "t": 232,
+        "tabs": [
+          "lamp"
+        ],
+        "views": [
+          {
+            "item": "d_lamp_artemide_tizio",
+            "ms": 22476
+          }
+        ],
+        "checkouts": [
+          "d_lamp_artemide_tizio"
+        ]
+      },
+      {
+        "round": "l_floor",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_vase_iittala",
+          "d_vase_malachite",
+          "d_vase_carnival",
+          "d_vase_green_vintage",
+          "d_vase_rosenthal_dont_litter",
+          "d_vase_hay_juice"
+        ],
+        "picked": "d_vase_malachite",
+        "picked_value": "vase",
+        "picked_is_speaker": false,
+        "ms": 21984,
+        "t": 293,
+        "tabs": [
+          "vase"
+        ],
+        "views": [
+          {
+            "item": "d_vase_malachite",
+            "ms": 21900
+          }
+        ],
+        "checkouts": [
+          "d_vase_malachite"
+        ]
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "P-JBL-GO4",
+          "D-AMAZON-ECHOFLEX",
+          "P-BOSE-FLEX",
+          "P-JBL-CLIP5",
+          "D-TEUFEL-ULTIMA20",
+          "P-JBL-CHARGE4",
+          "P-JBL-XTREME3",
+          "D-PARADIGM-MONITOR3V3",
+          "P-JBL-BOOMBOX3",
+          "T-BOWERSANDWILKINS-805S",
+          "P-BOSE-SOUNDLINKMICRO",
+          "D-APPLE-HOMEPODMINI",
+          "D-YANDEX-STATIONMIDI"
+        ],
+        "picked": "P-JBL-XTREME3",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 117024,
+        "brand": "JBL",
+        "t": 391,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "D-AMAZON-ECHOFLEX",
+            "ms": 18780
+          },
+          {
+            "item": "P-JBL-XTREME3",
+            "ms": 19356
+          },
+          {
+            "item": "P-JBL-XTREME3",
+            "ms": 24252
+          }
+        ],
+        "checkouts": [
+          "P-JBL-XTREME3"
+        ]
+      },
+      {
+        "round": "custom_18",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "d_lamp_artemide_tizio",
+          "d_lamp_louis_poulsen_ph_kontrast",
+          "d_lamp_anglepoise90",
+          "d_lamp_artemide_nessino",
+          "d_lamp_martinelli_pipistrello",
+          "d_lamp_flos_mayday",
+          "d_lamp_yeelight_atmosphere",
+          "d_lamp_sonneman_glass_disc",
+          "d_lamp_bedside_shade",
+          "d_lamp_tradition_flowerpot",
+          "d_lamp_kartell_bourgie",
+          "d_lamp_kartell_take"
+        ],
+        "picked": "d_lamp_artemide_tizio",
+        "picked_value": "lamp",
+        "picked_is_speaker": false,
+        "ms": 22560,
+        "t": 557,
+        "tabs": [
+          "lamp"
+        ],
+        "views": [
+          {
+            "item": "d_lamp_artemide_tizio",
+            "ms": 22476
+          }
+        ],
+        "checkouts": [
+          "d_lamp_artemide_tizio"
+        ]
+      },
+      {
+        "round": "o_garden",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "d_plant_lucky_bamboo",
+          "d_plant_phalaenopsis_equestris",
+          "d_plant_schefflera",
+          "d_plant_silver_monstera",
+          "d_plant_phalaenopsis_hanging",
+          "d_plant_haworthia",
+          "d_plant_peperomia_flamingo",
+          "d_plant_echeveria_pulidonis",
+          "d_plant_aloe_vera",
+          "d_plant_pilea_nummulariifolia",
+          "d_plant_sansevieria",
+          "d_plant_pothos_variegated"
+        ],
+        "picked": "d_plant_phalaenopsis_equestris",
+        "picked_value": "plant",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 638,
+        "tabs": [
+          "plant"
+        ],
+        "views": [
+          {
+            "item": "d_plant_phalaenopsis_equestris",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_plant_phalaenopsis_equestris"
+        ]
+      }
+    ],
+    "placed": {
+      "l_tv": "P-JBL-BOOMBOX3",
+      "l_sofa": "d_lamp_artemide_tizio",
+      "l_floor": "d_vase_malachite",
+      "b_bedside": "P-JBL-XTREME3",
+      "custom_18": "d_lamp_artemide_tizio",
+      "o_garden": "d_plant_phalaenopsis_equestris"
+    },
+    "speaker_labels": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-GO4",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 1,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "D-AMAZON-ECHOFLEX",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 18780,
+        "brand": "Amazon",
+        "room": "bedroom",
+        "position": 2,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-BOSE-FLEX",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 19032,
+        "brand": "Bose",
+        "room": "living",
+        "position": 3,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-CLIP5",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 4,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-TEUFEL-ULTIMA20",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Teufel",
+        "room": "living",
+        "position": 5,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-CHARGE4",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 6,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "P-JBL-XTREME3",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43608,
+        "brand": "JBL",
+        "room": "bedroom",
+        "position": 7,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-PARADIGM-MONITOR3V3",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Paradigm",
+        "room": "living",
+        "position": 8,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-BOOMBOX3",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43500,
+        "brand": "JBL",
+        "room": "living",
+        "position": 9,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "T-BOWERSANDWILKINS-805S",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Bowers & Wilkins",
+        "room": "living",
+        "position": 10,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "theater"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-BOSE-SOUNDLINKMICRO",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Bose",
+        "room": "living",
+        "position": 11,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-APPLE-HOMEPODMINI",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Apple",
+        "room": "living",
+        "position": 12,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "D-YANDEX-STATIONMIDI",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Yandex",
+        "room": "bedroom",
+        "position": 13,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      }
+    ],
+    "type_uses": {
+      "compact": {
+        "uses": [
+          "music",
+          "party"
+        ],
+        "own": "have",
+        "ms": 9468
+      },
+      "theater": {
+        "uses": [
+          "work"
+        ],
+        "own": "want",
+        "ms": 6312
+      },
+      "pa": {
+        "uses": [
+          "movie"
+        ],
+        "own": "no",
+        "ms": 6312
+      }
+    },
+    "rec_feedback": [
+      {
+        "item": "P-JBL-BOOMBOX2",
+        "basis": "similar",
+        "from": [
+          "P-JBL-BOOMBOX3",
+          "P-BOSE-FLEX"
+        ],
+        "answer": "no",
+        "placed": 3,
+        "ms": 11316,
+        "t": 315
+      },
+      {
+        "item": "D-ECLIPSE-TD510ZMKII",
+        "basis": "random",
+        "from": [],
+        "answer": "no",
+        "placed": 6,
+        "ms": 10848,
+        "t": 661
+      }
+    ],
+    "speaker_type": "portable",
+    "speaker_style": "rugged",
+    "speaker_sound": "bass",
+    "speaker_price": "premium",
+    "speaker_feature": "battery",
+    "speaker_use": "outdoor",
+    "catalog_version": "real-v13",
+    "home_setup": {
+      "home_type": "house",
+      "theme": "japandi",
+      "palette": "teal",
+      "mood": "day",
+      "lights_on": true,
+      "item_colors": {}
+    },
+    "home_stats": {
+      "comfort": 33,
+      "harmony": 48,
+      "luxury": 36,
+      "synergy_bonus": 14,
+      "vibe": "harmony"
+    },
+    "spent_thb": 71670,
+    "shop_visits": 6,
+    "speakers_viewed": 4,
+    "speakers_bought": 2,
+    "age_range": "30–39",
+    "device": "desktop",
+    "duration_sec": 846,
+    "median_pick_ms": 22188,
+    "fast_rounds": 0,
+    "none_rounds": 0,
+    "quality_flags": [],
+    "quality_ok": true,
+    "app_version": "3.17.0",
+    "id": "sample-3",
+    "created_at": "2026-12-31T03:00:00Z"
+  },
+  {
+    "respondent_id": "sample-player-4",
+    "consent_version": "v8-2026-12-28",
+    "consent_at": "2026-12-31T10:11:45.419Z",
+    "mbti_type": "ENFJ",
+    "axis_scores": {
+      "E": 67,
+      "I": 33,
+      "S": 33,
+      "N": 67,
+      "T": 42,
+      "F": 58,
+      "J": 58,
+      "P": 42
+    },
+    "quiz_answers": [
+      {
+        "q": "h1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7470
+      },
+      {
+        "q": "h3",
+        "axis": "SN",
+        "value": 1,
+        "left": "S",
+        "lean": "S",
+        "ms": 7470
+      },
+      {
+        "q": "h5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7470
+      },
+      {
+        "q": "h7",
+        "axis": "JP",
+        "value": 4,
+        "left": "J",
+        "lean": "P",
+        "ms": 7470
+      },
+      {
+        "q": "h2",
+        "axis": "EI",
+        "value": 1,
+        "left": "I",
+        "lean": "I",
+        "ms": 7512
+      },
+      {
+        "q": "h4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "h6",
+        "axis": "TF",
+        "value": 4,
+        "left": "F",
+        "lean": "T",
+        "ms": 7512
+      },
+      {
+        "q": "h8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      },
+      {
+        "q": "d1",
+        "axis": "EI",
+        "value": 1,
+        "left": "E",
+        "lean": "E",
+        "ms": 7512
+      },
+      {
+        "q": "d4",
+        "axis": "SN",
+        "value": 1,
+        "left": "N",
+        "lean": "N",
+        "ms": 7512
+      },
+      {
+        "q": "d5",
+        "axis": "TF",
+        "value": 4,
+        "left": "T",
+        "lean": "F",
+        "ms": 7512
+      },
+      {
+        "q": "d8",
+        "axis": "JP",
+        "value": 4,
+        "left": "P",
+        "lean": "J",
+        "ms": 7512
+      }
+    ],
+    "product_picks": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "P-JBL-GO4",
+          "P-BOSE-FLEX",
+          "P-JBL-CLIP5",
+          "P-JBL-CHARGE4",
+          "P-JBL-XTREME3",
+          "P-JBL-BOOMBOX3",
+          "P-BOSE-SOUNDLINKMICRO",
+          "D-APPLE-HOMEPODMINI",
+          "D-ONKYO-UWA7ST",
+          "D-APPLE-HOMEPOD",
+          "D-AMAZON-ECHODOT",
+          "D-GOOGLE-NESTMINI"
+        ],
+        "picked": "D-APPLE-HOMEPODMINI",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 163512,
+        "brand": "Apple",
+        "t": 66,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-JBL-GO4",
+            "ms": 19176
+          },
+          {
+            "item": "P-JBL-CHARGE4",
+            "ms": 19320
+          },
+          {
+            "item": "D-APPLE-HOMEPODMINI",
+            "ms": 19176
+          },
+          {
+            "item": "D-APPLE-HOMEPODMINI",
+            "ms": 24036
+          }
+        ],
+        "checkouts": [
+          "D-APPLE-HOMEPODMINI"
+        ]
+      },
+      {
+        "round": "l_wall",
+        "kind": "shop",
+        "activity": "living",
+        "field": null,
+        "shown": [
+          "d_plant_lucky_bamboo",
+          "d_plant_schefflera",
+          "d_plant_silver_monstera",
+          "d_plant_haworthia",
+          "d_plant_peperomia_flamingo",
+          "d_plant_aloe_vera",
+          "d_plant_sansevieria",
+          "d_plant_pothos_variegated",
+          "d_plant_pilea_nummulariifolia",
+          "d_plant_spider_plant",
+          "d_plant_fiddle_leaf",
+          "d_plant_peace_lily"
+        ],
+        "picked": "d_plant_lucky_bamboo",
+        "picked_value": "plant",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 277,
+        "tabs": [
+          "plant"
+        ],
+        "views": [
+          {
+            "item": "d_plant_lucky_bamboo",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_plant_lucky_bamboo"
+        ]
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "P-JBL-GO4",
+          "P-BOSE-FLEX",
+          "P-JBL-CLIP5",
+          "P-JBL-CHARGE4",
+          "P-JBL-XTREME3",
+          "P-JBL-BOOMBOX3",
+          "P-BOSE-SOUNDLINKMICRO",
+          "D-APPLE-HOMEPODMINI",
+          "D-ONKYO-UWA7ST",
+          "D-APPLE-HOMEPOD",
+          "D-AMAZON-ECHODOT",
+          "D-GOOGLE-NESTMINI"
+        ],
+        "picked": "P-JBL-CLIP5",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 24048,
+        "brand": "JBL",
+        "t": 364,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-JBL-CLIP5",
+            "ms": 23964
+          }
+        ],
+        "checkouts": [
+          "P-JBL-CLIP5"
+        ]
+      },
+      {
+        "round": "b_window",
+        "kind": "shop",
+        "activity": "bedroom",
+        "field": null,
+        "shown": [
+          "d_plant_lucky_bamboo",
+          "d_plant_schefflera",
+          "d_plant_silver_monstera",
+          "d_plant_haworthia",
+          "d_plant_peperomia_flamingo",
+          "d_plant_aloe_vera",
+          "d_plant_sansevieria",
+          "d_plant_pothos_variegated",
+          "d_plant_pilea_nummulariifolia",
+          "d_plant_spider_plant",
+          "d_plant_fiddle_leaf",
+          "d_plant_peace_lily"
+        ],
+        "picked": "d_plant_schefflera",
+        "picked_value": "plant",
+        "picked_is_speaker": false,
+        "ms": 22704,
+        "t": 447,
+        "tabs": [
+          "plant"
+        ],
+        "views": [
+          {
+            "item": "d_plant_schefflera",
+            "ms": 22620
+          }
+        ],
+        "checkouts": [
+          "d_plant_schefflera"
+        ]
+      },
+      {
+        "round": "o_party",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "P-JBL-GO4",
+          "P-BOSE-FLEX",
+          "P-JBL-CLIP5",
+          "P-JBL-CHARGE4",
+          "P-JBL-XTREME3",
+          "P-JBL-BOOMBOX3",
+          "P-BOSE-SOUNDLINKMICRO",
+          "D-APPLE-HOMEPODMINI",
+          "D-ONKYO-UWA7ST",
+          "D-APPLE-HOMEPOD",
+          "D-AMAZON-ECHODOT",
+          "D-GOOGLE-NESTMINI"
+        ],
+        "picked": "P-JBL-XTREME3",
+        "picked_value": "speaker",
+        "picked_is_speaker": true,
+        "ms": 117456,
+        "brand": "JBL",
+        "t": 532,
+        "tabs": [
+          "speaker"
+        ],
+        "views": [
+          {
+            "item": "P-JBL-GO4",
+            "ms": 19212
+          },
+          {
+            "item": "P-JBL-XTREME3",
+            "ms": 19356
+          },
+          {
+            "item": "P-JBL-XTREME3",
+            "ms": 24252
+          }
+        ],
+        "checkouts": [
+          "P-JBL-XTREME3"
+        ]
+      },
+      {
+        "round": "o_rug",
+        "kind": "shop",
+        "activity": "outdoor",
+        "field": null,
+        "shown": [
+          "d_rug_stockholm",
+          "d_rug_lohals",
+          "d_rug_vindum",
+          "d_rug_tiphede",
+          "d_rug_round",
+          "d_rug_lindknud",
+          "d_rug_jute",
+          "d_rug_gaming",
+          "d_rug_decathlon_quechua",
+          "d_rug_outdoor",
+          "d_rug_moroccan",
+          "d_rug_ikea_vindum"
+        ],
+        "picked": "d_rug_stockholm",
+        "picked_value": "rug",
+        "picked_is_speaker": false,
+        "ms": 24288,
+        "t": 711,
+        "tabs": [
+          "rug"
+        ],
+        "views": [
+          {
+            "item": "d_rug_stockholm",
+            "ms": 24204
+          }
+        ],
+        "checkouts": [
+          "d_rug_stockholm"
+        ]
+      }
+    ],
+    "placed": {
+      "l_tv": "D-APPLE-HOMEPODMINI",
+      "l_wall": "d_plant_lucky_bamboo",
+      "b_bedside": "P-JBL-CLIP5",
+      "b_window": "d_plant_schefflera",
+      "o_party": "P-JBL-XTREME3",
+      "o_rug": "d_rug_stockholm"
+    },
+    "speaker_labels": [
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-GO4",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 38388,
+        "brand": "JBL",
+        "room": "living",
+        "position": 1,
+        "viewed": true,
+        "views": 2,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-BOSE-FLEX",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Bose",
+        "room": "living",
+        "position": 2,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "b_bedside",
+        "kind": "shop",
+        "item": "P-JBL-CLIP5",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 23964,
+        "brand": "JBL",
+        "room": "bedroom",
+        "position": 3,
+        "viewed": true,
+        "views": 1,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-CHARGE4",
+        "label": "History",
+        "basis": "viewed",
+        "ms": 19320,
+        "brand": "JBL",
+        "room": "living",
+        "position": 4,
+        "viewed": true,
+        "views": 1,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "o_party",
+        "kind": "shop",
+        "item": "P-JBL-XTREME3",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43608,
+        "brand": "JBL",
+        "room": "outdoor",
+        "position": 5,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-JBL-BOOMBOX3",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "JBL",
+        "room": "living",
+        "position": 6,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "P-BOSE-SOUNDLINKMICRO",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Bose",
+        "room": "living",
+        "position": 7,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "portable"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-APPLE-HOMEPODMINI",
+        "label": "Yes",
+        "basis": "bought",
+        "ms": 43212,
+        "brand": "Apple",
+        "room": "living",
+        "position": 8,
+        "viewed": true,
+        "views": 2,
+        "kept": true,
+        "checkout": true,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-ONKYO-UWA7ST",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Onkyo",
+        "room": "living",
+        "position": 9,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-APPLE-HOMEPOD",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Apple",
+        "room": "living",
+        "position": 10,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-AMAZON-ECHODOT",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Amazon",
+        "room": "living",
+        "position": 11,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      },
+      {
+        "round": "l_tv",
+        "kind": "shop",
+        "item": "D-GOOGLE-NESTMINI",
+        "label": "No",
+        "basis": "listed",
+        "ms": 0,
+        "brand": "Google",
+        "room": "living",
+        "position": 12,
+        "viewed": false,
+        "views": 0,
+        "kept": false,
+        "checkout": false,
+        "speaker_kind": "desktop"
+      }
+    ],
+    "type_uses": {
+      "compact": {
+        "uses": [
+          "music",
+          "party"
+        ],
+        "own": "have",
+        "ms": 9468
+      },
+      "theater": {
+        "uses": [
+          "work"
+        ],
+        "own": "want",
+        "ms": 6312
+      },
+      "pa": {
+        "uses": [
+          "movie"
+        ],
+        "own": "no",
+        "ms": 6312
+      }
+    },
+    "rec_feedback": [
+      {
+        "item": "D-TECHNICS-SBK14",
+        "basis": "random",
+        "from": [],
+        "answer": "no",
+        "placed": 3,
+        "ms": 10824,
+        "t": 388
+      },
+      {
+        "item": "P-JBL-CLIP2",
+        "basis": "similar",
+        "from": [
+          "P-JBL-XTREME3",
+          "P-JBL-CLIP5",
+          "D-APPLE-HOMEPODMINI",
+          "P-JBL-GO4",
+          "P-JBL-CHARGE4"
+        ],
+        "answer": "no",
+        "placed": 6,
+        "ms": 10848,
+        "t": 735
+      }
+    ],
+    "speaker_type": "desktop",
+    "speaker_style": "minimal",
+    "speaker_sound": "balanced",
+    "speaker_price": "upper",
+    "speaker_feature": "assistant",
+    "speaker_use": "desk",
+    "catalog_version": "real-v13",
+    "home_setup": {
+      "home_type": "house",
+      "theme": "japandi",
+      "palette": "teal",
+      "mood": "day",
+      "lights_on": true,
+      "item_colors": {}
+    },
+    "home_stats": {
+      "comfort": 33,
+      "harmony": 52,
+      "luxury": 28,
+      "synergy_bonus": 13,
+      "vibe": "harmony"
+    },
+    "spent_thb": 21700,
+    "shop_visits": 6,
+    "speakers_viewed": 5,
+    "speakers_bought": 3,
+    "age_range": "40 ขึ้นไป",
+    "device": "desktop",
+    "duration_sec": 920,
+    "median_pick_ms": 22620,
+    "fast_rounds": 0,
+    "none_rounds": 0,
+    "quality_flags": [],
+    "quality_ok": true,
+    "app_version": "3.17.0",
+    "id": "sample-4",
+    "created_at": "2026-12-31T04:00:00Z"
+  }
+]

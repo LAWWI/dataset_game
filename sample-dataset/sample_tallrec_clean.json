@@ -1,0 +1,290 @@
+[
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Sonos One SL (Score: 0.90, Type: A)\n\nTarget Product: Bose 901",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-1",
+      "round": "l_tv",
+      "item_id": "T-BOSE-901",
+      "brand": "Bose",
+      "basis": "viewed",
+      "page_ms": 19032,
+      "median_pick_ms": 21876,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Sonos One SL (Score: 0.90, Type: A)\n\nTarget Product: Teufel Ultima 20",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-1",
+      "round": "l_tv",
+      "item_id": "D-TEUFEL-ULTIMA20",
+      "brand": "Teufel",
+      "basis": "bought",
+      "page_ms": 42636,
+      "median_pick_ms": 21876,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Sonos One SL (Score: 0.90, Type: A)\n\nTarget Product: Amazon Echo Dot 3rd Gen",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-1",
+      "round": "l_tv",
+      "item_id": "D-AMAZON-ECHODOT3RDGEN",
+      "brand": "Amazon",
+      "basis": "viewed",
+      "page_ms": 19176,
+      "median_pick_ms": 21876,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Teufel Ultima 20 (Score: 0.90, Type: A)\n- Amazon Echo Dot 3rd Gen (Score: 0.45, Type: A)\n- Bose 901 (Score: 0.45, Type: B)\n\nTarget Product: Sonos One SL",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-1",
+      "round": "b_bedside",
+      "item_id": "D-SONOS-ONESL",
+      "brand": "Sonos",
+      "basis": "bought",
+      "page_ms": 43320,
+      "median_pick_ms": 21876,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Boston Acoustics Micro 90x (Score: 0.90, Type: A)\n- JBL Go 4 (Score: 0.90, Type: A)\n- Bose SoundLink Flex (Score: 0.45, Type: A)\n\nTarget Product: ION Audio Pathfinder Go",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-2",
+      "round": "b_bedside",
+      "item_id": "P-IONAUDIO-PATHFINDERGO",
+      "brand": "ION Audio",
+      "basis": "bought",
+      "page_ms": 42744,
+      "median_pick_ms": 22476,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Boston Acoustics Micro 90x (Score: 0.90, Type: A)\n- ION Audio Pathfinder Go (Score: 0.90, Type: C)\n- Bose SoundLink Flex (Score: 0.45, Type: A)\n- Spendor Classic SP1/2R2 (Score: 0.45, Type: A)\n\nTarget Product: JBL Go 4",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-2",
+      "round": "o_party",
+      "item_id": "P-JBL-GO4",
+      "brand": "JBL",
+      "basis": "bought",
+      "page_ms": 43320,
+      "median_pick_ms": 22476,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Boston Acoustics Micro 90x (Score: 0.90, Type: A)\n- JBL Go 4 (Score: 0.90, Type: A)\n- Bose SoundLink Flex (Score: 0.45, Type: A)\n\nTarget Product: Spendor Classic SP1/2R2",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-2",
+      "round": "b_bedside",
+      "item_id": "D-SPENDOR-CLASSICSP12R2",
+      "brand": "Spendor",
+      "basis": "viewed",
+      "page_ms": 18924,
+      "median_pick_ms": 22476,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- ION Audio Pathfinder Go (Score: 0.90, Type: C)\n- JBL Go 4 (Score: 0.90, Type: A)\n- Spendor Classic SP1/2R2 (Score: 0.45, Type: A)\n\nTarget Product: Bose SoundLink Flex",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-2",
+      "round": "l_tv",
+      "item_id": "P-BOSE-FLEX",
+      "brand": "Bose",
+      "basis": "viewed",
+      "page_ms": 19032,
+      "median_pick_ms": 22476,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- ION Audio Pathfinder Go (Score: 0.90, Type: C)\n- JBL Go 4 (Score: 0.90, Type: A)\n- Spendor Classic SP1/2R2 (Score: 0.45, Type: A)\n\nTarget Product: Boston Acoustics Micro 90x",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-2",
+      "round": "l_tv",
+      "item_id": "D-BOSTONACOUSTICS-MICRO90X",
+      "brand": "Boston Acoustics",
+      "basis": "bought",
+      "page_ms": 42636,
+      "median_pick_ms": 22476,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Boombox 3 (Score: 0.90, Type: A)\n- Bose SoundLink Flex (Score: 0.45, Type: A)\n\nTarget Product: Amazon Echo Flex",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-3",
+      "round": "b_bedside",
+      "item_id": "D-AMAZON-ECHOFLEX",
+      "brand": "Amazon",
+      "basis": "viewed",
+      "page_ms": 18780,
+      "median_pick_ms": 22188,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n- Amazon Echo Flex (Score: 0.45, Type: A)\n\nTarget Product: Bose SoundLink Flex",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-3",
+      "round": "l_tv",
+      "item_id": "P-BOSE-FLEX",
+      "brand": "Bose",
+      "basis": "viewed",
+      "page_ms": 19032,
+      "median_pick_ms": 22188,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Boombox 3 (Score: 0.90, Type: A)\n- Bose SoundLink Flex (Score: 0.45, Type: A)\n\nTarget Product: JBL Xtreme 3",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-3",
+      "round": "b_bedside",
+      "item_id": "P-JBL-XTREME3",
+      "brand": "JBL",
+      "basis": "bought",
+      "page_ms": 43608,
+      "median_pick_ms": 22188,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n- Amazon Echo Flex (Score: 0.45, Type: A)\n\nTarget Product: JBL Boombox 3",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-3",
+      "round": "l_tv",
+      "item_id": "P-JBL-BOOMBOX3",
+      "brand": "JBL",
+      "basis": "bought",
+      "page_ms": 43500,
+      "median_pick_ms": 22188,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Clip 5 (Score: 0.90, Type: A)\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n\nTarget Product: JBL Go 4",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-4",
+      "round": "l_tv",
+      "item_id": "P-JBL-GO4",
+      "brand": "JBL",
+      "basis": "viewed",
+      "page_ms": 38388,
+      "median_pick_ms": 22620,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Apple HomePod mini (Score: 0.90, Type: A)\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n- JBL Charge 4 (Score: 0.45, Type: A)\n- JBL Go 4 (Score: 0.45, Type: A)\n\nTarget Product: JBL Clip 5",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-4",
+      "round": "b_bedside",
+      "item_id": "P-JBL-CLIP5",
+      "brand": "JBL",
+      "basis": "bought",
+      "page_ms": 23964,
+      "median_pick_ms": 22620,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Clip 5 (Score: 0.90, Type: A)\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n\nTarget Product: JBL Charge 4",
+    "output": "No",
+    "meta": {
+      "response_id": "sample-4",
+      "round": "l_tv",
+      "item_id": "P-JBL-CHARGE4",
+      "brand": "JBL",
+      "basis": "viewed",
+      "page_ms": 19320,
+      "median_pick_ms": 22620,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- Apple HomePod mini (Score: 0.90, Type: A)\n- JBL Clip 5 (Score: 0.90, Type: A)\n- JBL Charge 4 (Score: 0.45, Type: A)\n- JBL Go 4 (Score: 0.45, Type: A)\n\nTarget Product: JBL Xtreme 3",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-4",
+      "round": "o_party",
+      "item_id": "P-JBL-XTREME3",
+      "brand": "JBL",
+      "basis": "bought",
+      "page_ms": 43608,
+      "median_pick_ms": 22620,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  },
+  {
+    "instruction": "Based on the provided context items and their scores, predict if the user will like the target product. Answer with 'Yes' or 'No'.",
+    "input": "Context items:\n- JBL Clip 5 (Score: 0.90, Type: A)\n- JBL Xtreme 3 (Score: 0.90, Type: A)\n\nTarget Product: Apple HomePod mini",
+    "output": "Yes",
+    "meta": {
+      "response_id": "sample-4",
+      "round": "l_tv",
+      "item_id": "D-APPLE-HOMEPODMINI",
+      "brand": "Apple",
+      "basis": "bought",
+      "page_ms": 43212,
+      "median_pick_ms": 22620,
+      "quality_flags": [],
+      "quality_ok": true
+    }
+  }
+]

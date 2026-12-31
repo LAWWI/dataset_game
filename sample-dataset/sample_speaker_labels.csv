@@ -1,0 +1,54 @@
+﻿response_id,created_at,age_range,round,item_id,item_name,brand,type,style,sound,price,feature,use,size,color,price_thb,label,like,history,basis,page_ms,median_pick_ms,none_rounds,quality_flags,quality_ok,room,position,viewed,views,kept,checkout
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,T-BOSE-901,Bose 901 (คู่),Bose,theater,retro,surround,premium,wired,room,large,wood,29900,History,0,1,viewed,19032,21876,0,,true,living,1,1,1,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,D-TEUFEL-ULTIMA20,Teufel Ultima 20,Teufel,desktop,minimal,balanced,upper,wired,desk,medium,black,7990,Yes,1,0,bought,42636,21876,0,,true,living,2,1,2,1,1
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,D-AMAZON-ECHODOT3RDGEN,Amazon Echo Dot 3rd Gen,Amazon,desktop,minimal,vocal,mid,assistant,desk,compact,black,1290,History,0,1,viewed,19176,21876,0,,true,living,3,1,1,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,b_bedside,D-SONOS-ONESL,Sonos One SL,Sonos,desktop,minimal,balanced,upper,multiroom,desk,compact,black,6990,Yes,1,0,bought,43320,21876,0,,true,bedroom,4,1,2,1,1
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,D-KEF-LS50WIRELESS,KEF LS50 Wireless,KEF,desktop,minimal,balanced,premium,multiroom,desk,medium,black,79900,No,0,0,listed,0,21876,0,,true,living,5,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,T-KEF-R5,KEF R5 (คู่),KEF,theater,minimal,balanced,premium,wired,room,large,black,89900,No,0,0,listed,0,21876,0,,true,living,6,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,P-MARSHALL-STOCKWELLIII,Marshall Stockwell III,Marshall,portable,retro,balanced,premium,battery,outdoor,compact,black,8990,No,0,0,listed,0,21876,0,,true,living,7,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,D-HARMANKARDON-INVOKE,Harman Kardon Invoke,Harman Kardon,desktop,minimal,surround,upper,assistant,desk,medium,grey,6990,No,0,0,listed,0,21876,0,,true,living,8,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,P-JBL-GO4,JBL Go 4,JBL,portable,minimal,balanced,mid,waterproof,outdoor,compact,pink,1690,No,0,0,listed,0,21876,0,,true,living,9,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,P-ANKERSOUNDCORE-ICONMINI,Anker Soundcore Icon Mini,Anker Soundcore,portable,rugged,balanced,budget,waterproof,outdoor,compact,black,990,No,0,0,listed,0,21876,0,,true,living,10,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,P-KLEINTOOLS-WIRELESSJOBSITESPEAKER,Klein Tools Wireless Jobsite Speaker,Klein Tools,portable,rugged,balanced,mid,waterproof,outdoor,compact,orange,2990,No,0,0,listed,0,21876,0,,true,living,11,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,D-ADAMAUDIO-A5,ADAM Audio A5,ADAM Audio,desktop,minimal,balanced,premium,wired,desk,compact,black,14900,No,0,0,listed,0,21876,0,,true,living,12,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,T-PARADIGM-MONITOR9V3,Paradigm Monitor 9 v.3,Paradigm,theater,minimal,balanced,premium,wired,room,large,wood,24900,No,0,0,listed,0,21876,0,,true,living,13,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,T-QUADRAL-SHOGUNMKII,Quadral Shogun Mk II,Quadral,theater,retro,balanced,premium,wired,room,large,wood,29900,No,0,0,listed,0,21876,0,,true,living,14,0,0,0,0
+sample-1,2026-12-31T01:00:00Z,18–22,l_tv,T-LOGITECH-Z5500DIGITAL,Logitech Z-5500 Digital (ชุด 5.1),Logitech,theater,minimal,surround,premium,surround,room,large,white,14990,No,0,0,listed,0,21876,0,,true,living,15,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,b_bedside,P-IONAUDIO-PATHFINDERGO,ION Audio Pathfinder Go,ION Audio,portable,rgb,bass,upper,battery,outdoor,medium,black,3990,Yes,1,0,bought,42744,22476,0,,true,bedroom,1,1,2,1,1
+sample-2,2026-12-31T02:00:00Z,23–29,o_party,P-JBL-GO4,JBL Go 4,JBL,portable,minimal,balanced,mid,waterproof,outdoor,compact,pink,1690,Yes,1,0,bought,43320,22476,0,,true,outdoor,2,1,2,1,1
+sample-2,2026-12-31T02:00:00Z,23–29,b_bedside,D-SPENDOR-CLASSICSP12R2,Spendor Classic SP1/2R2,Spendor,desktop,retro,balanced,premium,wired,desk,large,wood,89900,History,0,1,viewed,18924,22476,0,,true,bedroom,3,1,1,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,D-HARMANKARDON-INVOKE,Harman Kardon Invoke,Harman Kardon,desktop,minimal,surround,upper,assistant,desk,medium,grey,6990,No,0,0,listed,0,22476,0,,true,living,4,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,P-BOSE-FLEX,Bose SoundLink Flex,Bose,portable,minimal,balanced,upper,waterproof,outdoor,compact,white,5490,History,0,1,viewed,19032,22476,0,,true,living,5,1,1,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,D-BOSTONACOUSTICS-MICRO90X,Boston Acoustics Micro 90x,Boston Acoustics,desktop,minimal,balanced,upper,wired,desk,compact,black,7900,Yes,1,0,bought,42636,22476,0,,true,living,6,1,2,1,1
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,T-SVS-PRIMESATELLITE51,SVS Prime Satellite 5.1,SVS,theater,minimal,surround,premium,surround,room,large,black,39900,No,0,0,listed,0,22476,0,,true,living,7,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,P-JBL-CLIP5,JBL Clip 5,JBL,portable,rugged,balanced,mid,waterproof,outdoor,compact,orange,2290,No,0,0,listed,0,22476,0,,true,living,8,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,P-SONY-SRSX5,Sony SRS-X5,Sony,portable,minimal,balanced,upper,battery,outdoor,medium,black,7990,No,0,0,listed,0,22476,0,,true,living,9,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,P-JBL-CHARGE4,JBL Charge 4,JBL,portable,rugged,bass,upper,battery,outdoor,medium,black,4990,No,0,0,listed,0,22476,0,,true,living,10,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,D-TANNOY-LITTLEGOLDMONITOR,Tannoy Little Gold Monitor,Tannoy,desktop,retro,balanced,premium,wired,desk,medium,wood,29900,No,0,0,listed,0,22476,0,,true,living,11,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,T-KLIPSCH-AW525,Klipsch AW-525,Klipsch,theater,rugged,balanced,premium,wired,room,medium,black,8990,No,0,0,listed,0,22476,0,,true,living,12,0,0,0,0
+sample-2,2026-12-31T02:00:00Z,23–29,l_tv,D-BOSE-COMPUTERMUSICMONITOR,Bose Computer MusicMonitor,Bose,desktop,minimal,balanced,premium,wired,desk,compact,white,12900,No,0,0,listed,0,22476,0,,true,living,13,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-JBL-GO4,JBL Go 4,JBL,portable,minimal,balanced,mid,waterproof,outdoor,compact,pink,1690,No,0,0,listed,0,22188,0,,true,living,1,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,b_bedside,D-AMAZON-ECHOFLEX,Amazon Echo Flex,Amazon,desktop,minimal,vocal,budget,assistant,desk,compact,white,990,History,0,1,viewed,18780,22188,0,,true,bedroom,2,1,1,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-BOSE-FLEX,Bose SoundLink Flex,Bose,portable,minimal,balanced,upper,waterproof,outdoor,compact,white,5490,History,0,1,viewed,19032,22188,0,,true,living,3,1,1,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-JBL-CLIP5,JBL Clip 5,JBL,portable,rugged,balanced,mid,waterproof,outdoor,compact,orange,2290,No,0,0,listed,0,22188,0,,true,living,4,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,D-TEUFEL-ULTIMA20,Teufel Ultima 20,Teufel,desktop,minimal,balanced,upper,wired,desk,medium,black,7990,No,0,0,listed,0,22188,0,,true,living,5,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-JBL-CHARGE4,JBL Charge 4,JBL,portable,rugged,bass,upper,battery,outdoor,medium,black,4990,No,0,0,listed,0,22188,0,,true,living,6,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,b_bedside,P-JBL-XTREME3,JBL Xtreme 3,JBL,portable,rugged,bass,premium,battery,outdoor,large,black,9990,Yes,1,0,bought,43608,22188,0,,true,bedroom,7,1,2,1,1
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,D-PARADIGM-MONITOR3V3,Paradigm Monitor 3 v.3,Paradigm,desktop,minimal,balanced,premium,wired,desk,medium,wood,9900,No,0,0,listed,0,22188,0,,true,living,8,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-JBL-BOOMBOX3,JBL Boombox 3,JBL,portable,rugged,bass,premium,battery,outdoor,large,black,19990,Yes,1,0,bought,43500,22188,0,,true,living,9,1,2,1,1
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,T-BOWERSANDWILKINS-805S,Bowers & Wilkins 805S,Bowers & Wilkins,theater,minimal,balanced,premium,wired,room,medium,black,79900,No,0,0,listed,0,22188,0,,true,living,10,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,P-BOSE-SOUNDLINKMICRO,Bose SoundLink Micro,Bose,portable,rugged,balanced,upper,waterproof,outdoor,compact,blue,3990,No,0,0,listed,0,22188,0,,true,living,11,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,l_tv,D-APPLE-HOMEPODMINI,Apple HomePod mini,Apple,desktop,minimal,balanced,upper,assistant,desk,compact,white,3590,No,0,0,listed,0,22188,0,,true,living,12,0,0,0,0
+sample-3,2026-12-31T03:00:00Z,30–39,b_bedside,D-YANDEX-STATIONMIDI,Yandex Station Midi,Yandex,desktop,minimal,bass,upper,assistant,desk,compact,black,5990,No,0,0,listed,0,22188,0,,true,bedroom,13,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,P-JBL-GO4,JBL Go 4,JBL,portable,minimal,balanced,mid,waterproof,outdoor,compact,pink,1690,History,0,1,viewed,38388,22620,0,,true,living,1,1,2,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,P-BOSE-FLEX,Bose SoundLink Flex,Bose,portable,minimal,balanced,upper,waterproof,outdoor,compact,white,5490,No,0,0,listed,0,22620,0,,true,living,2,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,b_bedside,P-JBL-CLIP5,JBL Clip 5,JBL,portable,rugged,balanced,mid,waterproof,outdoor,compact,orange,2290,Yes,1,0,bought,23964,22620,0,,true,bedroom,3,1,1,1,1
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,P-JBL-CHARGE4,JBL Charge 4,JBL,portable,rugged,bass,upper,battery,outdoor,medium,black,4990,History,0,1,viewed,19320,22620,0,,true,living,4,1,1,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,o_party,P-JBL-XTREME3,JBL Xtreme 3,JBL,portable,rugged,bass,premium,battery,outdoor,large,black,9990,Yes,1,0,bought,43608,22620,0,,true,outdoor,5,1,2,1,1
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,P-JBL-BOOMBOX3,JBL Boombox 3,JBL,portable,rugged,bass,premium,battery,outdoor,large,black,19990,No,0,0,listed,0,22620,0,,true,living,6,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,P-BOSE-SOUNDLINKMICRO,Bose SoundLink Micro,Bose,portable,rugged,balanced,upper,waterproof,outdoor,compact,blue,3990,No,0,0,listed,0,22620,0,,true,living,7,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,D-APPLE-HOMEPODMINI,Apple HomePod mini,Apple,desktop,minimal,balanced,upper,assistant,desk,compact,white,3590,Yes,1,0,bought,43212,22620,0,,true,living,8,1,2,1,1
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,D-ONKYO-UWA7ST,Onkyo UWA-7ST,Onkyo,desktop,retro,balanced,mid,wired,desk,compact,wood,2490,No,0,0,listed,0,22620,0,,true,living,9,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,D-APPLE-HOMEPOD,Apple HomePod (2nd generation),Apple,desktop,minimal,surround,premium,assistant,desk,medium,white,10900,No,0,0,listed,0,22620,0,,true,living,10,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,D-AMAZON-ECHODOT,Amazon Echo Dot (5th Gen),Amazon,desktop,minimal,vocal,mid,assistant,desk,compact,navy,1990,No,0,0,listed,0,22620,0,,true,living,11,0,0,0,0
+sample-4,2026-12-31T04:00:00Z,40 ขึ้นไป,l_tv,D-GOOGLE-NESTMINI,Google Nest Mini,Google,desktop,minimal,vocal,mid,assistant,desk,compact,white,1290,No,0,0,listed,0,22620,0,,true,living,12,0,0,0,0
