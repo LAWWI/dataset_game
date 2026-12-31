@@ -86,4 +86,10 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_plant_echeveria_jewel_pot': p('6/6d', 'Flickr_-_brewbooks_-_Echeveria_pot_-_Heather_Lenkin_garden.jpg', 'brewbooks', 'CC BY-SA 2.0'),
   'd_plant_phalaenopsis_equestris': p('1/13', 'Phalaenopsis_equestris_in_pot.JPG', 'RobertoMM', 'Public domain'),
   'd_plant_pilea_nummulariifolia': p('f/f9', 'Pilea_nummulariifolia_in_flower_pot.jpg', 'Dmytro Fomenko', 'CC BY-SA 4.0'),
+  // added 2026-12-31 (catalog real-v13), each opened and checked by eye
+  'd_lamp_flos_arco': p('e/e5', 'Arco_lamp.jpg', 'Noahhoward', 'CC BY-SA 4.0'),
+  'd_lamp_martinelli_pipistrello': p('f/fa', 'Pipistrellolamp.jpg', 'Bertzijngedacht', 'CC0'),
+  'd_lamp_louis_poulsen_ph_artichoke': p('0/0b', 'Artichoke_lamp_from_the_side.jpg', 'Doc Searls', 'CC BY-SA 2.0'),
+  'd_chair_fritz_hansen_swan': p('7/7d', 'Swan_chair.JPG', 'Fidelio', 'CC BY-SA 3.0'),
+  'd_chair_fritz_hansen_egg': p('8/88', 'Egg_chair_-_Arne_Jacobsen_%281958%29_2.jpg', 'Nasjonalmuseet', 'CC BY-SA 4.0'),
 }

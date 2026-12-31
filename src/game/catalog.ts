@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v11'
+export const GAME_CATALOG = 'real-v13'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -189,6 +189,12 @@ const PHOTO_DECOR: Product[] = [
   R('plant_echeveria_jewel_pot', 'plant', NO_BRAND, 'กุหลาบหินหลายต้น ในกระถางลายแต้มสี', 690, 'plant', '#b07a4a', 'กุหลาบหินหลายต้นรวมกันในกระถางมีขา ลายแต้มสี', 'รดน้ำน้อย', 'วางนอกบ้านได้'),
   R('plant_phalaenopsis_equestris', 'plant', NO_BRAND, 'กล้วยไม้ฟาแลนนอปซิสดอกเล็กสีชมพู ในกระถางดำ', 390, 'plant', '#c77dba', 'กล้วยไม้ดอกเล็กสีชมพูม่วง ช่อยาว', 'ชอบแสงรำไร', 'ดอกบานนาน'),
   R('plant_pilea_nummulariifolia', 'plant', NO_BRAND, 'พิเลีย (Pilea nummulariifolia) ในกระถาง', 250, 'plant', '#3f7a3a', 'ไม้ใบเลื้อยใบกลมเล็ก พุ่มแน่น', 'ดูแลง่าย', 'ชอบความชื้น'),
+  // real-v13 (app 3.17.0): more decor with an open-licence photo of the exact product, each checked by eye on 2026-12-31
+  R('lamp_flos_arco', 'lamp', 'Flos', 'Arco โคมไฟตั้งพื้นแขนโค้ง', 59900, 'lamp', '#c9ccd0', 'โคมไฟตั้งพื้นแขนสเตนเลสโค้งยาว ฐานหินอ่อน ออกแบบโดยพี่น้อง Castiglioni', 'โคมตั้งพื้น', 'ฐานหินอ่อน'),
+  R('lamp_martinelli_pipistrello', 'lamp', 'Martinelli Luce', 'Pipistrello โคมไฟตั้งโต๊ะ', 19900, 'lamp', '#f2f2ee', 'โคมไฟโป๊ะขาวทรงปีกค้างคาว ปรับความสูงได้ ออกแบบโดย Gae Aulenti', 'ปรับความสูงได้', 'งานดีไซน์อิตาลี'),
+  R('lamp_louis_poulsen_ph_artichoke', 'lamp', 'Louis Poulsen', 'PH Artichoke โคมไฟห้อย', 89000, 'lamp', '#c8743a', 'โคมไฟห้อยใบโลหะซ้อนรอบตัวเหมือนอาร์ติโชก แสงนุ่มไม่แยงตา ออกแบบโดย Poul Henningsen', 'โคมห้อยเพดาน', 'ดีไซน์เดนมาร์ก'),
+  R('chair_fritz_hansen_swan', 'chair', 'Fritz Hansen', 'Swan เก้าอี้นั่งเล่น', 69000, 'chair', '#b08060', 'เก้าอี้ทรงโค้งเหมือนหงส์ หุ้มหนัง ขาหมุนได้ ออกแบบโดย Arne Jacobsen', 'หมุนได้', 'ดีไซน์เดนมาร์ก'),
+  R('chair_fritz_hansen_egg', 'chair', 'Fritz Hansen', 'Egg เก้าอี้นั่งเล่น', 89000, 'chair', '#1f1f22', 'เก้าอี้ทรงไข่พนักสูงโอบตัว หุ้มหนังสีดำ ขาหมุนได้ ออกแบบโดย Arne Jacobsen', 'หมุนได้', 'ดีไซน์เดนมาร์ก'),
 ]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
