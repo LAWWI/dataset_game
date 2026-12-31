@@ -7,7 +7,7 @@ import { photoOf } from './photos'
 import { SPEAKER_DETAILS, suitsKind } from './speaker-details'
 import { KIND_TH, REAL_SPEAKERS, SOUND_TH, STYLE_TH, type RealSpeaker, type SpeakerKind } from './products'
 
-export const GAME_CATALOG = 'real-v11'
+export const GAME_CATALOG = 'real-v12'
 export const AGE_RANGES = ['18–22', '23–29', '30–39', '40 ขึ้นไป']
 export type RoomId = 'living' | 'bedroom' | 'outdoor'
 export type Category = 'speaker' | 'lamp' | 'plant' | 'vase' | 'art' | 'scent' | 'clock' | 'rug' | 'lights' | 'chair'
@@ -189,6 +189,13 @@ const PHOTO_DECOR: Product[] = [
   R('plant_echeveria_jewel_pot', 'plant', NO_BRAND, 'กุหลาบหินหลายต้น ในกระถางลายแต้มสี', 690, 'plant', '#b07a4a', 'กุหลาบหินหลายต้นรวมกันในกระถางมีขา ลายแต้มสี', 'รดน้ำน้อย', 'วางนอกบ้านได้'),
   R('plant_phalaenopsis_equestris', 'plant', NO_BRAND, 'กล้วยไม้ฟาแลนนอปซิสดอกเล็กสีชมพู ในกระถางดำ', 390, 'plant', '#c77dba', 'กล้วยไม้ดอกเล็กสีชมพูม่วง ช่อยาว', 'ชอบแสงรำไร', 'ดอกบานนาน'),
   R('plant_pilea_nummulariifolia', 'plant', NO_BRAND, 'พิเลีย (Pilea nummulariifolia) ในกระถาง', 250, 'plant', '#3f7a3a', 'ไม้ใบเลื้อยใบกลมเล็ก พุ่มแน่น', 'ดูแลง่าย', 'ชอบความชื้น'),
+  // real-v12 (app 3.16.0): more decor with an open-licence photo of the exact product, each checked by eye on 2026-12-30
+  R('lamp_louis_poulsen_ph5', 'lamp', 'Louis Poulsen', 'PH5 โคมไฟห้อย', 29900, 'lamp', '#e8eef5', 'โคมไฟห้อยโป๊ะซ้อนหลายชั้น แสงไม่แยงตา ออกแบบโดย Poul Henningsen', 'โคมห้อยเพดาน', 'ดีไซน์เดนมาร์ก'),
+  R('lamp_louis_poulsen_ph_kontrast', 'lamp', 'Louis Poulsen', 'PH Kontrast โคมไฟห้อย', 39900, 'lamp', '#e8dcc4', 'โคมไฟห้อยโป๊ะซ้อนหลายชั้น มีแสงสีส้มอุ่นด้านใน', 'โคมห้อยเพดาน', 'ดีไซน์เดนมาร์ก'),
+  R('lamp_tradition_flowerpot', 'lamp', '&Tradition', 'Flowerpot โคมไฟห้อย', 6900, 'lamp', '#e05a2b', 'โคมไฟห้อยทรงครึ่งวงกลมซ้อนกัน สีสด ออกแบบโดย Verner Panton', 'โคมห้อยเพดาน', 'มีหลายสี'),
+  R('vase_rosenthal_dont_litter', 'vase', 'Rosenthal', "Don't Litter แจกันพอร์ซเลนทรงถุงกระดาษ", 3900, 'vase', '#f2f2f2', 'แจกันพอร์ซเลนสีขาวทรงถุงกระดาษยับ ออกแบบโดย Tapio Wirkkala', 'พอร์ซเลน', 'งานดีไซน์'),
+  R('clock_sony_dream_machine_cd831l', 'clock', 'Sony', 'Dream Machine ICF-CD831L นาฬิกาปลุก วิทยุ ซีดี', 2490, 'clock', '#2c3e70', 'นาฬิกาปลุกทรงกลม มีวิทยุและเครื่องเล่นซีดีในตัว', 'วางหัวเตียง', 'ตั้งปลุกได้ 2 เวลา'),
+  R('clock_westclox_baby_ben', 'clock', 'Westclox', 'Baby Ben นาฬิกาปลุก', 890, 'clock', '#3a3a44', 'นาฬิกาปลุกตั้งโต๊ะหน้าปัดดำ ตัวเลขเรืองแสง', 'วางหัวเตียง', 'ของคลาสสิก'),
 ]
 
 const hash = (x: string) => { let h = 5381; for (const ch of x) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0; return h.toString(36) }
