@@ -111,4 +111,6 @@ export const COMMONS_DECOR_PHOTOS: Record<string, RemotePhoto> = {
   'd_chair_bench_cast_iron': p('0/09', 'Garden_bench_in_Nuthurst%2C_West_Sussex%2C_England_1.jpg', 'Acabashi', 'CC BY-SA 4.0'),
   'd_chair_rattan_stack': p('9/9a', 'Rattan_chair_in_outside_of_family_store.jpg', 'Peachyeung316', 'CC BY-SA 4.0'),
   'd_chair_monobloc_white': p('2/24', 'Monobloc_chairs_on_a_deck_by_the_sea_-_panoramio_%282316%29.jpg', 'pzhui', 'CC BY 3.0'),
+  // added 2027-01-01 (catalog real-v15): photo for a decor item that was a drawing, opened and checked by eye
+  'd_lamp_philips_hue_iris': p('8/86', 'Philips_Hue_%28gold%29_with_white_light_2021.jpg', 'Mateus2019', 'CC BY-SA 4.0'),
 }
